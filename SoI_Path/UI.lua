@@ -189,7 +189,7 @@ function ns.Dot(parent, layer)
     return t
 end
 
--- The addon's icon (seed, trail, waypoint arrow; tools/make_icon.py), also the AddOns list icon.
+-- The Seeds of Insanity mark (SoI-Brand/logo.py, mark -> icon-128.tga), also the AddOns list icon.
 function ns.Logo(parent, size)
     local t = parent:CreateTexture(nil, "OVERLAY")
     t:SetTexture("Interface\\AddOns\\SoI_Path\\Media\\icon"); t:SetSize(size or 20, size or 20)

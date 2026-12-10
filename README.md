@@ -1,5 +1,9 @@
 # SoI - Trailblazer (Seeds of Insanity)
 
+> [!WARNING]
+> **Work in progress.** Some things may not function 100% correctly yet. Please report any issues or bugs you find
+> on the [Issues page](https://github.com/AnThRaXSOI/SoI-Trailblazer/issues).
+
 A WoW: Forever addon: calculated 1-60 leveling routes (speed / completionist) for every race, class quest chains,
 dungeon quest chains with party status, guides for every profession, dungeon, event and reputation, starter zones for
 every race of your faction, party sync, and "keep me in this zone".
@@ -13,8 +17,9 @@ GPL-3.0. Quest data comes from Questie/QuestieDB (GPLv3), parsed as text (no Que
 | `SoI_Path_Professions/` | Polestar's profession guides, a load-on-demand addon: SoI_Path loads it the first time you open one. Copy or symlink it beside `SoI_Path`. |
 | `SoI_Path/Data/` | Generated data. Do not hand-edit; re-run the planner. |
 | `planner/` | Python tools that build `SoI_Path/Data` from QuestieDB. |
+| `SoI_Path/Media/icon.tga` | The Seeds of Insanity icon (AddOns list, window headers), exported from the shared logo in `..\SoI-Brand\logo.py`. |
 | `tests/test_soi.py` | Offline test: loads the addon in .toc order against a stubbed WoW API (needs `pip install lupa`). |
-| `tools/` | `make_arrow.py` / `make_icon.py` draw `SoI_Path/Media/arrow.tga` and `icon.tga`; `make_glyphs.py` draws the UI glyphs in `Media/ui/` (gear, close, chevrons, search, check, options page icons). No dependencies. |
+| `tools/` | `make_arrow.py` draws `SoI_Path/Media/arrow.tga`; `make_glyphs.py` draws the UI glyphs in `Media/ui/` (gear, close, chevrons, search, check, options page icons). No dependencies. |
 | `mock/` | HTML mockups of the UI (`mock.html`, `hub.html`) and Playwright screenshot scripts. |
 
 ## Rebuild the data
