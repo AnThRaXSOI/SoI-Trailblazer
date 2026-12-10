@@ -1,0 +1,223 @@
+{
+ "class": "ROGUE",
+ "spec": "Subtlety",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/subtlety-rogue-leveling",
+ "updated": "2026-11-04",
+ "summary": "Subtlety opens from stealth with extra combo points from Premeditation and Initiative, and Hemorrhage works as a builder with any weapon.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Opportunity"
+  },
+  {
+   "level": 11,
+   "talent": "Opportunity"
+  },
+  {
+   "level": 12,
+   "talent": "Opportunity"
+  },
+  {
+   "level": 13,
+   "talent": "Opportunity"
+  },
+  {
+   "level": 14,
+   "talent": "Opportunity"
+  },
+  {
+   "level": 15,
+   "talent": "Camouflage"
+  },
+  {
+   "level": 16,
+   "talent": "Camouflage"
+  },
+  {
+   "level": 17,
+   "talent": "Camouflage"
+  },
+  {
+   "level": 18,
+   "talent": "Dirty Deeds"
+  },
+  {
+   "level": 19,
+   "talent": "Dirty Deeds"
+  },
+  {
+   "level": 20,
+   "talent": "Premeditation"
+  },
+  {
+   "level": 21,
+   "talent": "Initiative"
+  },
+  {
+   "level": 22,
+   "talent": "Initiative"
+  },
+  {
+   "level": 23,
+   "talent": "Initiative"
+  },
+  {
+   "level": 24,
+   "talent": "Serrated Blades"
+  },
+  {
+   "level": 25,
+   "talent": "Ghostly Strike"
+  },
+  {
+   "level": 26,
+   "talent": "Serrated Blades"
+  },
+  {
+   "level": 27,
+   "talent": "Serrated Blades"
+  },
+  {
+   "level": 28,
+   "talent": "Master of Deception"
+  },
+  {
+   "level": 29,
+   "talent": "Master of Deception"
+  },
+  {
+   "level": 30,
+   "talent": "Hemorrhage"
+  },
+  {
+   "level": 31,
+   "talent": "Preparation"
+  },
+  {
+   "level": 32,
+   "talent": "Setup"
+  },
+  {
+   "level": 33,
+   "talent": "Setup"
+  },
+  {
+   "level": 34,
+   "talent": "Setup"
+  },
+  {
+   "level": 35,
+   "talent": "Boot Knife"
+  },
+  {
+   "level": 36,
+   "talent": "Boot Knife"
+  },
+  {
+   "level": 37,
+   "talent": "Boot Knife"
+  },
+  {
+   "level": 38,
+   "talent": "Boot Knife"
+  },
+  {
+   "level": 39,
+   "talent": "Boot Knife"
+  },
+  {
+   "level": 40,
+   "talent": "Death Mark"
+  },
+  {
+   "level": 41,
+   "talent": "Efficient Strikes"
+  },
+  {
+   "level": 42,
+   "talent": "Efficient Strikes"
+  },
+  {
+   "level": 43,
+   "talent": "Malice"
+  },
+  {
+   "level": 44,
+   "talent": "Malice"
+  },
+  {
+   "level": 45,
+   "talent": "Malice"
+  },
+  {
+   "level": 46,
+   "talent": "Malice"
+  },
+  {
+   "level": 47,
+   "talent": "Malice"
+  },
+  {
+   "level": 48,
+   "talent": "Ruthlessness"
+  },
+  {
+   "level": 49,
+   "talent": "Ruthlessness"
+  },
+  {
+   "level": 50,
+   "talent": "Ruthlessness"
+  },
+  {
+   "level": 51,
+   "talent": "Improved Slice and Dice"
+  },
+  {
+   "level": 52,
+   "talent": "Improved Slice and Dice"
+  },
+  {
+   "level": 53,
+   "talent": "Blood Splatter"
+  },
+  {
+   "level": 54,
+   "talent": "Coup de Grace"
+  },
+  {
+   "level": 55,
+   "talent": "Coup de Grace"
+  },
+  {
+   "level": 56,
+   "talent": "Coup de Grace"
+  },
+  {
+   "level": 57,
+   "talent": "Precision"
+  },
+  {
+   "level": 58,
+   "talent": "Precision"
+  },
+  {
+   "level": 59,
+   "talent": "Precision"
+  },
+  {
+   "level": 60,
+   "talent": "Improved Slice and Dice"
+  }
+ ],
+ "unverified": [
+  "Opportunity",
+  "Boot Knife",
+  "Death Mark",
+  "Efficient Strikes",
+  "Blood Splatter",
+  "Coup de Grace"
+ ],
+ "notes": "Single build; decoded from the guide's 'Open in Calculator' link (51 points in order, levels 10-60). Opportunity has 5 ranks in the guide (reference 2). 'Efficient Strikes' (spell 13732) = reference 'Improved Sinister Strike' and 'Coup de Grace' (spell 14162) = reference 'Improved Eviscerate' by spell id; guide names kept."
+}

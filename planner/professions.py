@@ -1,0 +1,150 @@
+"""Profession guides: hand-written paths, checked against the Forever data and written to Data/Professions.lua.
+Usage: python3 -I professions.py forever.json <questiedb_dir> <addon_dir>
+Every item and recipe name must exist in the data or the build fails. Vendors for books/recipes come from the
+data (per faction), not from memory. Forever's recipe data matches Classic; stop points follow Zygor's Forever guides where they use the same recipe."""
+import json, sys, re, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lualit import block
+
+D = json.load(open(sys.argv[1])); qdb = pathlib.Path(sys.argv[2]); out = pathlib.Path(sys.argv[3]) / "Data" / "Professions.lua"
+I, N, IK, NK = D["item"], D["npc"], D["keys"]["item"], D["keys"]["npc"]
+UIMAP = {int(a): int(b) for a, b in re.findall(r"\[(\d+)\]\s*=\s*(\d+)", (qdb / "support/Forever/Zones/areaIdToUiMapId.lua").read_text())}
+ZONE_IDS = block((qdb / "src/corrections/enum/zones.lua").read_text(), r"constants\.zoneIDs = ")
+ZONE_NAME = {v: k.replace("_", " ").title() for k, v in ZONE_IDS.items()}
+ITEM = {}
+for k, v in I.items(): ITEM.setdefault(v.get("1"), int(k))
+
+def rows(t): return [t[k] for k in sorted(t, key=int)] if isinstance(t, dict) else []
+def item(name):
+    assert name in ITEM, f"item not in Forever data: {name}"
+    return ITEM[name]
+
+def place(npc_id):
+    n = N.get(str(npc_id)) or {}
+    for zone, pts in (n.get(str(NK["spawns"])) or {}).items():
+        p = rows(pts)
+        if p and isinstance(p[0], dict) and str(zone).isdigit():
+            z = int(zone); return [n.get("1"), ZONE_NAME.get(z, ""), UIMAP.get(z, 0), round(p[0]["1"], 1), round(p[0]["2"], 1)]
+
+def by_faction(npc_ids):
+    """Every placed NPC per faction: {H: [place, ...], A: [...]}. The addon picks the nearest one in game."""
+    out_ = {}
+    for i in npc_ids:
+        n = N.get(str(int(i))) or {}
+        fac = n.get(str(NK["friendlyToFaction"])) or "AH"
+        p = place(int(i))
+        if not p: continue
+        for side in ("H", "A"):
+            if side in fac and p not in out_.setdefault(side, []): out_[side].append(p)
+    return {k: v for k, v in out_.items() if v}
+
+def vendors(item_name): return by_faction(rows((I[str(item(item_name))]).get(str(IK["vendors"]))))
+
+# Capital-city trainers teach every rank and recipe these guides use; village trainers may not, so they're left out.
+CAPITALS = {1519, 1537, 1657, 1637, 1497, 1638}  # Stormwind, Ironforge, Darnassus, Orgrimmar, Undercity, Thunder Bluff
+def trainers(skill):
+    ids = [k for k, n in N.items() if n.get(str(NK["subName"])) == f"{skill} Trainer"
+           and any(z.isdigit() and int(z) in CAPITALS for z in (n.get(str(NK["spawns"])) or {}))]
+    t = by_faction(ids)
+    assert len(t.get("H", [])) >= 3 and len(t.get("A", [])) >= 3, f"{skill}: expected a trainer in each capital, got {t}"
+    return t
+
+# Artisan First Aid recipes are taught by the Triage doctors, not trainers (Zygor's Forever guide, checked 2026-12-09).
+DOCTORS = ("npc", "Doctor Gregory Victor", "Doctor Gustaf VanHowzen")
+# Crafts per skill point, from Zygor's Forever profession guides' craft counts (First Aid ~1.6, Cooking ~1.2).
+PER_POINT = {"First Aid": 1.6, "Cooking": 1.2}
+
+# Step shapes: ("train", rank name, cap) | ("craft", recipe, to, [(mat, n)], learn) | ("fish", to, where) |
+# ("buy", item, note) | ("note", text, to)   learn = "trainer" or a "Recipe: ..." item name
+GUIDES = [
+    ("First Aid", "First Aid 1-300", None, [
+        ("train", "Apprentice First Aid", 75),
+        ("craft", "Linen Bandage", 40, [("Linen Cloth", 1)], "trainer"),
+        ("craft", "Heavy Linen Bandage", 80, [("Linen Cloth", 2)], "trainer"),
+        ("train", "Journeyman First Aid", 150),
+        ("craft", "Wool Bandage", 115, [("Wool Cloth", 1)], "trainer"),
+        ("craft", "Heavy Wool Bandage", 150, [("Wool Cloth", 2)], "trainer"),
+        ("buy", "Expert First Aid - Under Wraps", "Needs First Aid 125. Raises the cap to 225.", 225),
+        ("craft", "Silk Bandage", 180, [("Silk Cloth", 1)], "trainer"),
+        ("craft", "Heavy Silk Bandage", 210, [("Silk Cloth", 2)], "Manual: Heavy Silk Bandage"),
+        ("craft", "Mageweave Bandage", 240, [("Mageweave Cloth", 1)], "Manual: Mageweave Bandage"),
+        ("note", "Artisan: do the quest Triage (Doctor Gregory Victor, Hammerfall / Theramore). Needs First Aid 225 and level 35.", 300),
+        ("craft", "Heavy Mageweave Bandage", 260, [("Mageweave Cloth", 2)], DOCTORS),
+        ("craft", "Runecloth Bandage", 290, [("Runecloth", 1)], DOCTORS),
+        ("craft", "Heavy Runecloth Bandage", 300, [("Runecloth", 2)], DOCTORS),
+    ]),
+    ("Fishing", "Fishing 1-300", None, [
+        ("train", "Apprentice Fishing", 75),
+        ("buy", "Fishing Pole", "Fishing supplies vendor next to the trainer.", None),
+        ("fish", 75, "Any starting-zone water or your capital city"),
+        ("train", "Journeyman Fishing", 150),
+        ("fish", 125, "The Barrens coast near Ratchet / Westfall / Darkshore"),
+        ("buy", "Expert Fishing - The Bass and You", "Needs Fishing 125. Raises the cap to 225.", 225),
+        ("fish", 225, "Stranglethorn Vale coast or Desolace"),
+        ("note", "Artisan: quest Nat Pagle, Angler Extreme (Nat Pagle, Dustwallow Marsh). Needs Fishing 225.", 300),
+        ("fish", 300, "Tanaris, Feralas or Azshara coast"),
+    ]),
+    ("Cooking", "Cooking 1-300", None, [
+        ("train", "Apprentice Cooking", 75),
+        ("craft", "Herb Baked Egg", 50, [("Small Egg", 1), ("Mild Spices", 1)], "trainer"),
+        ("train", "Journeyman Cooking", 150),
+        ("craft", "Smoked Bear Meat", 80, [("Bear Meat", 1)], "Recipe: Smoked Bear Meat"),
+        ("craft", "Boiled Clams", 110, [("Clam Meat", 1), ("Refreshing Spring Water", 1)], "trainer"),
+        ("craft", "Big Bear Steak", 130, [("Big Bear Meat", 1), ("Hot Spices", 1)], "Recipe: Big Bear Steak"),
+        ("buy", "Expert Cookbook", "Needs Cooking 125. Raises the cap to 225.", 225),
+        ("craft", "Curiously Tasty Omelet", 175, [("Raptor Egg", 1), ("Hot Spices", 1)], "Recipe: Curiously Tasty Omelet"),
+        ("craft", "Roast Raptor", 225, [("Raptor Flesh", 1), ("Hot Spices", 1)], "Recipe: Roast Raptor"),
+        ("note", "Artisan: quest Clamlette Surprise (Dirge Quikcleave, Gadgetzan). Needs Cooking 225 and level 35.", 300),
+        ("craft", "Monster Omelet", 275, [("Giant Egg", 1), ("Soothing Spices", 2)], "Recipe: Monster Omelet"),
+        ("craft", "Poached Sunscale Salmon", 300, [("Raw Sunscale Salmon", 1)], "Recipe: Poached Sunscale Salmon"),
+    ]),
+    ("Cooking", "Cooking 1-300 with Fishing", "fishing", [
+        ("train", "Apprentice Cooking", 75),
+        ("note", "Level Fishing alongside: open the Fishing guide too. Every fish below comes from your own catches.", None),
+        ("craft", "Brilliant Smallfish", 50, [("Raw Brilliant Smallfish", 1)], "Recipe: Brilliant Smallfish"),
+        ("craft", "Longjaw Mud Snapper", 100, [("Raw Longjaw Mud Snapper", 1)], "Recipe: Longjaw Mud Snapper"),
+        ("train", "Journeyman Cooking", 150),
+        ("buy", "Expert Cookbook", "Needs Cooking 125. Raises the cap to 225.", 225),
+        ("craft", "Bristle Whisker Catfish", 175, [("Raw Bristle Whisker Catfish", 1)], "Recipe: Bristle Whisker Catfish"),
+        ("craft", "Rockscale Cod", 225, [("Raw Rockscale Cod", 1)], "Recipe: Rockscale Cod"),
+        ("note", "Artisan: quest Clamlette Surprise (Dirge Quikcleave, Gadgetzan). Needs Cooking 225 and level 35.", 300),
+        ("craft", "Spotted Yellowtail", 260, [("Raw Spotted Yellowtail", 1)], "Recipe: Spotted Yellowtail"),
+        ("craft", "Grilled Squid", 280, [("Winter Squid", 1), ("Soothing Spices", 1)], "Recipe: Grilled Squid"),
+        ("craft", "Baked Salmon", 300, [("Raw Whitescale Salmon", 1), ("Soothing Spices", 1)], "Recipe: Baked Salmon"),
+    ]),
+]
+
+def lua(v):
+    if v is None: return "nil"
+    if isinstance(v, str): return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if isinstance(v, (list, tuple)): return "{" + ",".join(lua(x) for x in v) + "}"
+    if isinstance(v, dict): return "{" + ",".join(f"{k}={lua(x)}" for k, x in v.items()) + "}"
+    return str(v)
+
+lines = ["local _, ns = ...", "-- Generated by planner/professions.py. Names checked against QuestieDB (GPLv3) Forever data.",
+         "-- at = {H = {place, ...}, A = {...}}: every trainer/vendor; the addon uses the nearest. Places are {npc, zone, uiMap, x, y}. Stop points follow Zygor's Forever guides where they share a recipe."]
+for skill, name, variant, steps in GUIDES:
+    at_trainer = trainers(skill)
+    out_steps = []
+    for st in steps:
+        kind = st[0]
+        if kind == "train": out_steps.append({"1": "train", "text": st[1], "cap": st[2], "at": at_trainer})
+        elif kind == "craft":
+            _, recipe, to, mats, learn = st
+            s = {"1": "craft", "text": recipe, "to": to, "mats": [[item(m), n, m] for m, n in mats]}
+            if learn == "trainer": s["learn"] = "trainer"; s["at"] = at_trainer
+            elif isinstance(learn, tuple):  # ("npc", name, ...): taught by these NPCs
+                s["learn"] = "npc"; s["at"] = by_faction([k for k, n in N.items() if n.get("1") in learn[1:]])
+            else: s["learn"] = learn; s["learnItem"] = item(learn); s["at"] = vendors(learn)
+            out_steps.append(s)
+        elif kind == "fish": out_steps.append({"1": "fish", "to": st[1], "text": st[2]})
+        elif kind == "buy": out_steps.append({"1": "buy", "item": item(st[1]), "text": st[1], "note": st[2], "cap": st[3], "at": vendors(st[1])})
+        else: out_steps.append({"1": "note", "text": st[1], "cap": st[2]})
+    body = ",\n        ".join("{" + ",".join(f'"{s["1"]}"' if k == "1" else f"{k}={lua(v)}" for k, v in s.items() if v is not None) + "}" for s in out_steps)
+    lines.append(f'ns.RegisterGuide({{ kind = "profession", skill = {lua(skill)}, name = {lua(name)}, variant = {lua(variant)}, perPoint = {lua(PER_POINT.get(skill))}, steps = {{\n        {body},\n}} }})')
+    missing = [s.get("text") for s in out_steps if s["1"] in ("buy",) and not s["at"]] + \
+              [s["learn"] for s in out_steps if s["1"] == "craft" and (s.get("learnItem") or s["learn"] == "npc") and not s["at"]]
+    one_side = [s.get("learn") or s.get("text") for s in out_steps if isinstance(s.get("at"), dict) and len(s["at"]) == 1]
+    assert not missing and not one_side, f"{name}: no vendor {missing} / one faction only {one_side}"
+    print(f"{name}: {len(out_steps)} steps, every book/recipe buyable by both factions")
+out.write_text("\n".join(lines) + "\n")

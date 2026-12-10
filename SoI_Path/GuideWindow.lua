@@ -1,0 +1,593 @@
+local _, ns = ...
+-- The always-on guide window (mockup 1): header + mode, XP bar with ETA, current step card, next steps, party line.
+-- Resizable from the bottom-right corner; the next-steps list grows with the window.
+local C = ns.C
+local MAX_ROWS, CARD_TOP, CARD_MIN, ROW_GAP = 14, 80, 170, 2
+local peek, peekGroup = 0, nil -- mouse wheel looks further down the step list without moving your step
+
+local f = ns.Panel(UIParent, "SoIPathGuide", 340, 470)
+f:SetPoint("RIGHT", -30, 80)
+ns.Movable(f)
+ns.Shadow(f); ns.Sheen(f, 0.04, 44)
+f:SetResizable(true)
+if f.SetResizeBounds then f:SetResizeBounds(300, 330, 700, 1000) else f:SetMinResize(300, 330); f:SetMaxResize(700, 1000) end
+
+local grip = CreateFrame("Button", nil, f)
+grip:SetSize(16, 16); grip:SetPoint("BOTTOMRIGHT", -2, 2)
+grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+grip:SetScript("OnMouseDown", function() f:StartSizing("BOTTOMRIGHT") end)
+grip:SetScript("OnMouseUp", function()
+    f:StopMovingOrSizing()
+    SoIPathDB.guideW, SoIPathDB.guideH = f:GetWidth(), f:GetHeight()
+end)
+
+-- Header: logo, title + subtitle on the left; mode tag and the gear (opens the hub: options, dungeons, class quests)
+-- on the right. Text stops before the tag. A rule under it.
+local logo = ns.Logo(f, 22); logo:SetPoint("TOPLEFT", 11, -9)
+local gear = ns.IconButton(f, "gear", 22, "Options and more\n|cff8a96a8Settings, talents, dungeons, class quests, party|r",
+    function() ns.ToggleHub() end)
+gear:SetPoint("TOPRIGHT", -8, -9)
+local pill = ns.Pill(f, "SPEED"); pill:SetPoint("RIGHT", gear, "LEFT", -6, 0)
+pill:SetScript("OnMouseUp", function() ns.SetMode(ns.Mode() == "speed" and "completionist" or "speed") end)
+local title = ns.Text(f, 12, C.txt, nil, true); title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 8, 0); title:SetPoint("RIGHT", pill, "LEFT", -6, 0)
+title:SetWordWrap(false); title:SetText("Leveling Path")
+local sub = ns.Text(f, 9, C.dim); sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3); sub:SetPoint("RIGHT", pill, "LEFT", -6, 0)
+sub:SetWordWrap(false)
+local rule = ns.Rule(f); rule:SetPoint("TOPLEFT", 1, -40); rule:SetPoint("TOPRIGHT", -1, -40)
+local CHEVRON = " |TInterface\\AddOns\\SoI_Path\\Media\\ui\\chevdown:11:11:0:-1:64:64:0:64:0:64:140:153:171|t"
+-- The title opens the guide picker (Zygor's guide menu / RestedXP's guide list).
+local pick = CreateFrame("Button", nil, f)
+pick:SetPoint("TOPLEFT", title, "TOPLEFT", -2, 2); pick:SetPoint("BOTTOMRIGHT", sub, "BOTTOMRIGHT", 2, -2)
+pick:SetScript("OnClick", function() ns.ToggleGuideMenu() end)
+pick:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText("Pick a guide: a part of your route, a zone, or a profession", 1, 1, 1, 1, true); GameTooltip:Show()
+end)
+pick:SetScript("OnLeave", function() GameTooltip_Hide() end)
+
+local lvlText = ns.Text(f, 11); lvlText:SetPoint("TOPLEFT", 12, -48)
+local eta = ns.Text(f, 10, C.dim); eta:SetPoint("TOPRIGHT", -12, -49); eta:SetJustifyH("RIGHT")
+local bar = ns.Bar(f, 6); bar:SetPoint("TOPLEFT", 12, -66); bar:SetPoint("TOPRIGHT", -12, -66)
+
+-- Current step card: a raised panel with a teal edge on the left.
+local card = ns.Panel(f, nil, nil, nil, { 0.075, 0.098, 0.13, 1 }, { 0.18, 0.83, 0.77, 0.28 })
+card:SetPoint("TOPLEFT", 10, -CARD_TOP); card:SetPoint("TOPRIGHT", -10, -CARD_TOP); card:SetHeight(CARD_MIN)
+ns.Sheen(card, 0.03, 40)
+local edge = card:CreateTexture(nil, "ARTWORK"); edge:SetTexture("Interface\\Buttons\\WHITE8x8")
+edge:SetPoint("TOPLEFT", 1, -1); edge:SetPoint("BOTTOMLEFT", 1, 1); edge:SetWidth(3); edge:SetVertexColor(unpack(C.teal))
+local kicker = ns.Text(card, 8, { 0.18, 0.83, 0.77, 0.9 }); kicker:SetPoint("TOPLEFT", 14, -10); kicker:SetPoint("RIGHT", -12, 0)
+kicker:SetWordWrap(false)
+local big = ns.Text(card, 14); big:SetPoint("TOPLEFT", 14, -26); big:SetPoint("RIGHT", -12, 0); big:SetSpacing(3)
+local where = ns.Text(card, 10, C.dim); where:SetPoint("TOPLEFT", big, "BOTTOMLEFT", 0, -5); where:SetPoint("RIGHT", -12, 0)
+local meta = ns.Text(card, 10, C.dim); meta:SetPoint("TOPLEFT", where, "BOTTOMLEFT", 0, -7); meta:SetPoint("RIGHT", -12, 0)
+meta:SetSpacing(2)
+
+-- Step buttons (only while there is a step) and welcome buttons (only when there isn't).
+local back = ns.Button(card, "< Back", false, function() ns.Move(-1) end, 90, 24); back:SetPoint("BOTTOMLEFT", 10, 10)
+local skip = ns.Button(card, "Skip", false, function() ns.Skip() end, 90, 24); skip:SetPoint("BOTTOM", 0, 10)
+local done = ns.Button(card, "Done", true, function() ns.Move(1) end, 90, 24); done:SetPoint("BOTTOMRIGHT", -10, 10)
+local recDungeon
+local wDungeons = ns.Button(card, "Dungeons for my level", true, function() ns.ShowHub("Dungeons", recDungeon) end, 150, 24)
+wDungeons:SetPoint("BOTTOMLEFT", 10, 10)
+local wClass = ns.Button(card, "Class quests", false, function() ns.ShowHub("Class") end, 110, 24)
+wClass:SetPoint("BOTTOMRIGHT", -10, 10)
+
+-- Upcoming steps: each row stacks under the previous one and is as tall as its wrapped text.
+local rows, jumpTo, choice = {}, {}, {} -- jumpTo[row] = the step that row stands for; choice[row] = a next guide
+for i = 1, MAX_ROWS do
+    local r = CreateFrame("Frame", nil, f); r:SetHeight(34)
+    if i == 1 then r:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 2, -10) else r:SetPoint("TOPLEFT", rows[i - 1], "BOTTOMLEFT", 0, -ROW_GAP) end
+    r:SetPoint("RIGHT", f, "RIGHT", -12, 0)
+    r.hl = r:CreateTexture(nil, "BACKGROUND"); r.hl:SetTexture("Interface\\Buttons\\WHITE8x8")
+    r.hl:SetPoint("TOPLEFT", -4, 2); r.hl:SetPoint("BOTTOMRIGHT", 4, -2); r.hl:SetVertexColor(1, 1, 1, 0)
+    r.num = ns.Panel(r, nil, 24, 18, C.raised, { 0.15, 0.18, 0.24, 1 }); r.num:SetPoint("TOPLEFT", 0, -2)
+    r.n = ns.Text(r.num, 8, C.faint); r.n:SetPoint("CENTER")
+    r.t = ns.Text(r, 11); r.t:SetPoint("TOPLEFT", 32, -2); r.t:SetSpacing(2)
+    r.s = ns.Text(r, 9, C.faint); r.s:SetPoint("TOPLEFT", r.t, "BOTTOMLEFT", 0, -2)
+    r:EnableMouse(true) -- click a step to jump there, like RestedXP's step list
+    -- what the row stood for when you pressed it (the window redraws on every refresh; see Hub.lua's rows)
+    r:SetScript("OnMouseDown", function(self, btn)
+        self.pressed = btn == "LeftButton" and (choice[self] or (jumpTo[self] and { jumpTo[self] })) or nil
+    end)
+    r:SetScript("OnMouseUp", function(self, btn)
+        local p = self.pressed; self.pressed = nil
+        if btn ~= "LeftButton" or not p then return end
+        if type(p) == "function" then p() elseif ns.Guide() then ns.JumpTo(ns.Guide(), p[1]) end
+    end)
+    r:SetScript("OnEnter", function(self)
+        self.hl:SetVertexColor(1, 1, 1, 0.04); self.n:SetTextColor(unpack(C.teal))
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText(choice[self] and "Click to follow this guide" or "Click to jump to this step", 1, 1, 1, 1, true); GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function(self) self.hl:SetVertexColor(1, 1, 1, 0); self.n:SetTextColor(unpack(C.faint)); GameTooltip_Hide() end)
+    rows[i] = r
+end
+
+-- Scrollbar beside the steps list, shown when the guide has more steps than fit: drag it, click the track, or use the
+-- mouse wheel. One notch = one step group, the same unit as the wheel (peek).
+local maxPeek, syncing = 0, false
+local sb = CreateFrame("Slider", nil, f)
+sb:SetOrientation("VERTICAL"); sb:SetWidth(5)
+sb:SetPoint("TOP", card, "BOTTOM", 0, -10); sb:SetPoint("RIGHT", f, "RIGHT", -4, 0); sb:SetPoint("BOTTOM", f, "BOTTOM", 0, 30)
+local track = sb:CreateTexture(nil, "BACKGROUND"); track:SetAllPoints(); track:SetColorTexture(1, 1, 1, 0.05)
+local thumb = sb:CreateTexture(nil, "OVERLAY"); thumb:SetColorTexture(0.18, 0.83, 0.77, 0.55); thumb:SetSize(5, 30)
+sb:SetThumbTexture(thumb)
+sb:SetValueStep(1); if sb.SetObeyStepOnDrag then sb:SetObeyStepOnDrag(true) end
+sb:SetMinMaxValues(0, 1); sb:SetValue(0); sb:Hide()
+sb:SetScript("OnValueChanged", function(_, v)
+    if syncing then return end
+    v = math.floor(v + 0.5)
+    if v ~= peek then peek = v; ns.UpdateGuide() end
+end)
+sb:EnableMouseWheel(true)
+
+local function wheel(_, delta) peek = math.max(0, math.min(maxPeek, peek - delta)); ns.UpdateGuide() end
+f:EnableMouseWheel(true)
+f:SetScript("OnMouseWheel", wheel)
+sb:SetScript("OnMouseWheel", wheel)
+
+function ns.GuideScroll(delta) -- the tests' handle: scroll like the wheel, read the bar's state
+    if delta then wheel(nil, delta) end
+    return peek, maxPeek, sb:IsShown()
+end
+
+-- total = step groups left in this guide after the current one, shown = how many rows fit now
+local function syncScroll(total, shown)
+    maxPeek = (peek + shown >= total) and peek or math.max(0, total - shown)
+    if total <= shown and peek == 0 then sb:Hide(); return end
+    syncing = true
+    sb:SetMinMaxValues(0, math.max(1, maxPeek)); sb:SetValue(peek)
+    syncing = false
+    thumb:SetHeight(math.max(16, sb:GetHeight() * math.min(1, shown / math.max(1, total))))
+    sb:Show()
+end
+
+local foot = ns.Text(f, 10, C.dim); foot:SetPoint("BOTTOMLEFT", 12, 10); foot:SetPoint("RIGHT", -24, 0); foot:SetWordWrap(false)
+
+-- Skill line plus a shopping list: what's in your bags against what this step needs.
+-- Crafts per skill point come with the guide (from Zygor's Forever craft counts: First Aid ~1.6, Cooking ~1.2).
+function ns.ProfessionDetail(g, s)
+    local skill = s.skill or g.skill
+    local rank, max = ns.Skill(skill)
+    local lines = { ("%s |cffffffff%d|r / %d"):format(skill, rank, max) }
+    if s[1] == "craft" and s.to then
+        local crafts = math.max(0, math.ceil((s.to - rank) * (g.perPoint or 1.25)))
+        lines[1] = lines[1] .. ("  ·  about |cffffffff%d|r crafts"):format(crafts)
+        for _, m in ipairs(s.mats) do
+            local have, need = ns.ItemCount(m[1]), crafts * m[2]
+            lines[#lines + 1] = have >= need and ("|cff5ee38a%s  %d / %d|r"):format(m[3], have, need)
+                or ("|cffff6b6b%s  %d / %d — need %d|r"):format(m[3], have, need, need - have)
+        end
+    elseif s.note then lines[#lines + 1] = s.note end
+    if (s[1] == "craft" or s[1] == "learn") and ns.RecipeLine then
+        local r = ns.RecipeLine(s)
+        if r then lines[#lines + 1] = r end
+    end
+    return table.concat(lines, "\n")
+end
+
+-- Zygor's sticky goals: quests already in your log whose kill/collect step comes later in this guide on the same map
+-- (not in the current step's group), with their progress, so you work on them as you pass. At most 2.
+function ns.StickyLines(g, i, grp)
+    local s, sec = g.steps[i], g.kind == "leveling" and ns.SectionAt(g, i)
+    if not (sec and s.map) then return "" end
+    local out, seen = {}, {}
+    for j = grp.to + 1, sec.to do
+        local st = g.steps[j]
+        if st[1] == "complete" and st.map == s.map and not seen[st[2]] and C_QuestLog.IsOnQuest(st[2]) and not ns.QuestComplete(st[2]) then
+            seen[st[2]] = true
+            local lines = ns.ObjectiveLines(st)
+            out[#out + 1] = ("|cffffffff%s|r"):format(ns.QuestName(st[2])) .. (lines ~= "" and ("\n" .. lines:gsub("([^\n]+)", "    %1")) or "")
+            if #out == 2 then break end
+        end
+    end
+    return table.concat(out, "\n")
+end
+
+local function fmtTime(sec)
+    if sec < 3600 then return ("%dm"):format(math.max(1, math.floor(sec / 60))) end
+    return ("%dh %02dm"):format(math.floor(sec / 3600), math.floor((sec % 3600) / 60))
+end
+
+-- Objective lines from the quest log, finished ones in green ("Mottled Boar slain: 3/10"). Before you have the quest,
+-- what it asks for from the route's objective data, dimmed ("- Mottled Boar"), as Zygor lists kill/collect goals
+-- up front. brief = one line, names joined by commas (upcoming rows).
+function ns.ObjectiveLines(s, brief)
+    if s[1] ~= "complete" then return "" end
+    if not C_QuestLog.IsOnQuest(s[2]) then
+        local names = {}
+        for _, o in ipairs(ns.Objectives(s) or {}) do if o.name ~= "" then names[#names + 1] = o.name end end
+        if #names == 0 then return "" end
+        return brief and ("|cff8a96a8%s|r"):format(table.concat(names, ", "))
+            or ("|cff8a96a8- %s|r"):format(table.concat(names, "|r\n|cff8a96a8- "))
+    end
+    if brief then return "" end -- progress lines only on the current step's card
+    local lines = {}
+    for _, o in ipairs(ns.QuestProgress(s[2])) do
+        lines[#lines + 1] = o.done and ("|cff5ee38a- %s|r"):format(o.text) or ("|cffffffff- %s|r"):format(o.text)
+    end
+    return table.concat(lines, "\n")
+end
+
+local function stepButtons(on)
+    back:SetShown(on); skip:SetShown(on); done:SetShown(on)
+    wDungeons:SetShown(not on); wClass:SetShown(not on)
+end
+
+-- Welcome / recommendation card: shown when there's no route for this character or level.
+local function welcome(reason)
+    local lvl = UnitLevel("player")
+    local recs = ns.Recommend(lvl)
+    recDungeon = recs.dungeons[1] and recs.dungeons[1].d
+    card:SetHeight(CARD_MIN)
+    kicker:SetText("WELCOME")
+    big:SetText("SoI - Trailblazer")
+    where:SetText(reason)
+    local lines = { ("|cffffffffRecommended for level %d:|r"):format(lvl) }
+    for _, r in ipairs(recs.dungeons) do
+        lines[#lines + 1] = ("  %s |cff8a96a8— quests around level %d%s|r"):format(r.d.name, r.level, r.d.new and ", new in Forever" or "")
+    end
+    if #recs.dungeons == 0 then lines[#lines + 1] = "  No dungeon quests near your level." end
+    lines[#lines + 1] = ("  %d class quest%s you can do now"):format(recs.class, recs.class == 1 and "" or "s")
+    meta:SetText(table.concat(lines, "\n"))
+    eta:SetText("")
+    stepButtons(false)
+    for _, r in ipairs(rows) do r:Hide() end; sb:Hide()
+end
+
+-- Buttons share the card's width (fixed 90 px overlapped at the narrowest window).
+local function fitButtons()
+    local inner = f:GetWidth() - 20 - 20 -- card margins, then the buttons' own 10 px insets
+    local bw = math.min(90, math.floor((inner - 12) / 3))
+    back:SetWidth(bw); skip:SetWidth(bw); done:SetWidth(bw)
+    wClass:SetWidth(math.min(110, math.floor((inner - 6) * 0.42))); wDungeons:SetWidth(math.min(150, inner - 6 - wClass:GetWidth()))
+end
+
+-- An upcoming step you've already covered or can't do. Bind/go-to steps aren't asked directly (a bind step remembers
+-- your bind location when first checked), only whether the quest after them is done.
+local QUEST_KIND = { accept = true, complete = true, turnin = true, level = true }
+local function behind(g, j)
+    local st = g.steps[j]
+    if QUEST_KIND[st[1]] then return ns.IsDone(st, g) or ns.Unreachable(st) ~= nil end
+    return ns.Passed(g, j)
+end
+
+-- One goal line (Zygor's "accept X" / RestedXP's checkbox line): icon, verb and quest; done lines are checked and grey.
+-- Objective steps you're on list the quest log's objective lines under them.
+local ICON = { accept = "Interface\\GossipFrame\\AvailableQuestIcon", turnin = "Interface\\GossipFrame\\ActiveQuestIcon",
+    done = "Interface\\RaidFrame\\ReadyCheck-Ready", other = "Interface\\RaidFrame\\ReadyCheck-Waiting" }
+local function goalLine(g, j, withObjectives)
+    local st = g.steps[j]
+    local isDone = behind(g, j)
+    local text = ns.StepTitle(st) .. (st.new and (" " .. ns.NEW) or "")
+    if isDone then text = "|cff6b7688" .. text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r" end
+    local line = ("|T%s:14:14|t %s"):format(isDone and ICON.done or ICON[st[1]] or ICON.other, text)
+    local obj = not isDone and ns.ObjectiveLines(st, not withObjectives) or ""
+    if obj ~= "" then line = line .. "\n" .. obj:gsub("([^\n]+)", "      %1") end
+    return line
+end
+
+-- The NPC to talk to for this group (Zygor's "talk X"): the first not-done pickup or hand-in's, if there is one.
+local function groupNpc(g, grp)
+    for j = grp.from, grp.to do
+        local npc = not behind(g, j) and ns.StepNpc(g.steps[j])
+        if npc then return npc end
+    end
+end
+
+-- End of a route guide (Zygor's "guide complete, load the next one"): what's next for your level and the quests you've
+-- done, one row each; the title still opens the full picker.
+local function endCard(g, sec)
+    local a, b = g.steps[sec.from].lvl or 1, g.steps[sec.to].lvl or 1
+    card:SetHeight(CARD_MIN)
+    if g.emptyJump == sec then -- you picked it, and nothing in it is open to you now (done, or needs other quests first)
+        kicker:SetText("NOTHING TO DO HERE YET")
+        big:SetText(("Nothing in %s (%d-%d) you can do right now."):format(ns.SectionName(sec), a, b))
+    else
+        kicker:SetText("GUIDE COMPLETE")
+        big:SetText(("%s (%d-%d) is done."):format(ns.SectionName(sec), a, b))
+    end
+    where:SetText("Where to next? Picked for your level and the quests you've done.")
+    meta:SetText("Or click the title for every guide."); eta:SetText("")
+    stepButtons(false); sb:Hide()
+    local list = ns.NextGuides(g)
+    local textW = f:GetWidth() - 24 - 28
+    for k, r in ipairs(rows) do
+        local c = list[k]
+        jumpTo[r], choice[r] = nil, c and c[3] or nil
+        if c then
+            r.t:SetWidth(textW); r.s:SetWidth(textW)
+            r.n:SetText(k); r.t:SetText(c[1]); r.s:SetText(c[2])
+            r:SetHeight(math.max(24, r.t:GetStringHeight() + r.s:GetStringHeight() + 8))
+        end
+        r:SetShown(c ~= nil)
+    end
+    if #list == 0 then meta:SetText("No route guide fits your level with quests left. Click the title to pick any guide, or see dungeons.") end
+end
+
+function ns.UpdateGuide()
+    if not f:IsShown() then return end -- redrawn when shown (ShowGuideWindow, OnShow)
+    fitButtons()
+    local g, s, i = ns.Guide(), ns.Step(), ns.StepIndex()
+    pill.text:SetText(ns.Mode() == "speed" and "SPEED" or "COMPLETIONIST")
+    pill:SetWidth(ns.Mode() == "speed" and 60 or 104)
+    local lvl, xp, max = UnitLevel("player"), UnitXP("player"), math.max(1, UnitXPMax("player"))
+    lvlText:SetText(("|cffffffffLevel %d|r · %d%%"):format(lvl, math.floor(xp / max * 100)))
+    bar:SetValue(xp / max)
+    foot:SetText(ns.PartySummary and ns.PartySummary() or "")
+    pill:SetShown(not (g and g.kind == "profession"))
+    if not g then
+        local _, _, race, class = ns.Me()
+        local route = ns.LevelingGuide()
+        title:SetText("Leveling Path" .. CHEVRON)
+        sub:SetText("No route for this character yet")
+        return welcome(route and ("Your %s %s route covers levels 1-%d; you're past it."):format(race, class, ns.RouteEnd(route))
+            or ("There's no leveling route for %s %s yet. Durotar starts (Orc, Troll) come first."):format(race, class))
+    end
+    -- Title: the section you're in, like a Zygor guide name ("Durotar (1-10)"); zone and profession guides by name.
+    local sec, secN = nil, nil
+    local ended, cur = ns.GuideEnded(g)
+    if ended then sec, secN = ns.Sections(g)[cur], cur
+    elseif g.kind == "leveling" then sec, secN = ns.SectionAt(g, math.min(i, #g.steps)) end
+    for _, r in ipairs(rows) do choice[r] = nil end
+    if sec then
+        local a, b = g.steps[sec.from].lvl or 1, g.steps[sec.to].lvl or 1
+        title:SetText(("%s (%d-%d)"):format(ns.SectionName(sec), a, b) .. CHEVRON)
+        sub:SetText(("Leveling · part %d of %d · click to pick a guide"):format(secN, #ns.Sections(g)))
+    else
+        title:SetText((g.kind == "profession" and g.skill or ns.GuideTitle(g)) .. CHEVRON)
+        sub:SetText(g.kind == "profession" and g.name or g.kind == "list" and (g.category .. " · click to pick a guide")
+            or "Click to pick a guide")
+    end
+    if ended then return endCard(g, sec) end
+    if not s then
+        if g.kind == "leveling" or g.kind == "zone" then return welcome("You finished this route.") end
+        card:SetHeight(CARD_MIN); kicker:SetText("GUIDE COMPLETE"); big:SetText("You reached the end of this guide."); where:SetText(""); meta:SetText("")
+        stepButtons(false); wDungeons:Hide(); wClass:Hide()
+        for _, r in ipairs(rows) do r:Hide() end; sb:Hide()
+        return
+    end
+    stepButtons(true)
+    local groups, of = ns.Groups(g)
+    local gi = of[i]
+    local grp = groups[gi]
+    if peekGroup ~= gi then peek, peekGroup = 0, gi end
+    local npc = groupNpc(g, grp)
+    -- step numbers count within the guide you're in (a route section, like one Zygor guide)
+    local first = sec and sec.from or 1
+    kicker:SetText(("STEP %d OF %d"):format(i - first + 1, (sec and sec.to or #g.steps) - first + 1)
+        .. (npc and ("  ·  TALK TO " .. npc:upper()) or ""))
+    if g.kind == "profession" then
+        big:SetText(ns.StepTitle(s) .. (s.new and (" " .. ns.NEW) or ""))
+        meta:SetText(ns.ProfessionDetail(g, s))
+        eta:SetText("")
+    else
+        -- getting there first (Zygor's "fly to" line), when the step is far away
+        local lines = { ns.travel and ("|TInterface\\TaxiFrame\\UI-Taxi-Icon-Green:14:14|t |cff9ab4ff%s|r"):format(ns.travel.text) or nil }
+        for j = grp.from, grp.to do lines[#lines + 1] = goalLine(g, j, true) end
+        big:SetText(table.concat(lines, "\n"))
+        local q = s[2] and s[1] ~= "level" and ns.Q[s[2]]
+        local sticky = ns.StickyLines(g, i, grp)
+        local talent = ns.TalentLine and ns.TalentLine()
+        meta:SetText((talent and (talent .. "\n") or "") .. (q and ("Quest level |cffffffff%d|r%s"):format(q[2], s.new and " · new in Forever" or "") or "")
+            .. (sticky ~= "" and ("\n\n|cff2fd3c4ALSO WHILE YOU'RE HERE|r\n" .. sticky) or ""))
+        local left = (g.estimate or 0) - (s.t or 0)
+        eta:SetText(left > 0 and ("Level %d in ~%s"):format(ns.RouteEnd(g), fmtTime(left)) or "")
+    end
+    where:SetText(ns.StepWhere(s))
+    -- Text width is set explicitly so GetStringHeight reflects the wrap at the current window width.
+    -- The card grows to fit its goal lines; the upcoming list gets what's left.
+    local cardW = f:GetWidth() - 20 - 24
+    big:SetWidth(cardW); where:SetWidth(cardW); meta:SetWidth(cardW)
+    local cardH = math.max(CARD_MIN, 26 + big:GetStringHeight() + 4 + where:GetStringHeight() + 6 + meta:GetStringHeight() + 44)
+    card:SetHeight(cardH)
+    -- Upcoming steps, one row per group; goals already done (out of order) are left out, and so are groups with none left.
+    local room, textW, full = f:GetHeight() - CARD_TOP - cardH - 10 - 30, f:GetWidth() - 24 - 28, false
+    -- only this guide's steps: the list ends where the guide does
+    local last = sec and sec.to or #g.steps
+    local function grp(n) return groups[n] and groups[n].from <= last and groups[n] or nil end
+    local total = 0 -- step groups left in this guide after this one (the scrollbar's length)
+    for m = gi + 1, #groups do
+        local gr = grp(m)
+        if not gr then break end
+        for j = gr.from, gr.to do if not behind(g, j) then total = total + 1; break end end
+    end
+    peek = math.min(peek, math.max(0, total - 1))
+    local n, skipPeek, shown = gi, peek, 0
+    for _, r in ipairs(rows) do
+        local open, first
+        repeat
+            n = n + 1
+            open, first = {}, nil
+            for j = grp(n) and grp(n).from or 1, grp(n) and grp(n).to or 0 do
+                if not behind(g, j) then open[#open + 1] = goalLine(g, j); first = first or j end
+            end
+            if first and skipPeek > 0 then skipPeek = skipPeek - 1; first = nil end
+        until first or not grp(n)
+        if first and not full then
+            local w = ns.StepWhere(g.steps[first]) or ""
+            r.t:SetWidth(textW); r.s:SetWidth(textW)
+            r.n:SetText(first - (sec and sec.from or 1) + 1); r.t:SetText(table.concat(open, "\n")); r.s:SetText(w)
+            jumpTo[r] = first
+            local h = math.max(24, r.t:GetStringHeight() + (w ~= "" and r.s:GetStringHeight() + 2 or 0) + 6)
+            room = room - h - ROW_GAP
+            full = room < 0
+            r:SetHeight(h); r:SetShown(not full)
+            if not full then shown = shown + 1 end
+        else r:Hide() end
+    end
+    syncScroll(total, shown)
+end
+
+f:SetScript("OnSizeChanged", function() ns.UpdateGuide() end)
+f:SetScript("OnShow", function() ns.UpdateGuide() end)
+local login = CreateFrame("Frame")
+login:RegisterEvent("PLAYER_LOGIN")
+login:SetScript("OnEvent", function()
+    SoIPathDB = SoIPathDB or {}
+    if SoIPathDB.guideW then f:SetSize(SoIPathDB.guideW, SoIPathDB.guideH) end
+    C_Timer.After(0, function() if ns.Char() then ns.ApplyGuideLock() end end)
+end)
+
+function ns.ToggleGuide() f:SetShown(not f:IsShown()) end
+function ns.ShowGuideWindow() f:Show(); ns.UpdateGuide() end
+function ns.GuideWindowShown() return f:IsShown() end
+function ns.ApplyGuideLock()
+    local locked = ns.Char() and ns.Char().lockGuide
+    f:RegisterForDrag(locked and "" or "LeftButton")
+    grip:SetShown(not locked)
+end
+ns.OnChange(ns.UpdateGuide)
+
+-- Guide picker -------------------------------------------------------------------------
+-- Zygor-style guide menu dropped from the title: your route's parts by zone (done / here / suggested for your level),
+-- zones with quests left, profession guides. Picking a route part jumps the route there; the rest follow that guide.
+local menu = ns.Panel(f, nil, nil, 300, { 0.05, 0.06, 0.085, 0.99 }, { 0.18, 0.83, 0.77, 0.45 })
+menu:SetPoint("TOPLEFT", 6, -42); menu:SetPoint("TOPRIGHT", -6, -42)
+menu:SetFrameLevel(f:GetFrameLevel() + 20); menu:EnableMouse(true); menu:Hide()
+ns.Shadow(menu)
+local scroller = CreateFrame("ScrollFrame", nil, menu)
+scroller:SetPoint("TOPLEFT", 4, -4); scroller:SetPoint("BOTTOMRIGHT", -4, 4)
+local list = CreateFrame("Frame", nil, scroller); list:SetSize(300, 10); scroller:SetScrollChild(list)
+local offset, listH = 0, 0
+menu:EnableMouseWheel(true)
+menu:SetScript("OnMouseWheel", function(_, delta)
+    offset = math.max(0, math.min(listH - menu:GetHeight() + 8, offset - delta * 40))
+    scroller:SetVerticalScroll(offset)
+end)
+
+local ROW_H, items = 22, {}
+local drawMenu -- below
+local function item(n)
+    local b = items[n]
+    if not b then
+        b = CreateFrame("Button", nil, list)
+        b:SetHeight(ROW_H)
+        b.hl = b:CreateTexture(nil, "BACKGROUND"); b.hl:SetAllPoints(); b.hl:SetColorTexture(0.18, 0.83, 0.77, 0.10); b.hl:Hide()
+        b.mark = b:CreateTexture(nil, "ARTWORK"); b.mark:SetColorTexture(unpack(C.teal)); b.mark:SetWidth(2)
+        b.mark:SetPoint("TOPLEFT"); b.mark:SetPoint("BOTTOMLEFT"); b.mark:Hide()
+        b.l = ns.Text(b, 11); b.l:SetPoint("LEFT", 10, 0); b.l:SetWordWrap(false)
+        b.r = ns.Text(b, 10, C.dim); b.r:SetPoint("RIGHT", -8, 0); b.r:SetJustifyH("RIGHT")
+        b.l:SetPoint("RIGHT", b.r, "LEFT", -6, 0)
+        b.rule = ns.Rule(b, 0.06); b.rule:SetPoint("BOTTOMLEFT", 10, 2); b.rule:SetPoint("BOTTOMRIGHT", -8, 2); b.rule:Hide()
+        b:SetScript("OnEnter", function(self) if self.fn then self.hl:Show(); self.mark:Show() end end)
+        b:SetScript("OnLeave", function(self) self.hl:Hide(); self.mark:Hide() end)
+        b:SetScript("OnClick", function(self)
+            if not self.fn then return end
+            if self.keep then self.fn(); drawMenu() else menu:Hide(); self.fn() end -- a category header opens in place
+        end)
+        items[n] = b
+    end
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", 0, -(n - 1) * ROW_H); b:SetPoint("RIGHT", list, "RIGHT"); b:Show()
+    return b
+end
+
+-- The picker's categories, like Zygor's guide menu: Leveling, Dungeons, Events, Reputations, Professions (no gold
+-- guides), plus talents. A category opens and closes in place; the one holding the guide you follow starts open.
+local closedCat = {}
+local function listGuides(category)
+    local out = {}
+    for _, g in ipairs(ns.guides) do if g.kind == "list" and g.category == category then out[#out + 1] = g end end
+    table.sort(out, function(a, b) return a.lo < b.lo or (a.lo == b.lo and ns.GuideTitle(a) < ns.GuideTitle(b)) end)
+    return out
+end
+ns.ListGuides = listGuides
+
+function ns.GuideMenuEntries()
+    local out, lvl, cur = {}, UnitLevel("player"), ns.Guide()
+    local function add(l, r, fn, color, keep) out[#out + 1] = { l, r or "", fn, color, keep } end
+    local function category(key, title, holdsCurrent)
+        if closedCat[key] == nil then closedCat[key] = not holdsCurrent and key ~= "leveling" end
+        local open = not closedCat[key]
+        add(("|cff8a96a8%s|r"):format(title), open and "hide" or "show", function() closedCat[key] = open end, nil, true)
+        return open
+    end
+    local function following(g) return cur == g and "|cff2fd3c4following|r" or nil end
+
+    local route = ns.LevelingGuide()
+    local zones = ns.OpenZones()
+    local log = ns.LogGuide()
+    local curKind = cur and cur.kind
+    if category("leveling", "LEVELING", not cur or curKind == "leveling" or curKind == "starter" or curKind == "zone" or (cur and cur.id == "log")) then
+        if route then
+            add(("Your route: %s"):format(ns.Mode() == "speed" and "speed" or "completionist"),
+                ns.Mode() == "speed" and "switch to completionist" or "switch to speed",
+                function() ns.SetMode(ns.Mode() == "speed" and "completionist" or "speed") end)
+            local at, suggested = ns.GuideStep(route), nil
+            for _, sec in ipairs(ns.Sections(route)) do
+                local a, b = route.steps[sec.from].lvl or 1, route.steps[sec.to].lvl or 1
+                local here = cur == route and at >= sec.from and at <= sec.to
+                local done = at > sec.to
+                local sugg = not suggested and not done and b >= lvl
+                if sugg then suggested = sec end
+                add(("   %s (%d-%d)"):format(ns.SectionName(sec), a, b),
+                    here and "|cff2fd3c4here|r" or done and "|cff5ee38adone|r" or sugg and "|cffffd166suggested|r" or "",
+                    function() ns.JumpTo(route, sec.from) end, done and C.dim or nil)
+            end
+        end
+        for _, g in ipairs(ns.guides) do
+            if g.kind == "starter" then add(g.name, following(g) or "start zone", function() ns.Follow(g) end) end
+        end
+        if #log.steps > 0 then
+            add("Everything in my log, nearest first", cur and cur.id == "log" and "|cff2fd3c4following|r" or ("%d steps"):format(#log.steps),
+                function() ns.ResetProgress(log); ns.Follow(log) end)
+        end
+        for _, z in ipairs(zones) do
+            local on = cur and cur.id == "zone:" .. z.map
+            add(("%s (%d-%d)"):format(z.name, z.lo, z.hi), on and "|cff2fd3c4following|r" or ("%d open quests"):format(z.quests),
+                function() local zg = ns.ZoneGuide(z.map); ns.ResetProgress(zg); ns.Follow(zg) end)
+        end
+    end
+    for _, c in ipairs({ { "Dungeons", "DUNGEONS · quests" }, { "Events", "EVENTS" }, { "Reputations", "REPUTATIONS" } }) do
+        local gs = listGuides(c[1])
+        if #gs > 0 and category(c[1], c[2], curKind == "list" and cur.category == c[1]) then
+            for _, g in ipairs(gs) do
+                local range = g.lo == g.hi and ("%d"):format(g.lo) or ("%d-%d"):format(g.lo, g.hi)
+                add(("%s (%s)"):format(ns.GuideTitle(g), range), following(g) or ("%d quests"):format(g.quests),
+                    function() ns.Follow(g) end, g.hi < lvl - 10 and C.dim or nil)
+            end
+        end
+    end
+    local profs = {}
+    for _, g in ipairs(ns.guides) do if g.kind == "profession" then profs[#profs + 1] = g end end
+    if #profs > 0 and category("professions", "PROFESSIONS", curKind == "profession") then
+        for _, g in ipairs(profs) do add(g.name, following(g) or "", function() ns.Follow(g) end) end
+    end
+    local builds = ns.TalentBuilds and ns.TalentBuilds() or {}
+    if #builds > 0 and category("talents", "LEVELING TALENTS", false) then
+        local on, why = ns.TalentBuild()
+        if why == "chosen" then add("Automatic (follow my points)", "", function() ns.TalentChoose("auto") end) end
+        for _, b in ipairs(builds) do
+            add(b.spec, b == on and ("|cff2fd3c4following|r" .. (why ~= "chosen" and (" (" .. why .. ")") or "")) or "",
+                function() ns.TalentChoose(b.spec); ns.TalentList() end)
+        end
+    end
+    add("|cff8a96a8MORE|r")
+    add("Open the hub", "class quests, party, settings", function() ns.ShowHub() end)
+    return out
+end
+
+function drawMenu()
+    for _, b in ipairs(items) do b:Hide() end
+    local entries = ns.GuideMenuEntries()
+    list:SetWidth(f:GetWidth() - 20)
+    for n, e in ipairs(entries) do
+        local b = item(n)
+        b.l:SetText(e[1]); b.r:SetText(e[2]); b.fn = e[3]; b.keep = e[5]
+        b.l:SetTextColor(unpack(e[4] or C.txt))
+        local header = e[1]:find("^|cff8a96a8") ~= nil -- section titles: small, with a rule under them
+        b.l:SetFont(ns.FONT, header and 10 or 12, ""); b.rule:SetShown(header)
+    end
+    listH = #entries * ROW_H
+    list:SetHeight(listH)
+    menu:SetHeight(math.max(120, math.min(listH + 8, f:GetHeight() - 52)))
+    offset = math.max(0, math.min(offset, listH - menu:GetHeight() + 8)); scroller:SetVerticalScroll(offset)
+    menu:Show()
+end
+
+function ns.ToggleGuideMenu()
+    if menu:IsShown() then menu:Hide(); return end
+    offset = 0
+    drawMenu()
+end

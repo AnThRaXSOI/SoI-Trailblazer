@@ -1,0 +1,220 @@
+{
+ "class": "PALADIN",
+ "spec": "Retribution",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/retribution-paladin-leveling",
+ "updated": "2026-11-15",
+ "summary": "Two-handed Retribution kills steadily with Seal of Command and strong judgements while self-healing keeps downtime low.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Deflection"
+  },
+  {
+   "level": 11,
+   "talent": "Deflection"
+  },
+  {
+   "level": 12,
+   "talent": "Deflection"
+  },
+  {
+   "level": 13,
+   "talent": "Deflection"
+  },
+  {
+   "level": 14,
+   "talent": "Deflection"
+  },
+  {
+   "level": 15,
+   "talent": "Improved Judgement"
+  },
+  {
+   "level": 16,
+   "talent": "Improved Judgement"
+  },
+  {
+   "level": 17,
+   "talent": "Conviction"
+  },
+  {
+   "level": 18,
+   "talent": "Conviction"
+  },
+  {
+   "level": 19,
+   "talent": "Conviction"
+  },
+  {
+   "level": 20,
+   "talent": "Pursuit of Justice"
+  },
+  {
+   "level": 21,
+   "talent": "Pursuit of Justice"
+  },
+  {
+   "level": 22,
+   "talent": "Seal of Command"
+  },
+  {
+   "level": 23,
+   "talent": "Sanctified Judgement"
+  },
+  {
+   "level": 24,
+   "talent": "Sanctified Judgement"
+  },
+  {
+   "level": 25,
+   "talent": "Sacred Arbiter"
+  },
+  {
+   "level": 26,
+   "talent": "Two-Handed Weapon Specialization"
+  },
+  {
+   "level": 27,
+   "talent": "Two-Handed Weapon Specialization"
+  },
+  {
+   "level": 28,
+   "talent": "Two-Handed Weapon Specialization"
+  },
+  {
+   "level": 29,
+   "talent": "Sanctified Judgement"
+  },
+  {
+   "level": 30,
+   "talent": "Vengeance"
+  },
+  {
+   "level": 31,
+   "talent": "Vengeance"
+  },
+  {
+   "level": 32,
+   "talent": "Vengeance"
+  },
+  {
+   "level": 33,
+   "talent": "Repentance"
+  },
+  {
+   "level": 34,
+   "talent": "Vindication"
+  },
+  {
+   "level": 35,
+   "talent": "Champion of the Light"
+  },
+  {
+   "level": 36,
+   "talent": "Champion of the Light"
+  },
+  {
+   "level": 37,
+   "talent": "Champion of the Light"
+  },
+  {
+   "level": 38,
+   "talent": "Champion of the Light"
+  },
+  {
+   "level": 39,
+   "talent": "Champion of the Light"
+  },
+  {
+   "level": 40,
+   "talent": "Unsealed Wrath"
+  },
+  {
+   "level": 41,
+   "talent": "Divine Strength"
+  },
+  {
+   "level": 42,
+   "talent": "Divine Strength"
+  },
+  {
+   "level": 43,
+   "talent": "Divine Strength"
+  },
+  {
+   "level": 44,
+   "talent": "Divine Strength"
+  },
+  {
+   "level": 45,
+   "talent": "Divine Strength"
+  },
+  {
+   "level": 46,
+   "talent": "Reverence"
+  },
+  {
+   "level": 47,
+   "talent": "Reverence"
+  },
+  {
+   "level": 48,
+   "talent": "Improved Seals"
+  },
+  {
+   "level": 49,
+   "talent": "Improved Seals"
+  },
+  {
+   "level": 50,
+   "talent": "Improved Seals"
+  },
+  {
+   "level": 51,
+   "talent": "Holy Conduit"
+  },
+  {
+   "level": 52,
+   "talent": "Holy Conduit"
+  },
+  {
+   "level": 53,
+   "talent": "Improved Seals"
+  },
+  {
+   "level": 54,
+   "talent": "Improved Seals"
+  },
+  {
+   "level": 55,
+   "talent": "Purifying Power"
+  },
+  {
+   "level": 56,
+   "talent": "Purifying Power"
+  },
+  {
+   "level": 57,
+   "talent": "Divine Precision"
+  },
+  {
+   "level": 58,
+   "talent": "Divine Precision"
+  },
+  {
+   "level": 59,
+   "talent": "Vindication"
+  },
+  {
+   "level": 60,
+   "talent": "Vindication"
+  }
+ ],
+ "notes": "All 51 levels from the guide. Champion of the Light and Improved Seals have 5 ranks there (3 in trees.json) and Unsealed Wrath isn't in trees.json (spelled from the page's label, unchecked): all three are found by name in game.",
+ "unverified": [
+  "Champion of the Light",
+  "Unsealed Wrath",
+  "Improved Seals"
+ ]
+}

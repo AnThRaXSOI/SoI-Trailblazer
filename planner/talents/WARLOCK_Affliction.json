@@ -1,0 +1,215 @@
+{
+ "class": "WARLOCK",
+ "spec": "Affliction",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/affliction-warlock-leveling",
+ "updated": "2026-11-16",
+ "summary": "DoT-based kills with instant Corruption and strong drains mean little downtime and almost no eating or drinking.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Suppression"
+  },
+  {
+   "level": 11,
+   "talent": "Suppression"
+  },
+  {
+   "level": 12,
+   "talent": "Suppression"
+  },
+  {
+   "level": 13,
+   "talent": "Suppression"
+  },
+  {
+   "level": 14,
+   "talent": "Improved Corruption"
+  },
+  {
+   "level": 15,
+   "talent": "Improved Corruption"
+  },
+  {
+   "level": 16,
+   "talent": "Improved Corruption"
+  },
+  {
+   "level": 17,
+   "talent": "Improved Corruption"
+  },
+  {
+   "level": 18,
+   "talent": "Improved Corruption"
+  },
+  {
+   "level": 19,
+   "talent": "Grim Reach"
+  },
+  {
+   "level": 20,
+   "talent": "Improved Bane of Agony"
+  },
+  {
+   "level": 21,
+   "talent": "Improved Bane of Agony"
+  },
+  {
+   "level": 22,
+   "talent": "Pandemic"
+  },
+  {
+   "level": 23,
+   "talent": "Pandemic"
+  },
+  {
+   "level": 24,
+   "talent": "Pandemic"
+  },
+  {
+   "level": 25,
+   "talent": "Nightfall"
+  },
+  {
+   "level": 26,
+   "talent": "Nightfall"
+  },
+  {
+   "level": 27,
+   "talent": "Malevolence"
+  },
+  {
+   "level": 28,
+   "talent": "Malevolence"
+  },
+  {
+   "level": 29,
+   "talent": "Malevolence"
+  },
+  {
+   "level": 30,
+   "talent": "Siphon Life"
+  },
+  {
+   "level": 31,
+   "talent": "Demonic Embrace"
+  },
+  {
+   "level": 32,
+   "talent": "Demonic Embrace"
+  },
+  {
+   "level": 33,
+   "talent": "Demonic Embrace"
+  },
+  {
+   "level": 34,
+   "talent": "Demonic Embrace"
+  },
+  {
+   "level": 35,
+   "talent": "Demonic Embrace"
+  },
+  {
+   "level": 36,
+   "talent": "Demonic Aegis"
+  },
+  {
+   "level": 37,
+   "talent": "Demonic Aegis"
+  },
+  {
+   "level": 38,
+   "talent": "Fel Vitality"
+  },
+  {
+   "level": 39,
+   "talent": "Fel Vitality"
+  },
+  {
+   "level": 40,
+   "talent": "Fel Vitality"
+  },
+  {
+   "level": 41,
+   "talent": "Demonic Sacrifice"
+  },
+  {
+   "level": 42,
+   "talent": "Malevolence"
+  },
+  {
+   "level": 43,
+   "talent": "Malevolence"
+  },
+  {
+   "level": 44,
+   "talent": "Grim Reach"
+  },
+  {
+   "level": 45,
+   "talent": "Improved Life Tap"
+  },
+  {
+   "level": 46,
+   "talent": "Shadow Mastery"
+  },
+  {
+   "level": 47,
+   "talent": "Shadow Mastery"
+  },
+  {
+   "level": 48,
+   "talent": "Shadow Mastery"
+  },
+  {
+   "level": 49,
+   "talent": "Shadow Mastery"
+  },
+  {
+   "level": 50,
+   "talent": "Shadow Mastery"
+  },
+  {
+   "level": 51,
+   "talent": "Wrack"
+  },
+  {
+   "level": 52,
+   "talent": "Improved Life Tap"
+  },
+  {
+   "level": 53,
+   "talent": "Soul Siphon"
+  },
+  {
+   "level": 54,
+   "talent": "Soul Siphon"
+  },
+  {
+   "level": 55,
+   "talent": "Soul Siphon"
+  },
+  {
+   "level": 56,
+   "talent": "Improved Drains"
+  },
+  {
+   "level": 57,
+   "talent": "Improved Drains"
+  },
+  {
+   "level": 58,
+   "talent": "Improved Drains"
+  },
+  {
+   "level": 59,
+   "talent": "Fel Concentration"
+  },
+  {
+   "level": 60,
+   "talent": "Fel Concentration"
+  }
+ ],
+ "notes": "Order read from the guide's level slider. All names matched the file. Includes 11 Demonology points (levels 31-41)."
+}

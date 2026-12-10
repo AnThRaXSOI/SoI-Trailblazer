@@ -1,0 +1,222 @@
+{
+ "class": "ROGUE",
+ "spec": "Assassination",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/assassination-rogue-leveling",
+ "updated": "2026-11-30",
+ "summary": "Crit-focused Assassination gains extra combo points and energy from finishers, gets Mutilate at 40, then dips Subtlety and Combat for damage.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Remorseless Attacks"
+  },
+  {
+   "level": 11,
+   "talent": "Remorseless Attacks"
+  },
+  {
+   "level": 12,
+   "talent": "Malice"
+  },
+  {
+   "level": 13,
+   "talent": "Malice"
+  },
+  {
+   "level": 14,
+   "talent": "Malice"
+  },
+  {
+   "level": 15,
+   "talent": "Ruthlessness"
+  },
+  {
+   "level": 16,
+   "talent": "Ruthlessness"
+  },
+  {
+   "level": 17,
+   "talent": "Ruthlessness"
+  },
+  {
+   "level": 18,
+   "talent": "Malice"
+  },
+  {
+   "level": 19,
+   "talent": "Malice"
+  },
+  {
+   "level": 20,
+   "talent": "Blood Splatter"
+  },
+  {
+   "level": 21,
+   "talent": "Lethality"
+  },
+  {
+   "level": 22,
+   "talent": "Lethality"
+  },
+  {
+   "level": 23,
+   "talent": "Improved Slice and Dice"
+  },
+  {
+   "level": 24,
+   "talent": "Improved Slice and Dice"
+  },
+  {
+   "level": 25,
+   "talent": "Cold Blood"
+  },
+  {
+   "level": 26,
+   "talent": "Vile Poisons"
+  },
+  {
+   "level": 27,
+   "talent": "Vile Poisons"
+  },
+  {
+   "level": 28,
+   "talent": "Vile Poisons"
+  },
+  {
+   "level": 29,
+   "talent": "Vile Poisons"
+  },
+  {
+   "level": 30,
+   "talent": "Venom"
+  },
+  {
+   "level": 31,
+   "talent": "Relentless Strikes"
+  },
+  {
+   "level": 32,
+   "talent": "Relentless Strikes"
+  },
+  {
+   "level": 33,
+   "talent": "Relentless Strikes"
+  },
+  {
+   "level": 34,
+   "talent": "Relentless Strikes"
+  },
+  {
+   "level": 35,
+   "talent": "Seal Fate"
+  },
+  {
+   "level": 36,
+   "talent": "Seal Fate"
+  },
+  {
+   "level": 37,
+   "talent": "Seal Fate"
+  },
+  {
+   "level": 38,
+   "talent": "Relentless Strikes"
+  },
+  {
+   "level": 39,
+   "talent": "Vile Poisons"
+  },
+  {
+   "level": 40,
+   "talent": "Mutilate"
+  },
+  {
+   "level": 41,
+   "talent": "Opportunity"
+  },
+  {
+   "level": 42,
+   "talent": "Opportunity"
+  },
+  {
+   "level": 43,
+   "talent": "Opportunity"
+  },
+  {
+   "level": 44,
+   "talent": "Opportunity"
+  },
+  {
+   "level": 45,
+   "talent": "Opportunity"
+  },
+  {
+   "level": 46,
+   "talent": "Coup de Grace"
+  },
+  {
+   "level": 47,
+   "talent": "Coup de Grace"
+  },
+  {
+   "level": 48,
+   "talent": "Coup de Grace"
+  },
+  {
+   "level": 49,
+   "talent": "Lightning Reflexes"
+  },
+  {
+   "level": 50,
+   "talent": "Lightning Reflexes"
+  },
+  {
+   "level": 51,
+   "talent": "Precision"
+  },
+  {
+   "level": 52,
+   "talent": "Precision"
+  },
+  {
+   "level": 53,
+   "talent": "Precision"
+  },
+  {
+   "level": 54,
+   "talent": "Puncturing Wounds"
+  },
+  {
+   "level": 55,
+   "talent": "Puncturing Wounds"
+  },
+  {
+   "level": 56,
+   "talent": "Puncturing Wounds"
+  },
+  {
+   "level": 57,
+   "talent": "Composure"
+  },
+  {
+   "level": 58,
+   "talent": "Composure"
+  },
+  {
+   "level": 59,
+   "talent": "Endurance"
+  },
+  {
+   "level": 60,
+   "talent": "Endurance"
+  }
+ ],
+ "unverified": [
+  "Blood Splatter",
+  "Relentless Strikes",
+  "Opportunity",
+  "Coup de Grace",
+  "Composure"
+ ],
+ "notes": "Single build; decoded from the guide's 'Open in Calculator' link (51 points in order, levels 10-60). Guide tree is newer than the reference: Relentless Strikes and Opportunity have 5 ranks in the guide (reference 1 and 2). 'Coup de Grace' (spell 14162) has the same spell id as reference 'Improved Eviscerate'; guide name kept."
+}

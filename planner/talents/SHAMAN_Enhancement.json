@@ -1,0 +1,215 @@
+{
+ "class": "SHAMAN",
+ "spec": "Enhancement",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/enhancement-shaman-leveling",
+ "updated": "2026-12-07",
+ "summary": "Enhancement rushes Stormstrike with strong two-handed melee hits plus Maelstrom-fed instant spells, and Restoration mana talents keep downtime low.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Thundering Strikes"
+  },
+  {
+   "level": 11,
+   "talent": "Thundering Strikes"
+  },
+  {
+   "level": 12,
+   "talent": "Thundering Strikes"
+  },
+  {
+   "level": 13,
+   "talent": "Thundering Strikes"
+  },
+  {
+   "level": 14,
+   "talent": "Thundering Strikes"
+  },
+  {
+   "level": 15,
+   "talent": "Mental Dexterity"
+  },
+  {
+   "level": 16,
+   "talent": "Mental Dexterity"
+  },
+  {
+   "level": 17,
+   "talent": "Mental Dexterity"
+  },
+  {
+   "level": 18,
+   "talent": "Ancestral Knowledge"
+  },
+  {
+   "level": 19,
+   "talent": "Ancestral Knowledge"
+  },
+  {
+   "level": 20,
+   "talent": "Shamanistic Focus"
+  },
+  {
+   "level": 21,
+   "talent": "Anticipation"
+  },
+  {
+   "level": 22,
+   "talent": "Anticipation"
+  },
+  {
+   "level": 23,
+   "talent": "Anticipation"
+  },
+  {
+   "level": 24,
+   "talent": "Ancestral Knowledge"
+  },
+  {
+   "level": 25,
+   "talent": "Stormstrike"
+  },
+  {
+   "level": 26,
+   "talent": "Improved Ghost Wolf"
+  },
+  {
+   "level": 27,
+   "talent": "Improved Ghost Wolf"
+  },
+  {
+   "level": 28,
+   "talent": "Flurry"
+  },
+  {
+   "level": 29,
+   "talent": "Flurry"
+  },
+  {
+   "level": 30,
+   "talent": "Improved Stormstrike"
+  },
+  {
+   "level": 31,
+   "talent": "Improved Stormstrike"
+  },
+  {
+   "level": 32,
+   "talent": "Spirit Weapons"
+  },
+  {
+   "level": 33,
+   "talent": "Tidal Focus"
+  },
+  {
+   "level": 34,
+   "talent": "Tidal Focus"
+  },
+  {
+   "level": 35,
+   "talent": "Tidal Focus"
+  },
+  {
+   "level": 36,
+   "talent": "Tidal Focus"
+  },
+  {
+   "level": 37,
+   "talent": "Tidal Focus"
+  },
+  {
+   "level": 38,
+   "talent": "Mindfulness"
+  },
+  {
+   "level": 39,
+   "talent": "Mindfulness"
+  },
+  {
+   "level": 40,
+   "talent": "Mindfulness"
+  },
+  {
+   "level": 41,
+   "talent": "Mental Quickness"
+  },
+  {
+   "level": 42,
+   "talent": "Mental Quickness"
+  },
+  {
+   "level": 43,
+   "talent": "Maelstrom Weapon"
+  },
+  {
+   "level": 44,
+   "talent": "Improved Reincarnation"
+  },
+  {
+   "level": 45,
+   "talent": "Improved Reincarnation"
+  },
+  {
+   "level": 46,
+   "talent": "Water Shield"
+  },
+  {
+   "level": 47,
+   "talent": "Convection"
+  },
+  {
+   "level": 48,
+   "talent": "Convection"
+  },
+  {
+   "level": 49,
+   "talent": "Convection"
+  },
+  {
+   "level": 50,
+   "talent": "Convection"
+  },
+  {
+   "level": 51,
+   "talent": "Convection"
+  },
+  {
+   "level": 52,
+   "talent": "Elemental Devastation"
+  },
+  {
+   "level": 53,
+   "talent": "Elemental Devastation"
+  },
+  {
+   "level": 54,
+   "talent": "Elemental Devastation"
+  },
+  {
+   "level": 55,
+   "talent": "Call of Flame"
+  },
+  {
+   "level": 56,
+   "talent": "Call of Flame"
+  },
+  {
+   "level": 57,
+   "talent": "Elemental Focus"
+  },
+  {
+   "level": 58,
+   "talent": "Flurry"
+  },
+  {
+   "level": 59,
+   "talent": "Flurry"
+  },
+  {
+   "level": 60,
+   "talent": "Flurry"
+  }
+ ],
+ "notes": "None. Guide calls the Elemental tree 'Elemental Combat'."
+}

@@ -1,0 +1,862 @@
+local _, ns = ...
+-- The hub: top bar (character, search), side navigation, and a scrolling page built from rows.
+-- Rows are pooled frames: collapsible headers, quest rows with party chips, detail panels, tiles and toggles.
+local C = ns.C
+local WHITE = "Interface\\Buttons\\WHITE8x8"
+local GREEN, GOLD, RED, GREY, TEAL = { 0.37, 0.89, 0.54, 1 }, { 0.95, 0.76, 0.31, 1 }, { 1, 0.42, 0.42, 1 }, { 0.23, 0.27, 0.34, 1 }, C.teal
+
+local hub = ns.Panel(UIParent, "SoIPathHub", 1060, 680)
+hub:SetPoint("CENTER"); hub:SetFrameStrata("HIGH"); hub:Hide()
+ns.Movable(hub)
+hub:SetResizable(true)
+if hub.SetResizeBounds then hub:SetResizeBounds(860, 480, 1600, 1100) else hub:SetMinResize(860, 480); hub:SetMaxResize(1600, 1100) end
+tinsert(UISpecialFrames, "SoIPathHub") -- Escape closes it
+ns.Shadow(hub)
+
+-- Top bar -----------------------------------------------------------------------
+local top = ns.Panel(hub, nil, nil, 56, { 0.062, 0.074, 0.104, 1 }, { 0.13, 0.16, 0.22, 1 })
+top:SetPoint("TOPLEFT", 1, -1); top:SetPoint("TOPRIGHT", -1, -1)
+ns.Sheen(top, 0.04, 56)
+local logo = ns.Logo(top, 30); logo:SetPoint("LEFT", 14, 0)
+local brand = ns.Text(top, 14, C.txt, nil, true); brand:SetPoint("TOPLEFT", logo, "TOPRIGHT", 10, -1); brand:SetText("SoI - Trailblazer")
+local tagline = ns.Text(top, 9, C.dim); tagline:SetPoint("TOPLEFT", brand, "BOTTOMLEFT", 0, -3); tagline:SetText("Leveling  ·  Dungeons  ·  Professions  ·  Talents")
+local charchip = ns.Panel(top, nil, 230, 28, C.card, { 0.15, 0.18, 0.24, 1 }); charchip:SetPoint("LEFT", 262, 0)
+local classIcon = charchip:CreateTexture(nil, "OVERLAY"); classIcon:SetSize(18, 18); classIcon:SetPoint("LEFT", 6, 0)
+local charText = ns.Text(charchip, 11); charText:SetPoint("LEFT", classIcon, "RIGHT", 7, 0)
+local close = ns.IconButton(top, "close", 26, "Close (Esc)", function() hub:Hide() end); close:SetPoint("RIGHT", -12, 0)
+
+local search = CreateFrame("EditBox", nil, top, "BackdropTemplate")
+search:SetSize(260, 28); search:SetPoint("RIGHT", close, "LEFT", -10, 0)
+search:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+search:SetBackdropColor(0.04, 0.055, 0.08, 1); search:SetBackdropBorderColor(unpack(C.line))
+search:SetFont(ns.FONT, 13, ""); search:SetTextInsets(28, 10, 0, 0); search:SetAutoFocus(false)
+local glass = ns.Glyph(search, "search", 13, C.faint); glass:SetPoint("LEFT", 9, 0)
+local hint = ns.Text(search, 11, C.faint); hint:SetPoint("LEFT", 28, 0); hint:SetText("Search quests, dungeons, NPCs...")
+search:SetScript("OnEditFocusGained", function(self) self:SetBackdropBorderColor(unpack(C.teal)); glass:SetVertexColor(unpack(C.teal)) end)
+search:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(unpack(C.line)); glass:SetVertexColor(unpack(C.faint)) end)
+search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
+search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+search:SetScript("OnTextChanged", function(self) hint:SetShown(self:GetText() == ""); ns.UpdateHub() end)
+local function query() return (search:GetText() or ""):lower() end
+local function matches(...)
+    local q = query()
+    if q == "" then return true end
+    for i = 1, select("#", ...) do
+        local s = select(i, ...)
+        if s and tostring(s):lower():find(q, 1, true) then return true end
+    end
+    return false
+end
+
+-- Navigation ----------------------------------------------------------------------
+local nav = ns.Panel(hub, nil, 200, nil, { 0.035, 0.042, 0.06, 1 }, { 0.13, 0.16, 0.22, 1 })
+nav:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, 1); nav:SetPoint("BOTTOMLEFT", 1, 1)
+local PAGES = { "Overview", "Leveling", "Class quests", "Dungeons", "Events", "Reputations", "Professions", "Party", "Settings" }
+local PAGE_GLYPH = { Overview = "overview", Leveling = "leveling", ["Class quests"] = "class", Dungeons = "dungeons",
+    Events = "events", Reputations = "reputations", Professions = "professions", Party = "party", Settings = "settings" }
+local current = "Overview"
+local navButtons = {}
+for i, name in ipairs(PAGES) do
+    local b = ns.Panel(nav, nil, 180, 34, { 0, 0, 0, 0 }, { 0, 0, 0, 0 })
+    b:SetPoint("TOPLEFT", 10, -14 - (i - 1) * 38 - (name == "Settings" and 22 or 0)); b:EnableMouse(true)
+    b.icon = ns.Glyph(b, PAGE_GLYPH[name], 16, C.faint, "ARTWORK"); b.icon:SetPoint("LEFT", 12, 0)
+    b.t = ns.Text(b, 12); b.t:SetPoint("LEFT", 38, 0); b.t:SetText(name)
+    b.badge = ns.Panel(b, nil, 22, 16, { 1, 1, 1, 0.06 }, { 0, 0, 0, 0 }); b.badge:SetPoint("RIGHT", -8, 0)
+    b.count = ns.Text(b.badge, 9, C.dim); b.count:SetPoint("CENTER")
+    b.bar = b:CreateTexture(nil, "OVERLAY"); b.bar:SetTexture(WHITE); b.bar:SetSize(3, 34); b.bar:SetPoint("LEFT")
+    b:SetScript("OnMouseUp", function() current = name; ns.UpdateHub() end)
+    b:SetScript("OnEnter", function(self) if current ~= name then self:SetBackdropColor(1, 1, 1, 0.035); self.t:SetTextColor(unpack(C.txt)) end end)
+    b:SetScript("OnLeave", function(self) if current ~= name then self:SetBackdropColor(0, 0, 0, 0); self.t:SetTextColor(unpack(C.dim)) end end)
+    navButtons[name] = b
+end
+
+local RULE_Y = -14 - (#PAGES - 1) * 38 - 2 -- under the last page before Settings
+local navRule = ns.Rule(nav); navRule:SetPoint("TOPLEFT", 18, RULE_Y); navRule:SetPoint("TOPRIGHT", -18, RULE_Y)
+local version = ns.Text(nav, 9, C.faint); version:SetPoint("BOTTOMLEFT", 16, 12)
+local meta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+version:SetText(meta and ("v" .. (meta("SoI_Path", "Version") or "?")) or "")
+
+-- Scrolling page --------------------------------------------------------------------
+local scroll = CreateFrame("ScrollFrame", nil, hub, "UIPanelScrollFrameTemplate")
+scroll:SetPoint("TOPLEFT", nav, "TOPRIGHT", 24, -18); scroll:SetPoint("BOTTOMRIGHT", -32, 16)
+local body = CreateFrame("Frame", nil, scroll); body:SetSize(800, 10); scroll:SetScrollChild(body)
+local grip = CreateFrame("Button", nil, hub)
+grip:SetSize(16, 16); grip:SetPoint("BOTTOMRIGHT", -2, 2)
+grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+grip:SetScript("OnMouseDown", function() hub:StartSizing("BOTTOMRIGHT") end)
+grip:SetScript("OnMouseUp", function() hub:StopMovingOrSizing(); ns.UpdateHub() end)
+
+local y = 0
+local function width() return math.max(600, (scroll:GetWidth() or 800) - 4) end
+
+-- Pools ----------------------------------------------------------------------------
+local pools = {}
+local function take(kind, make)
+    local p = pools[kind] or { n = 0 }
+    pools[kind] = p
+    p.n = p.n + 1
+    local f = p[p.n]
+    if not f then f = make(); p[p.n] = f end
+    f:ClearAllPoints(); f:Show()
+    return f
+end
+local function resetPools()
+    for _, p in pairs(pools) do
+        for i = 1, #p do p[i]:Hide() end
+        p.n = 0
+    end
+    y = 0
+end
+
+local function Text(text, size, color, indent, gap, head)
+    local t = take("text", function()
+        local f = CreateFrame("Frame", nil, body); f.t = ns.Text(f, 12); f.t:SetPoint("TOPLEFT"); f.t:SetPoint("RIGHT"); return f
+    end)
+    t.t:SetFont(head and ns.FONT_HEAD or ns.FONT, size or 12, ""); t.t:SetTextColor(unpack(color or C.txt)); t.t:SetText(text)
+    t:SetPoint("TOPLEFT", indent or 0, -y); t:SetSize(width() - (indent or 0), (size or 12) + 4)
+    local h = math.max((size or 12) + 4, (t.t:GetStringHeight() or 0) + 2)
+    t:SetHeight(h)
+    y = y + h + (gap or 4)
+    return t
+end
+local function Gap(h) y = y + (h or 8) end
+local function Title(text, subtitle)
+    Text(text, 18, C.txt, 0, 4, true)
+    if subtitle then Text(subtitle, 11, C.dim, 0, 14) else Gap(8) end
+end
+-- A section header: small caps label with a rule running to the right edge.
+local function Section(label)
+    Gap(8)
+    local t = Text(label:upper(), 9, C.faint, 0, 8)
+    local r = take("rule", function() local f = CreateFrame("Frame", nil, body); f.r = ns.Rule(f, 0.07); f.r:SetAllPoints(); return f end)
+    local w = (t.t:GetStringWidth() or 80) + 10
+    r:SetPoint("TOPLEFT", body, "TOPLEFT", w, -(y - 8 - 7)); r:SetSize(math.max(10, width() - w), 1)
+end
+
+local function newButton(parent)
+    local b = ns.Button(parent or body, "", false, nil, 80, 26)
+    b:SetScript("OnMouseUp", function(self, btn) if btn == "LeftButton" and self.fn then self.fn(self) end end)
+    return b
+end
+local function styleButton(b, label, on)
+    b.label:SetText(label)
+    b:SetWidth(math.max(64, (b.label:GetStringWidth() or 40) + 28))
+    b:SetPrimary(on)
+end
+
+-- A row of pill buttons (filters, segmented controls). opts = {{label, on, fn}}; align "right" puts them on the right.
+local function Pills(opts, align, sameLine)
+    local x = 0
+    local placed = {}
+    for _, o in ipairs(opts) do
+        local b = take("button", newButton)
+        styleButton(b, o[1], o[2]); b.fn = o[3]
+        placed[#placed + 1] = b
+    end
+    if align == "right" then
+        for i = #placed, 1, -1 do
+            local b = placed[i]
+            b:SetPoint("TOPRIGHT", body, "TOPLEFT", width() - x, -(sameLine or y)); x = x + b:GetWidth() + 6
+        end
+    else
+        for _, b in ipairs(placed) do b:SetPoint("TOPLEFT", x, -(sameLine or y)); x = x + b:GetWidth() + 6 end
+    end
+    if not sameLine then y = y + 34 end
+end
+
+local function Tiles(list)
+    local n, gap = #list, 10
+    local w = (width() - gap * (n - 1)) / n
+    for i, t in ipairs(list) do
+        local f = take("tile", function()
+            local f = ns.Panel(body, nil, 10, 68, C.raised, { 0.15, 0.18, 0.24, 1 }); ns.Sheen(f, 0.035, 34)
+            f.v = ns.Text(f, 20); f.v:SetPoint("TOPLEFT", 14, -13)
+            f.l = ns.Text(f, 9, C.dim); f.l:SetPoint("TOPLEFT", f.v, "BOTTOMLEFT", 0, -5); f.l:SetPoint("RIGHT", -10, 0); f.l:SetWordWrap(false); return f
+        end)
+        f:SetSize(w, 68); f:SetPoint("TOPLEFT", (i - 1) * (w + gap), -y)
+        f.v:SetText(t[1]); f.v:SetTextColor(unpack(t[3] or C.txt)); f.l:SetText(t[2])
+    end
+    y = y + 80
+end
+
+local function Toggle(on, label, sub, fn)
+    local f = take("toggle", function()
+        local f = ns.Panel(body, nil, 10, 54, C.card, { 1, 1, 1, 0.04 }); f:EnableMouse(true)
+        f.sw = ns.Panel(f, nil, 36, 18, C.card); f.sw:SetPoint("LEFT", 16, 0)
+        f.knob = ns.Dot(f.sw); f.knob:SetTexture(WHITE); f.knob:SetSize(14, 14)
+        f.t = ns.Text(f, 12); f.t:SetPoint("TOPLEFT", 66, -11)
+        f.s = ns.Text(f, 10, C.dim); f.s:SetPoint("TOPLEFT", f.t, "BOTTOMLEFT", 0, -4); f.s:SetPoint("RIGHT", -14, 0)
+        f:SetScript("OnMouseUp", function(self) if self.fn then self.fn() end end)
+        f:SetScript("OnEnter", function(self) self:SetBackdropColor(unpack(C.hover)) end)
+        f:SetScript("OnLeave", function(self) self:SetBackdropColor(unpack(C.card)) end)
+        return f
+    end)
+    f:SetSize(width(), 54); f:SetPoint("TOPLEFT", 0, -y)
+    f.sw:SetBackdropColor(unpack(on and C.tealDeep or { 0.13, 0.16, 0.22, 1 })); f.sw:SetBackdropBorderColor(unpack(on and C.teal or C.line))
+    f.knob:SetVertexColor(unpack(on and C.txt or C.dim))
+    f.knob:ClearAllPoints(); f.knob:SetPoint(on and "RIGHT" or "LEFT", on and -2 or 2, 0)
+    f.t:SetText(label); f.s:SetText(sub or ""); f.fn = fn
+    y = y + 60
+end
+
+--[[ Row: the workhorse. o = {
+  caret = "open"|"closed"|"done"|"dot"|nil, title, sub, level, new, meter = 0..1, meterLabel, right, rightColor,
+  chips = {{text, color}}, avatars = {{letter, color, tip}}, indent, height, bg, border, onClick, tip, buttons = {{label, primary, fn}} } ]]
+-- caret kinds: open/closed (chevrons), done (green check), here (teal chevron), dot (an upcoming item)
+local CARET = { open = { "chevdown", C.dim }, closed = { "chevron", C.faint }, done = { "check", GREEN }, here = { "chevron", C.teal } }
+local function newRow()
+    local r = ns.Panel(body, nil, 10, 44, C.card); r:EnableMouse(true)
+    r.caret = ns.Glyph(r, "chevron", 12, C.faint); r.caret:SetPoint("LEFT", 13, 0)
+    r.dot = ns.Dot(r); r.dot:SetTexture(WHITE); r.dot:SetSize(6, 6); r.dot:SetPoint("LEFT", 16, 0); r.dot:SetVertexColor(unpack(C.faint))
+    r.accent = r:CreateTexture(nil, "ARTWORK"); r.accent:SetTexture(WHITE); r.accent:SetWidth(3)
+    r.accent:SetPoint("TOPLEFT", 1, -1); r.accent:SetPoint("BOTTOMLEFT", 1, 1); r.accent:SetVertexColor(unpack(C.teal))
+    r.title = ns.Text(r, 12); r.title:SetWordWrap(false)
+    r.sub = ns.Text(r, 10, C.dim); r.sub:SetWordWrap(false)
+    r.level = ns.Text(r, 11, C.dim)
+    r.right = ns.Text(r, 11, C.dim); r.right:SetJustifyH("RIGHT"); r.right:SetPoint("RIGHT", -14, 0)
+    r.meterBg = r:CreateTexture(nil, "ARTWORK"); r.meterBg:SetTexture(WHITE); r.meterBg:SetVertexColor(0.11, 0.14, 0.2, 1); r.meterBg:SetSize(120, 5)
+    r.meter = r:CreateTexture(nil, "OVERLAY"); r.meter:SetTexture(WHITE); r.meter:SetVertexColor(unpack(C.teal)); r.meter:SetHeight(5)
+    r.meter:SetPoint("LEFT", r.meterBg, "LEFT")
+    r.meterLabel = ns.Text(r, 9, C.dim); r.meterLabel:SetPoint("TOPLEFT", r.meterBg, "BOTTOMLEFT", 0, -3)
+    r.chips, r.avatars, r.buttons = {}, {}, {}
+    r:SetScript("OnEnter", function(self)
+        if self.onClick then self:SetBackdropColor(unpack(C.hover)); if self.caretKind == "closed" then self.caret:SetVertexColor(unpack(C.teal)) end end
+        if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end
+    end)
+    r:SetScript("OnLeave", function(self)
+        self:SetBackdropColor(unpack(self.bgc or C.card))
+        if self.caretKind == "closed" then self.caret:SetVertexColor(unpack(C.faint)) end
+        GameTooltip_Hide()
+    end)
+    -- the action is the row's when you pressed: the hub redraws on every refresh (a quest-log update), and a redraw
+    -- between press and release used to hand the click to whatever row was drawn there then
+    r:SetScript("OnMouseDown", function(self, btn) self.pressed = btn == "LeftButton" and self.onClick or nil end)
+    r:SetScript("OnMouseUp", function(self, btn)
+        local fn = self.pressed; self.pressed = nil
+        if btn == "LeftButton" and fn then fn() end
+    end)
+    return r
+end
+
+local function chip(r, i)
+    local c = r.chips[i]
+    if not c then
+        c = ns.Panel(r, nil, 60, 20, { 0.10, 0.13, 0.19, 1 })
+        c.dot = c:CreateTexture(nil, "OVERLAY"); c.dot:SetTexture(WHITE); c.dot:SetSize(7, 7); c.dot:SetPoint("LEFT", 8, 0)
+        c.t = ns.Text(c, 10); c.t:SetPoint("LEFT", 20, 0); c.t:SetWordWrap(false)
+        r.chips[i] = c
+    end
+    return c
+end
+local function avatar(r, i)
+    local a = r.avatars[i]
+    if not a then
+        -- Round badge like the mock's .av: a white texture tinted per status, masked to a circle.
+        a = CreateFrame("Frame", nil, r); a:SetSize(22, 22); a:EnableMouse(true)
+        a.bg = a:CreateTexture(nil, "ARTWORK"); a.bg:SetTexture(WHITE); a.bg:SetAllPoints()
+        local mask = a:CreateMaskTexture()
+        mask:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(); a.bg:AddMaskTexture(mask)
+        a.t = ns.Text(a, 11, { 0.04, 0.05, 0.08, 1 }); a.t:SetPoint("CENTER", 0.5, 0)
+        a:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
+        a:SetScript("OnLeave", GameTooltip_Hide)
+        r.avatars[i] = a
+    end
+    return a
+end
+
+local function Row(o)
+    local r = take("row", newRow)
+    local indent, h = o.indent or 0, o.height or (o.sub and 46 or 38)
+    r:SetSize(width() - indent, h); r:SetPoint("TOPLEFT", indent, -y)
+    r.bgc = o.bg or C.card
+    r:SetBackdropColor(unpack(r.bgc)); r:SetBackdropBorderColor(unpack(o.border and { o.border[1], o.border[2], o.border[3], 0.35 } or { 1, 1, 1, 0.035 }))
+    r.accent:SetShown(o.border ~= nil) -- "you are here" / following / opened rows get a teal edge
+    r.onClick, r.tip, r.caretKind = o.onClick, o.tip, o.caret
+    local cg = o.caret and CARET[o.caret]
+    r.caret:SetShown(cg ~= nil); r.dot:SetShown(o.caret == "dot")
+    if cg then r.caret:SetTexture("Interface\\AddOns\\SoI_Path\\Media\\ui\\" .. cg[1]); r.caret:SetVertexColor(unpack(cg[2])) end
+    local x = o.caret and 34 or 16
+    r.title:ClearAllPoints(); r.sub:ClearAllPoints()
+    if o.sub then
+        r.title:SetPoint("TOPLEFT", x, o.buttons and -10 or -8); r.sub:SetPoint("TOPLEFT", r.title, "BOTTOMLEFT", 0, -3)
+    else
+        r.title:SetPoint("LEFT", x, 0)
+    end
+    local titleW = o.titleW or 250
+    r.title:SetWidth(o.buttons and (width() - indent - x - 14) or titleW); r.sub:SetWidth(o.buttons and (width() - indent - x - 14) or titleW) -- stops before the level column
+    r.sub:SetWordWrap(o.buttons ~= nil)
+    r.title:SetText((o.title or "") .. (o.new and (" " .. ns.NEW) or "")); r.sub:SetText(o.sub or "")
+    r.level:ClearAllPoints(); r.level:SetPoint("LEFT", x + titleW + 10, 0); r.level:SetText(o.level or "")
+    local hasMeter = o.meter ~= nil
+    r.meterBg:SetShown(hasMeter); r.meter:SetShown(hasMeter); r.meterLabel:SetShown(hasMeter)
+    if hasMeter then
+        r.meterBg:ClearAllPoints(); r.meterBg:SetPoint("LEFT", x + titleW + 100, o.meterLabel and 5 or 0)
+        r.meter:SetWidth(math.max(1, 120 * math.max(0, math.min(1, o.meter))))
+        r.meterLabel:SetText(o.meterLabel or "")
+    end
+    r.right:SetText(o.right or ""); r.right:SetTextColor(unpack(o.rightColor or C.dim))
+    -- chips from the right edge, wrapping to the left
+    local cx = 14
+    for i, c in ipairs(o.chips or {}) do
+        local f = chip(r, i)
+        f.t:SetText(c[1]); f.dot:SetVertexColor(unpack(c[2] or GREY))
+        local w = (f.t:GetStringWidth() or 50) + 30
+        f:SetWidth(w); f:ClearAllPoints(); f:SetPoint("RIGHT", -cx, 0); f:Show()
+        cx = cx + w + 5
+    end
+    for i = #(o.chips or {}) + 1, #r.chips do r.chips[i]:Hide() end
+    for i, a in ipairs(o.avatars or {}) do
+        local f = avatar(r, i)
+        f.t:SetText(a[1]); f.bg:SetVertexColor(unpack(a[2] or GREY)); f.tip = a[3]
+        f:ClearAllPoints(); f:SetPoint("RIGHT", -(14 + (#o.avatars - i) * 26), 0); f:Show()
+    end
+    for i = #(o.avatars or {}) + 1, #r.avatars do r.avatars[i]:Hide() end
+    for i, bdef in ipairs(o.buttons or {}) do
+        local b = r.buttons[i] or newButton(r)
+        r.buttons[i] = b
+        styleButton(b, bdef[1], bdef[2]); b.fn = bdef[3]
+        b:ClearAllPoints()
+        if i == 1 then b:SetPoint("BOTTOMLEFT", x, 10) else b:SetPoint("LEFT", r.buttons[i - 1], "RIGHT", 6, 0) end
+        b:Show()
+    end
+    for i = #(o.buttons or {}) + 1, #r.buttons do r.buttons[i]:Hide() end
+    y = y + h + (o.gap or 6)
+    return r
+end
+
+-- Quest status ---------------------------------------------------------------------
+local function waypoint(map, x, y, text) return ns.SetWaypoint(map, x, y, text, true) end
+
+-- One member's status on quest id: label, color, chain start (if they must start a chain first), readiness.
+local function memberStatus(m, id)
+    if not m.me and not m.addon then return "no addon", GREY end
+    local st, nxt, n = ns.ChainStatus(id, function(q) return m.state(q) or 0 end, m.race, m.class, m.lvl)
+    if st == "done" then return "done", GREEN, nil, "done" end
+    if st == "active" then return "has it", GREEN, nil, "ready" end
+    if st == "ineligible" then return "n/a", GREY, nil, "na" end
+    if st == "level" then return ("level %d"):format(ns.Q[nxt][3]), RED, nil, "low" end
+    if nxt == id then return "can pick up", GREEN, nil, "ready" end
+    return ("start chain (%d)"):format(n), GOLD, nxt, "chain"
+end
+
+local function chainIds(id, out, depth)
+    if (depth or 0) > 40 or out[id] or not ns.Q[id] then return end
+    out[id] = true
+    for _, p in ipairs(ns.Q[id][6]) do chainIds(p, out, (depth or 0) + 1) end
+    for _, p in ipairs(ns.Q[id][7]) do chainIds(p, out, (depth or 0) + 1) end
+end
+
+local function askChains(list)
+    if not IsInGroup() then return end
+    local set, ids = {}, {}
+    for _, id in ipairs(list) do chainIds(id, set) end
+    for id in pairs(set) do ids[#ids + 1] = id end
+    ns.AskQuests(ids)
+end
+
+local function where(id)
+    local p = ns.Q[id] and ns.Q[id][8]
+    if not p or p[1] == "item" then return p and "Starts from an item" or "" end
+    return ("%s · %s"):format(p[1], p[2])
+end
+
+-- The chain from its first quest to `id`, following preAll then the first preAny.
+local function chainList(id)
+    local list, cur, guard = {}, id, 0
+    while cur and guard < 30 do
+        guard = guard + 1
+        table.insert(list, 1, cur)
+        local q = ns.Q[cur]
+        cur = q and (q[7][1] or q[6][1])
+    end
+    return list
+end
+
+local expanded = {}
+local function QuestRow(id, members, indent)
+    local q = ns.Q[id]
+    local chips, blocked = {}, {}
+    for _, m in ipairs(members) do
+        local label, color, start = memberStatus(m, id)
+        chips[#chips + 1] = { ("%s %s"):format(m.name, label), color }
+        if start then blocked[#blocked + 1] = { m.name, start } end
+    end
+    local key = "q" .. id
+    Row({ indent = indent, title = q[1], new = q[9], sub = where(id), level = ("Lv %d"):format(q[2]), titleW = 230,
+        chips = chips, bg = { 0.05, 0.065, 0.095, 1 }, gap = 2,
+        onClick = function() expanded[key] = not expanded[key]; ns.UpdateHub() end })
+    if expanded[key] then
+        local lines = {}
+        for _, b in ipairs(blocked) do
+            lines[#lines + 1] = ("|cffffffff%s|r needs the chain first: start with |cffffd166%s|r (%s)"):format(b[1], ns.QuestName(b[2]), where(b[2]))
+        end
+        local chain = chainList(id)
+        if #chain > 1 then
+            local names = {}
+            for _, c in ipairs(chain) do names[#names + 1] = (ns.MyState(c) == 2 and "|cff5ee38a%s|r" or "%s"):format(ns.QuestName(c)) end
+            lines[#lines + 1] = "Chain: " .. table.concat(names, "  >  ")
+        end
+        if #lines == 0 then lines[1] = "No chain needed. " .. where(id) end
+        local p = q[8]
+        local first = blocked[1] and ns.Q[blocked[1][2]] and ns.Q[blocked[1][2]][8] or p
+        local buttons = { { "Waypoint to pickup", true, function()
+            if first and first[1] ~= "item" then waypoint(first[3], first[4], first[5], first[1] .. " · " .. first[2])
+            else waypoint(nil, nil, nil, q[1] .. " (it starts from an item)") end
+        end } }
+        if #blocked > 0 and IsInGroup() then
+            buttons[2] = { "Tell party", false, function()
+                for _, b in ipairs(blocked) do
+                    SendChatMessage(("[SoI - Trailblazer] %s: for %s, start with %s (%s)"):format(b[1], q[1], ns.QuestName(b[2]), where(b[2])), "PARTY")
+                end
+            end }
+        end
+        Row({ indent = indent + 40, title = "Details", sub = table.concat(lines, "\n"), height = 40 + #lines * 14 + 36,
+            bg = { 0.04, 0.05, 0.08, 1 }, buttons = buttons, gap = 6 })
+    end
+end
+
+-- Readiness avatars for a list of quests: green = something to do now, gold = needs a chain, red = too low / nothing.
+local function readiness(list, members)
+    local out = {}
+    for _, m in ipairs(members) do
+        local ready, chain, low = 0, 0, 0
+        for _, id in ipairs(list) do
+            local _, _, _, kind = memberStatus(m, id)
+            if kind == "ready" then ready = ready + 1 elseif kind == "chain" then chain = chain + 1 elseif kind == "low" then low = low + 1 end
+        end
+        local color = (not m.me and not m.addon) and GREY or ready > 0 and GREEN or chain > 0 and GOLD or RED
+        out[#out + 1] = { m.name:sub(1, 1):upper(), color, ("%s: %d ready, %d need a chain, %d too low"):format(m.name, ready, chain, low) }
+    end
+    return out
+end
+
+-- Pages ------------------------------------------------------------------------------
+local draw = {}
+local function fmtTime(sec)
+    if sec < 3600 then return ("%dm"):format(math.max(1, math.floor(sec / 60))) end
+    return ("%dh %02dm"):format(math.floor(sec / 3600), math.floor((sec % 3600) / 60))
+end
+
+draw.Overview = function()
+    local lvl = UnitLevel("player")
+    Title("Overview", "Where you are and what's worth doing next.")
+    local g = ns.Guide()
+    local s = ns.Step()
+    if g and s then
+        Row({ title = ("Following: %s"):format(g.kind == "profession" and g.name or (g.name .. " · " .. ns.Mode())),
+            sub = ns.StepTitle(s) .. "  ·  " .. ns.StepWhere(s), caret = "here", right = ("step %d of %d"):format(ns.StepIndex(), #g.steps),
+            onClick = function() ns.ShowGuideWindow() end, tip = "Show the guide window" })
+    else
+        local route = ns.LevelingGuide()
+        Row({ title = route and "You've outleveled your leveling route" or "No leveling route for this character yet",
+            sub = route and ("Routes run 1-%d."):format(ns.RouteEnd(route)) or "Dungeons, class quests and professions still work.", caret = "dot" })
+    end
+    local rec = ns.Recommend(lvl)
+    Section("RECOMMENDED FOR YOUR LEVEL")
+    for _, r in ipairs(rec.dungeons) do
+        Row({ caret = "closed", title = r.d.name, new = r.d.new, level = ("quests ~Lv %d"):format(r.level), right = "Open",
+            onClick = function() ns.ShowHub("Dungeons", r.d) end })
+    end
+    if #rec.dungeons == 0 then Text("No dungeon quests close to your level.", 12, C.dim) end
+    Row({ caret = "closed", title = ("%d class quest%s you can do now"):format(rec.class, rec.class == 1 and "" or "s"), right = "Open",
+        onClick = function() current = "Class quests"; ns.UpdateHub() end })
+    Section("PROFESSIONS")
+    for _, skill in ipairs({ "First Aid", "Cooking", "Fishing" }) do
+        local rank = ns.Skill(skill)
+        Row({ title = skill, meter = rank / 300, meterLabel = ("%d / 300"):format(rank), titleW = 160,
+            onClick = function() current = "Professions"; ns.UpdateHub() end })
+    end
+end
+
+draw.Leveling = function()
+    local g = ns.LevelingGuide()
+    local _, _, race = ns.Me()
+    local mode = ns.Mode()
+    local titleY = y
+    Title("Leveling route 1-60", ("Calculated for %s · shared by every class. Class quests have their own page."):format(race))
+    Pills({ { "Speed", mode == "speed", function() ns.SetMode("speed") end },
+        { "Completionist", mode == "completionist", function() ns.SetMode("completionist") end } }, "right", titleY)
+    if not g then Text("No route for this race yet.", 13, GOLD); return end
+    local other = ns.LevelingGuide(mode == "speed" and "completionist" or "speed")
+    if other and other.estimate == g.estimate and #other.steps == #g.steps then
+        Text("For your race, doing every quest is also the fastest way to 60, so Speed and Completionist are the same route.", 11, C.dim, 0, 8)
+    end
+    local at = ns.GuideStep(g)
+    local quests, new = 0, 0
+    for _, s in ipairs(g.steps) do if s[1] == "turnin" then quests = quests + 1; if s.new then new = new + 1 end end end
+    local here = g.steps[math.min(at, #g.steps)]
+    Tiles({ { "~" .. fmtTime(math.max(0, (g.estimate or 0) - (here and here.t or 0))), ("left to %d (of ~%s)"):format(ns.RouteEnd(g), fmtTime(g.estimate or 0)) },
+        { tostring(quests), "quests on the route" }, { tostring(new), "new Forever quests", C.teal },
+        { ("Step %d"):format(math.min(at, #g.steps)), ("of %d%s"):format(#g.steps, ns.Guide() == g and " · following" or "") } })
+    Toggle(ns.Char().keepInZone, "Keep me in this zone", "Ask before the route leaves a zone, with what's left there and what it leads to.",
+        function() ns.Char().keepInZone = not ns.Char().keepInZone; ns.UpdateHub() end)
+    if ns.Guide() ~= g then
+        Row({ caret = "here", title = "Follow this route in the guide window", onClick = function() ns.Follow(g); ns.ShowGuideWindow() end, border = C.teal })
+    end
+    -- Start zones of every race of your faction (Zygor's starter guides); each hands back to your route when done.
+    Section("STARTER ZONES")
+    for _, sg in ipairs(ns.guides) do
+        if sg.kind == "starter" and matches(sg.name) then
+            local on = ns.Guide() == sg
+            local left = 0
+            for _, s in ipairs(sg.steps) do if s[1] == "turnin" and not ns.QuestDone(s[2]) then left = left + 1 end end
+            Row({ caret = on and "here" or left == 0 and "done" or "closed", title = sg.name, titleW = 260,
+                right = on and "following" or left == 0 and "done" or ("%d quest%s · Follow"):format(left, left == 1 and "" or "s"),
+                rightColor = on and C.teal or left == 0 and GREEN or nil, border = on and C.teal or nil, gap = 4,
+                tip = "Follow " .. sg.name .. " in the guide window",
+                onClick = function() ns.Follow(sg); ns.ShowGuideWindow(); ns.UpdateHub() end })
+        end
+    end
+    -- Pick a zone: a guide for just the quests you can still do there; it hands back to the route when they're done.
+    Section("PICK A ZONE")
+    Text("Quest wherever you like: follow one zone's open quests, then the guide returns to your route.", 11, C.dim, 0, 6)
+    for _, z in ipairs(ns.OpenZones()) do
+        if matches(z.name) then
+            local on = ns.Guide() and ns.Guide().id == "zone:" .. z.map
+            Row({ caret = on and "here" or "closed", title = z.name, titleW = 200, level = ("Lv %d - %d"):format(z.lo, z.hi),
+                right = on and "following" or ("%d quest%s · Follow"):format(z.quests, z.quests == 1 and "" or "s"),
+                rightColor = on and C.teal or nil, border = on and C.teal or nil, gap = 4, tip = "Follow " .. z.name .. " in the guide window",
+                onClick = function() local zg = ns.ZoneGuide(z.map); ns.ResetProgress(zg); ns.Follow(zg); ns.ShowGuideWindow(); ns.UpdateHub() end })
+        end
+    end
+    Section("YOUR ROUTE BY ZONE · click to jump there")
+    -- Zone timeline: consecutive steps in one zone; tiny detours fold into the stretch before them.
+    for _, sec in ipairs(ns.Sections(g)) do
+        local name = ns.SectionName(sec)
+        local a, b = g.steps[sec.from], g.steps[sec.to]
+        if matches(name) then
+            local isHere = at >= sec.from and at <= sec.to
+            local done = at > sec.to
+            -- no [NEW] here: nearly every zone has a Forever quest, so it marked every row
+            Row({ caret = done and "done" or isHere and "here" or "dot", title = name, titleW = 200,
+                onClick = function() ns.JumpTo(g, sec.from); ns.ShowGuideWindow(); ns.UpdateHub() end,
+                tip = "Jump the route to " .. name,
+                level = ("%d - %d"):format(a.lvl or 1, b.lvl or 1),
+                meter = done and 1 or isHere and (at - sec.from) / math.max(1, sec.to - sec.from + 1) or 0,
+                right = done and "done" or isHere and "in progress" or ("~" .. fmtTime((b.t or 0) - (a.t or 0))),
+                rightColor = done and GREEN or isHere and C.teal or C.dim,
+                border = isHere and C.teal or nil, gap = 4 })
+        end
+    end
+end
+
+local classFilter, collapsedBracket = "available", {}
+draw["Class quests"] = function()
+    local _, _, _, class = ns.Me()
+    local raceBit, classBit = ns.Me()
+    local lvl = UnitLevel("player")
+    Title(("Class quests — %s"):format(class:sub(1, 1):upper() .. class:sub(2)), "Every quest for your class, by level. Click a quest for its chain and a waypoint.")
+    Pills({ { "Available now", classFilter == "available", function() classFilter = "available"; ns.UpdateHub() end },
+        { "Not done", classFilter == "open", function() classFilter = "open"; ns.UpdateHub() end },
+        { "All", classFilter == "all", function() classFilter = "all"; ns.UpdateHub() end } })
+    local list = {}
+    for _, id in ipairs(ns.ClassQuests[class:upper()] or {}) do
+        local q = ns.Q[id]
+        if q and ns.Eligible(id, raceBit, classBit) and matches(q[1], where(id)) then
+            local st = ns.ChainStatus(id, ns.MyState, raceBit, classBit, lvl)
+            local keep = classFilter == "all" or (classFilter == "open" and st ~= "done")
+                or (classFilter == "available" and (st == "pickup" or st == "active"))
+            if keep then list[#list + 1] = id end
+        end
+    end
+    askChains(list)
+    if #list == 0 then Text("Nothing here with this filter.", 12, C.dim); return end
+    local members = ns.Members()
+    local brackets = {}
+    for _, id in ipairs(list) do
+        local b = math.floor(math.max(1, ns.Q[id][2]) / 10) * 10
+        brackets[b] = brackets[b] or {}
+        table.insert(brackets[b], id)
+    end
+    for b = 0, 60, 10 do
+        local ids = brackets[b]
+        if ids then
+            local key = "class" .. b
+            local open = not collapsedBracket[key]
+            local done = 0
+            for _, id in ipairs(ids) do if ns.MyState(id) == 2 then done = done + 1 end end
+            Row({ caret = open and "open" or "closed", title = ("Levels %d - %d"):format(math.max(1, b), b + 9), titleW = 180,
+                meter = done / #ids, meterLabel = ("%d / %d done"):format(done, #ids), avatars = readiness(ids, members),
+                onClick = function() collapsedBracket[key] = open; ns.UpdateHub() end, gap = 4 })
+            if open then for _, id in ipairs(ids) do QuestRow(id, members, 24) end; Gap(6) end
+        end
+    end
+end
+
+local dungeonFilter, dungeonSort, openDungeon = "near", "level", {}
+-- Quest-list guides of one category (events, reputations, dungeon quests): one row each, by level; click to follow.
+-- Reputation rows show your standing with the faction.
+local function standing(fid)
+    local name, _, st, lo, hi, val = GetFactionInfoByID and GetFactionInfoByID(fid)
+    if not (name and st) then return nil end
+    local label = _G["FACTION_STANDING_LABEL" .. st] or ("standing " .. st)
+    return hi and hi > lo and ("%s %d / %d"):format(label, val - lo, hi - lo) or label
+end
+local function ListGuideRows(category, filterLevel)
+    local lvl, shown = UnitLevel("player"), 0
+    for _, g in ipairs(ns.ListGuides(category)) do
+        local name = ns.GuideTitle(g)
+        if matches(name) and (not filterLevel or g.hi >= lvl - 10) then
+            shown = shown + 1
+            local on, left = ns.Guide() == g, ns.QuestsLeft(g)
+            local st = g.faction and standing(g.faction)
+            Row({ caret = on and "here" or left == 0 and "done" or "closed", title = name, titleW = 260,
+                level = g.lo == g.hi and ("Lv %d"):format(g.lo) or ("Lv %d - %d"):format(g.lo, g.hi), sub = st,
+                right = on and "following" or left == 0 and "done"
+                    or (ns.EventOn and ns.EventOn(g) and "on now · " or "") .. ("%d quest%s left · Follow"):format(left, left == 1 and "" or "s"),
+                rightColor = on and C.teal or left == 0 and GREEN or (ns.EventOn and ns.EventOn(g)) and GOLD or nil,
+                border = on and C.teal or nil, gap = 4,
+                tip = "Follow " .. name .. " in the guide window; it hands back to your route when done",
+                onClick = function() ns.Follow(g); ns.ShowGuideWindow(); ns.UpdateHub() end })
+        end
+    end
+    if shown == 0 then Text("Nothing here matches. Clear the search.", 12, C.dim) end
+end
+
+draw.Dungeons = function()
+    if dungeonFilter == "guides" then
+        Title("Dungeon quest guides", "A dungeon's quests in walking order: pickups outside, the hand-ins after your run.")
+        Pills({ { "Near my level", false, function() dungeonFilter = "near"; ns.UpdateHub() end },
+            { "All dungeons", false, function() dungeonFilter = "all"; ns.UpdateHub() end },
+            { "New in Forever", false, function() dungeonFilter = "new"; ns.UpdateHub() end },
+            { "Quest guides", true, function() end } })
+        ListGuideRows("Dungeons")
+        return
+    end
+    local lvl = UnitLevel("player")
+    local raceBit, classBit = ns.Me()
+    Title("Dungeon quests", "Who in your group can do each quest, and where anyone missing a chain has to start.")
+    local filterY = y
+    Pills({ { "Near my level", dungeonFilter == "near", function() dungeonFilter = "near"; ns.UpdateHub() end },
+        { "All dungeons", dungeonFilter == "all", function() dungeonFilter = "all"; ns.UpdateHub() end },
+        { "New in Forever", dungeonFilter == "new", function() dungeonFilter = "new"; ns.UpdateHub() end },
+        { "Quest guides", false, function() dungeonFilter = "guides"; ns.UpdateHub() end } })
+    Pills({ { "By level", dungeonSort == "level", function() dungeonSort = "level"; ns.UpdateHub() end },
+        { "A-Z", dungeonSort == "name", function() dungeonSort = "name"; ns.UpdateHub() end } }, "right", filterY)
+    local members = ns.Members()
+    local rows = {}
+    for _, d in ipairs(ns.Dungeons) do
+        local mine, lo, hi = {}, 99, 0
+        for _, id in ipairs(d.quests) do
+            if ns.Eligible(id, raceBit, classBit) then
+                mine[#mine + 1] = id
+                lo, hi = math.min(lo, ns.Q[id][2]), math.max(hi, ns.Q[id][2])
+            end
+        end
+        local q = query()
+        local hits = {}
+        if q ~= "" and not matches(d.name) then
+            for _, id in ipairs(mine) do if matches(ns.Q[id][1], where(id)) then hits[#hits + 1] = id end end
+        end
+        local keep = #mine > 0 and (q == "" or matches(d.name) or #hits > 0)
+        if keep and q == "" then
+            keep = dungeonFilter == "all" or (dungeonFilter == "new" and d.new) or (dungeonFilter == "near" and lo <= lvl + 6 and hi >= lvl - 6)
+        end
+        if keep then rows[#rows + 1] = { d = d, quests = #hits > 0 and hits or mine, lo = lo, hi = hi, forceOpen = #hits > 0 } end
+    end
+    table.sort(rows, function(a, b)
+        if dungeonSort == "name" then return a.d.name < b.d.name end
+        return a.lo < b.lo or (a.lo == b.lo and a.d.name < b.d.name)
+    end)
+    if #rows == 0 then Text("No dungeons match. Try \"All dungeons\" or clear the search.", 12, C.dim) end
+    for _, r in ipairs(rows) do
+        local d = r.d
+        local open = openDungeon[d.name] or r.forceOpen
+        local done = 0
+        for _, id in ipairs(r.quests) do if ns.MyState(id) == 2 then done = done + 1 end end
+        Row({ caret = open and "open" or "closed", title = d.name, new = d.new, titleW = 220, level = ("Lv %d - %d"):format(r.lo, r.hi),
+            meter = done / #r.quests, meterLabel = ("%d / %d quests done"):format(done, #r.quests), avatars = readiness(r.quests, members),
+            border = open and { 0.18, 0.83, 0.77, 0.5 } or nil, gap = open and 2 or 6,
+            onClick = function()
+                openDungeon[d.name] = not open
+                if not open then askChains(r.quests) end
+                ns.UpdateHub()
+            end })
+        if open then
+            for _, id in ipairs(r.quests) do QuestRow(id, members, 24) end
+            Gap(8)
+        end
+    end
+end
+
+draw.Events = function()
+    Title("Events", "Holiday quests, one guide per event. Their quests can only be picked up while the event is on.")
+    ListGuideRows("Events")
+end
+
+draw.Reputations = function()
+    Title("Reputations", "Every quest that raises a faction, nearest first. Repeatable turn-ins stay until you skip them.")
+    ListGuideRows("Reputations")
+end
+
+-- A guide levels `skill` when it's its main skill or the second of a pair ("Herbalism + Alchemy 1-300" under both).
+local function levels(g, skill)
+    return g.skill == skill or g.name:find("+ " .. skill, 1, true) ~= nil or (skill == "Fishing" and g.variant == "fishing")
+end
+
+local cookingVariant, cookingPicked
+draw.Professions = function()
+    if not cookingPicked then
+        cookingPicked = true
+        local g = ns.Guide()
+        if g and g.skill == "Cooking" then cookingVariant = g.variant end
+    end
+    Title("Profession guides", "Follow one in the guide window. Your leveling route keeps its place.")
+    -- every skill with a guide: the ones you have first, then A-Z (pairs like Herbalism + Alchemy sit under the first)
+    local skills, seen = {}, {}
+    for _, g in ipairs(ns.guides) do
+        if g.kind == "profession" and not seen[g.skill] then seen[g.skill] = true; skills[#skills + 1] = g.skill end
+    end
+    table.sort(skills, function(a, b)
+        local ha, hb = select(2, ns.Skill(a)) > 0, select(2, ns.Skill(b)) > 0
+        if ha ~= hb then return ha end
+        return a < b
+    end)
+    for _, skill in ipairs(skills) do
+        local shown = matches(skill) -- or one of its guides matches the search (no goto: the game's Lua is 5.1)
+        for _, g in ipairs(ns.guides) do if g.kind == "profession" and levels(g, skill) and matches(g.name) then shown = true end end
+        if shown then
+            local rank, max = ns.Skill(skill)
+            Row({ title = skill, sub = max > 0 and ("Skill %d of %d"):format(rank, max) or "Not learned yet", meter = rank / 300,
+                meterLabel = ("%d / 300"):format(rank), titleW = 200, gap = 4 })
+            if skill == "Cooking" then
+                local saved = y
+                Pills({ { "Regular", cookingVariant == nil, function() cookingVariant, cookingPicked = nil, true; ns.UpdateHub() end },
+                    { "Level with Fishing", cookingVariant == "fishing", function() cookingVariant, cookingPicked = "fishing", true; ns.UpdateHub() end } })
+            end
+            for _, g in ipairs(ns.guides) do
+                if g.kind == "profession" and levels(g, skill) and (skill ~= "Cooking" or g.source or g.variant == cookingVariant) then
+                    -- Polestar's guides: the index's step count, so listing them doesn't load SoI_Path_Professions
+                    local n = g.steps and #g.steps or g.n or 0
+                    local following = ns.Guide() == g
+                    local at = ns.GuideStep(g)
+                    Row({ indent = 24, caret = following and "here" or "closed", title = following and ("Following %s"):format(g.name) or ("Follow %s"):format(g.name),
+                        right = ("step %d of %d"):format(math.min(at, n), n), border = following and C.teal or nil,
+                        onClick = function() ns.Follow(g); ns.ShowGuideWindow() end })
+                end
+            end
+            Gap(10)
+        end
+    end
+    Text("First Aid, Cooking and Fishing are ours; the other guides are Polestar's (GPL), with its recipes and stop points.", 10, C.dim)
+end
+
+draw.Party = function()
+    Title("Party", "Everyone with the addon shares their level, route step and quest progress.")
+    if not IsInGroup() then Text("You're not in a group.", 12, C.dim); return end
+    local me = ns.MyLevelingStep()
+    for _, m in ipairs(ns.Members()) do
+        local state, color = "on step", GREEN
+        if m.me then state, color = "you", C.teal
+        elseif not m.addon then state, color = "no addon", GREY
+        elseif m.step and m.step < me then state, color = ("%d steps behind"):format(me - m.step), GOLD end
+        Row({ title = m.name, sub = ("Level %s · step %s"):format(m.lvl or "?", m.step or "?"), avatars = { { m.name:sub(1, 1):upper(), color } },
+            right = state, rightColor = color, titleW = 220 })
+    end
+    Gap(6)
+    Pills({ { "Refresh party", true, function() ns.SendStatus(); C_ChatInfo.SendAddonMessage("SoIPath", "H", IsInRaid() and "RAID" or "PARTY") end } })
+    Text("Dungeons and Class quests show each member's chain status.", 11, C.dim)
+end
+
+draw.Settings = function()
+    local char = ns.Char()
+    Title("Settings", "Saved per character.")
+    Section("Questing")
+    Toggle(ns.AutoQuestOn(), "Auto accept and turn in quests",
+        "Only quests your guide asks for; takes the best reward for your class. Hold Shift at an NPC to do it yourself.",
+        function() char.autoQuest = not ns.AutoQuestOn(); ns.UpdateHub() end)
+    Toggle(char.keepInZone, "Keep me in this zone", "Ask before the leveling route sends you to a new zone.",
+        function() char.keepInZone = not char.keepInZone; ns.UpdateHub() end)
+    Toggle(ns.TrainPromptOn(), "Ask me to train class spells",
+        "When you have new spells to learn, ask whether to go to the nearest class trainer now.",
+        function() char.trainPrompt = not ns.TrainPromptOn(); ns.UpdateHub() end)
+    Section("Guide window")
+    -- Size: every window of the addon (guide, hub, arrow, item button, questions); for anyone who finds text small
+    Text("Size of the addon's windows and text", 12, C.txt, 0, 4)
+    local pills = {}
+    for _, s in ipairs(ns.SIZES) do
+        pills[#pills + 1] = { ("%d%%"):format(math.floor(s * 100 + 0.5)), math.abs(ns.UIScale() - s) < 0.01, function() ns.SetUIScale(s); ns.UpdateHub() end }
+    end
+    Pills(pills)
+    Toggle(ns.GuideWindowShown(), "Show the guide window", "The step-by-step window. /soi guide also toggles it.",
+        function() ns.ToggleGuide(); ns.UpdateHub() end)
+    Toggle(char.lockGuide, "Lock the guide window", "Stops it from being dragged by accident.",
+        function() char.lockGuide = not char.lockGuide; ns.ApplyGuideLock(); ns.UpdateHub() end)
+    Pills({ { "Restart current guide from your level", false, function()
+        local g = ns.Guide()
+        if g then ns.ResetProgress(g); ns.Follow(g) end
+    end } })
+    -- Leveling talents: your class's specs only, or automatic (the spec your spent points match).
+    local builds = ns.TalentBuilds and ns.TalentBuilds() or {}
+    local _, _, _, className = ns.Me()
+    Section(("Leveling talents · %s"):format(className or ""))
+    if #builds == 0 then Text("No talent builds for your class yet.", 11, C.dim); return end
+    local cur, why = ns.TalentBuild()
+    local chosen = char.talentSpec
+    Text(("The guide card shows your next talent while a point is unspent. Now following |cffffffff%s|r (%s)."):format(cur.spec, why), 11, C.dim, 0, 8)
+    local default = ns.TALENTS[select(2, UnitClass("player"))].default
+    local wide = width() - 150 -- summaries get the row, minus the "selected" label
+    Row({ caret = chosen and "closed" or "here", title = "Automatic", border = (not chosen) and C.teal or nil, titleW = wide, gap = 4,
+        sub = ("Follow the spec your spent points match; %s until they show one."):format(default),
+        right = chosen and "" or "selected", rightColor = C.teal,
+        onClick = function() ns.TalentChoose("auto"); ns.UpdateHub() end })
+    for _, b in ipairs(builds) do
+        local on = chosen == b.spec
+        Row({ caret = on and "here" or "closed", title = b.spec, sub = b.summary, border = on and C.teal or nil, titleW = wide, gap = 4,
+            right = on and "selected" or (not chosen and b == cur) and "following" or "", rightColor = C.teal,
+            tip = ("Leveling order from %s\n|cff8a96a8%s|r"):format(b.source, b.url),
+            onClick = function() ns.TalentChoose(b.spec); ns.UpdateHub() end })
+    end
+    Gap(4)
+    Pills({ { "Show the talent order in chat", false, function() ns.TalentList() end } })
+end
+
+-- Update -------------------------------------------------------------------------------
+local PAGE_COUNTS = {
+    ["Dungeons"] = function() return #ns.Dungeons end,
+    ["Party"] = function() return IsInGroup() and #ns.Members() or nil end,
+    ["Class quests"] = function() return ns.Recommend(UnitLevel("player")).class end,
+}
+
+function ns.UpdateHub()
+    if not hub:IsShown() then return end
+    local _, _, race, class = ns.Me()
+    local classFile = select(2, UnitClass("player"))
+    local coords = CLASS_ICON_TCOORDS and classFile and CLASS_ICON_TCOORDS[classFile]
+    if coords then classIcon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles"); classIcon:SetTexCoord(unpack(coords)) end
+    charText:SetText(("|c%s%s|r  |cffffd166%d|r  |cff8a96a8%s %s|r"):format(ns.ClassColor(classFile), UnitName("player") or "",
+        UnitLevel("player"), race, class))
+    charchip:SetWidth(math.max(150, (charText:GetStringWidth() or 120) + 42))
+    for name, b in pairs(navButtons) do
+        local on = name == current
+        b:SetBackdropColor(0.18, 0.83, 0.77, on and 0.10 or 0)
+        b.t:SetTextColor(unpack(on and C.txt or C.dim))
+        b.icon:SetVertexColor(unpack(on and C.teal or C.faint))
+        b.bar:SetVertexColor(unpack(on and C.teal or { 0, 0, 0, 0 }))
+        local n = PAGE_COUNTS[name] and PAGE_COUNTS[name]()
+        b.count:SetText(n and n > 0 and tostring(n) or ""); b.badge:SetShown(n ~= nil and n > 0)
+        b.badge:SetWidth(math.max(20, (b.count:GetStringWidth() or 10) + 10))
+    end
+    resetPools()
+    body:SetWidth(width())
+    draw[current]()
+    body:SetHeight(y + 20)
+end
+
+function ns.HubPage() return current end
+
+function ns.ShowHub(page, dungeon)
+    if page == "Class" then page = "Class quests" end
+    current = page or current
+    if dungeon then openDungeon[dungeon.name] = true; dungeonFilter = "all"; askChains(dungeon.quests) end
+    hub:Show(); ns.UpdateHub()
+end
+
+function ns.ToggleHub()
+    hub:SetShown(not hub:IsShown())
+    ns.UpdateHub()
+end
+hub:SetScript("OnSizeChanged", function() if hub:IsShown() then ns.UpdateHub() end end)
+ns.OnChange(ns.UpdateHub)

@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: SoI - Trailblazer: Professions
+## Category: Seeds of Insanity
+## Group: SoI_Path
+## Notes: Profession guides for SoI - Trailblazer, loaded the first time you open one
+## Author: AnThRaX
+## Version: 0.8.0
+## IconTexture: Interface\AddOns\SoI_Path\Media\icon
+## Dependencies: SoI_Path
+## LoadOnDemand: 1
+## X-License: GPL-3.0 (guides from Polestar, GPL-3.0; see SoI_Path\CREDITS.md)
+
+ProfessionGuides.lua

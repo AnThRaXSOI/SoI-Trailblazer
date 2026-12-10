@@ -1,0 +1,86 @@
+# SoI - Trailblazer (Seeds of Insanity)
+
+A WoW: Forever addon: calculated 1-60 leveling routes (speed / completionist) for every race, class quest chains,
+dungeon quest chains with party status, guides for every profession, dungeon, event and reputation, starter zones for
+every race of your faction, party sync, and "keep me in this zone".
+GPL-3.0. Quest data comes from Questie/QuestieDB (GPLv3), parsed as text (no Questie code is run).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `SoI_Path/` | The addon. Copy or symlink into `World of Warcraft\_forever_\Interface\AddOns\SoI_Path`. `/soi` opens the hub. |
+| `SoI_Path_Professions/` | Polestar's profession guides, a load-on-demand addon: SoI_Path loads it the first time you open one. Copy or symlink it beside `SoI_Path`. |
+| `SoI_Path/Data/` | Generated data. Do not hand-edit; re-run the planner. |
+| `planner/` | Python tools that build `SoI_Path/Data` from QuestieDB. |
+| `tests/test_soi.py` | Offline test: loads the addon in .toc order against a stubbed WoW API (needs `pip install lupa`). |
+| `tools/` | `make_arrow.py` / `make_icon.py` draw `SoI_Path/Media/arrow.tga` and `icon.tga`; `make_glyphs.py` draws the UI glyphs in `Media/ui/` (gear, close, chevrons, search, check, hub page icons). No dependencies. |
+| `mock/` | HTML mockups of the UI (`mock.html`, `hub.html`) and Playwright screenshot scripts. |
+
+## Rebuild the data
+
+```powershell
+git clone https://github.com/Questie/QuestieDB.git
+python -I planner/loaddb.py QuestieDB forever.json                  # runs QuestieDB's export-forever.lua (needs pip install lupa)
+foreach ($r in "human","orc","dwarf","nightelf","undead","tauren","gnome","troll","skyborne_a","skyborne_h") {
+  foreach ($m in "speed","completionist") {
+    python -I planner/plan.py forever.json QuestieDB --race $r --mode $m --out "SoI_Path/Data/Routes/${r}_${m}.lua"   # also writes Data/Travel_<faction>.lua
+  }
+}
+python -I planner/professions.py forever.json QuestieDB SoI_Path     # First Aid / Cooking / Fishing guides (fails if any name is missing)
+python -I planner/polestar_prof.py ../Polestar/Polestar_Guides/Guides.lua ../Polestar/Polestar/Nav/TravelData.lua QuestieDB SoI_Path forever.json   # SoI_Path_Professions/ProfessionGuides.lua + Data/ProfessionIndex.lua (every other profession, from Polestar's GPL guides; recipe sources from our data)
+python -I planner/plan.py forever.json QuestieDB --race orc --guides ../Zygor/ZygorGuidesViewerForever/Guides-Forever --out SoI_Path/Data/Guides_H.lua     # events / reputations / dungeon quest guides (quest ids from Zygor's guides, facts only)
+python -I planner/plan.py forever.json QuestieDB --race human --guides ../Zygor/ZygorGuidesViewerForever/Guides-Forever --out SoI_Path/Data/Guides_A.lua
+python -I planner/export.py forever.json QuestieDB SoI_Path          # Quests/Dungeons/Classes: last, it adds every quest the routes and guides use
+python -I planner/network.py ../Polestar/Polestar/Nav/TravelData.lua QuestieDB SoI_Path   # Data/Network.lua (travel network)
+python -I planner/live_talents.py "<WoW>/_forever_/WTF/Account/<account>/SavedVariables/SoI_Path.lua"   # optional: live talent ranks from /soi verify -> planner/talents/live.json
+python -I planner/talents.py SoI_Path   # Data/Talents.lua from planner/talents/<CLASS>_<Spec>.json (checked against trees.json)
+python -I planner/inns.py ../Polestar/Polestar/Nav/TravelData.lua SoI_Path   # Data/Inns.lua (hearthstone legs)
+python -I planner/audit.py QuestieDB SoI_Path                      # fails on a continent change without a travel step
+python -I tests/test_soi.py SoI_Path                                 # must print "all SoI_Path checks passed"
+```
+
+If you add or remove a route file, update the `Data\Routes\...` lines in `SoI_Path/SoI_Path.toc`.
+
+## Release a new version
+
+The addon needs nothing else installed: no libraries, and all data is pre-generated in `SoI_Path/Data`.
+The release zip holds only `SoI_Path/` and `SoI_Path_Professions/` (planner, tests, mock, tools, QuestieDB and docs stay out).
+CurseForge lists WoW: Forever as its own game version, 1.60.1 (`## Interface: 16001`).
+
+1. Bump `## Version` in both .toc files and add a section to `CHANGES.md`.
+2. Run the tests, commit, and tag the commit with the version:
+   ```powershell
+   python -I tests/test_soi.py SoI_Path
+   git tag v0.8.0
+   ```
+3. Build the zip from the tag (committed files only, the two addon folders inside):
+   ```powershell
+   git archive -9 --format=zip -o SoI_Path-0.8.0.zip v0.8.0 SoI_Path SoI_Path_Professions
+   ```
+4. On CurseForge: the project's Files tab > Upload file, pick the zip, game version WoW Forever 1.60.1,
+   release type Release (or Beta), and paste the version's `CHANGES.md` section as the changelog.
+   Friends with the CurseForge app get the update by themselves.
+
+Once the CurseForge project exists, add its id under `## Version` in the .toc: `## X-Curse-Project-ID: <id>`.
+
+## Addon files
+
+| File | Role |
+|---|---|
+| `Core.lua` | Engine: guide registry, route unpacking, race/class masks (incl. Skyborne bits 32/33), step completion, chain status, recommendations, slash commands. |
+| `UI.lua` | UI kit (and the addon-wide size setting, `/soi size`): panels with sheen and shadow, text in the font your chat box uses (read at login), buttons with hover/pressed states, icon buttons, glyphs, class color and icon. |
+| `GuideWindow.lua` | The resizable step window (grouped goal lines, clickable upcoming steps), the guide picker under its title, and the welcome card. |
+| `Arrow.lua` | The waypoint arrow (distance, direction, label). |
+| `Talents.lua` | Leveling talents: Icy Veins' order for all 27 specs (`Data/Talents.lua`). Follows the spec you chose (`/soi talents <spec>` or the guide picker), else the build your spent points match, else the class default; next pick from your live talent tree, on the guide card while a point is unspent, in chat on level-up, `/soi talents` for the list. |
+| `Travel.lua` | Getting there: for a far-away step, the quickest way from where you stand (Dijkstra over known flight paths with real flight lengths, boats, zeppelins, the tram, portals, walking and your hearthstone), shown one leg at a time and worked out again each second; after you ride a boat or zeppelin, a countdown to its next departure (`SoIPathDB.departs`, per realm, 6 h). Network: `Data/Network.lua` (`planner/network.py`); inns: `Data/Inns.lua`. |
+| `Verify.lua` | `/soi verify`: our data against the live client. It checks talent picks by name and max rank, the map ids we use and the icons, and compares flight masters each time a flight map opens. It prints a summary and saves the details, with your class's whole live talent tree, to `SoIPathDB.verify` (send `SavedVariables/SoI_Path.lua` after `/reload`).|
+| `MapPins.lua` | World-map dots where the current step's objectives spawn. |
+| `MinimapPins.lua` | Minimap dots for the current step's objective spots in range. |
+| `QuestAuto.lua` | Auto accept / turn in of the guide's quests (Settings toggle, Shift to skip). |
+| `Rewards.lua` | Picks a quest reward: biggest upgrade for your class, else best sale. |
+| `ItemButton.lua` | Quest item button for the current step (+ `Bindings.xml` key binding). |
+| `Hub.lua` | The hub: Overview, Leveling (route, starter zones, zones), Class quests, Dungeons (chains and quest guides), Events, Reputations, Professions, Party, Settings. |
+| `Party.lua` | Party sync over addon messages (`SoIPath` prefix). |
+| `Zone.lua` | "Keep me in this zone" prompt and the temporary finish-this-zone route. |
+| `Training.lua` | Asks to train class spells when new ones are due; "Train now" detours to the nearest trainer. |

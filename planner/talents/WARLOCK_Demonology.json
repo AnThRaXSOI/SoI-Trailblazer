@@ -1,0 +1,216 @@
+{
+ "class": "WARLOCK",
+ "spec": "Demonology",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/demonology-warlock-leveling",
+ "updated": "2026-11-16",
+ "summary": "A stronger, tankier demon does much of the work while Soul Link and Master Demonologist keep the warlock safe between pulls.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Unholy Power"
+  },
+  {
+   "level": 11,
+   "talent": "Unholy Power"
+  },
+  {
+   "level": 12,
+   "talent": "Unholy Power"
+  },
+  {
+   "level": 13,
+   "talent": "Unholy Power"
+  },
+  {
+   "level": 14,
+   "talent": "Unholy Power"
+  },
+  {
+   "level": 15,
+   "talent": "Demonic Energies"
+  },
+  {
+   "level": 16,
+   "talent": "Demonic Energies"
+  },
+  {
+   "level": 17,
+   "talent": "Fel Vitality"
+  },
+  {
+   "level": 18,
+   "talent": "Fel Vitality"
+  },
+  {
+   "level": 19,
+   "talent": "Fel Vitality"
+  },
+  {
+   "level": 20,
+   "talent": "Master Summoner"
+  },
+  {
+   "level": 21,
+   "talent": "Master Summoner"
+  },
+  {
+   "level": 22,
+   "talent": "Improved Voidwalker"
+  },
+  {
+   "level": 23,
+   "talent": "Improved Voidwalker"
+  },
+  {
+   "level": 24,
+   "talent": "Improved Voidwalker"
+  },
+  {
+   "level": 25,
+   "talent": "Demonic Brand"
+  },
+  {
+   "level": 26,
+   "talent": "Demonic Brand"
+  },
+  {
+   "level": 27,
+   "talent": "Demonic Brand"
+  },
+  {
+   "level": 28,
+   "talent": "Fel Domination"
+  },
+  {
+   "level": 29,
+   "talent": "Demonic Sacrifice"
+  },
+  {
+   "level": 30,
+   "talent": "Soul Link"
+  },
+  {
+   "level": 31,
+   "talent": "Demonic Knowledge"
+  },
+  {
+   "level": 32,
+   "talent": "Demonic Knowledge"
+  },
+  {
+   "level": 33,
+   "talent": "Demonic Knowledge"
+  },
+  {
+   "level": 34,
+   "talent": "Demonic Aegis"
+  },
+  {
+   "level": 35,
+   "talent": "Master Demonologist"
+  },
+  {
+   "level": 36,
+   "talent": "Master Demonologist"
+  },
+  {
+   "level": 37,
+   "talent": "Master Demonologist"
+  },
+  {
+   "level": 38,
+   "talent": "Master Demonologist"
+  },
+  {
+   "level": 39,
+   "talent": "Master Demonologist"
+  },
+  {
+   "level": 40,
+   "talent": "Demonic Pact"
+  },
+  {
+   "level": 41,
+   "talent": "Suppression"
+  },
+  {
+   "level": 42,
+   "talent": "Suppression"
+  },
+  {
+   "level": 43,
+   "talent": "Suppression"
+  },
+  {
+   "level": 44,
+   "talent": "Suppression"
+  },
+  {
+   "level": 45,
+   "talent": "Improved Corruption"
+  },
+  {
+   "level": 46,
+   "talent": "Improved Corruption"
+  },
+  {
+   "level": 47,
+   "talent": "Improved Corruption"
+  },
+  {
+   "level": 48,
+   "talent": "Improved Corruption"
+  },
+  {
+   "level": 49,
+   "talent": "Improved Corruption"
+  },
+  {
+   "level": 50,
+   "talent": "Improved Life Tap"
+  },
+  {
+   "level": 51,
+   "talent": "Improved Bane of Agony"
+  },
+  {
+   "level": 52,
+   "talent": "Improved Bane of Agony"
+  },
+  {
+   "level": 53,
+   "talent": "Pandemic"
+  },
+  {
+   "level": 54,
+   "talent": "Pandemic"
+  },
+  {
+   "level": 55,
+   "talent": "Pandemic"
+  },
+  {
+   "level": 56,
+   "talent": "Malevolence"
+  },
+  {
+   "level": 57,
+   "talent": "Malevolence"
+  },
+  {
+   "level": 58,
+   "talent": "Malevolence"
+  },
+  {
+   "level": 59,
+   "talent": "Malevolence"
+  },
+  {
+   "level": 60,
+   "talent": "Malevolence"
+  }
+ ],
+ "unverified": [],
+ "notes": "Decoded from the guide's leveling talent-calculator link (51 points in order, calculator data version 70755-d1899b7d), names from that version's data."
+}

@@ -1,0 +1,43 @@
+{
+  "_source": "corners read in game by /soi mapsize on 2026-12-08 (SoIPathDB.mapSizes); same layout as QuestieDB conversion.json target_bounds",
+  "16591": {
+    "map": 0,
+    "ui": 2548,
+    "left": -1891.666,
+    "right": -6741.666,
+    "top": -6466.666,
+    "bottom": -9700.0
+  },
+  "16606": {
+    "map": 2997,
+    "ui": 2524,
+    "left": 2918.75,
+    "right": 993.75,
+    "top": 447.916,
+    "bottom": -835.416
+  },
+  "16593": {
+    "map": 2991,
+    "ui": 2521,
+    "left": 4231.25,
+    "right": -1331.25,
+    "top": 4956.25,
+    "bottom": 1247.917
+  },
+  "16651": {
+    "map": 1,
+    "ui": 2652,
+    "left": 2025.0,
+    "right": -25.0,
+    "top": -1900.0,
+    "bottom": -3266.666
+  },
+  "616": {
+    "map": 1,
+    "ui": 2482,
+    "left": -922.916,
+    "right": -4395.834,
+    "top": 6304.166,
+    "bottom": 3989.583
+  }
+}

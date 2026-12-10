@@ -1,0 +1,215 @@
+{
+ "class": "PRIEST",
+ "spec": "Shadow",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/shadow-priest-leveling",
+ "updated": "2026-11-17",
+ "summary": "Shadow kills fast from range with DoTs and Mind Blast, while Spirit Tap and Vampiric Embrace cut downtime between pulls.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Wand Specialization"
+  },
+  {
+   "level": 11,
+   "talent": "Wand Specialization"
+  },
+  {
+   "level": 12,
+   "talent": "Spirit Tap"
+  },
+  {
+   "level": 13,
+   "talent": "Spirit Tap"
+  },
+  {
+   "level": 14,
+   "talent": "Spirit Tap"
+  },
+  {
+   "level": 15,
+   "talent": "Spirit Tap"
+  },
+  {
+   "level": 16,
+   "talent": "Spirit Tap"
+  },
+  {
+   "level": 17,
+   "talent": "Improved Shadow Word: Pain"
+  },
+  {
+   "level": 18,
+   "talent": "Improved Shadow Word: Pain"
+  },
+  {
+   "level": 19,
+   "talent": "Improved Mind Blast"
+  },
+  {
+   "level": 20,
+   "talent": "Improved Mind Blast"
+  },
+  {
+   "level": 21,
+   "talent": "Improved Mind Blast"
+  },
+  {
+   "level": 22,
+   "talent": "Mind Flay"
+  },
+  {
+   "level": 23,
+   "talent": "Improved Mind Flay"
+  },
+  {
+   "level": 24,
+   "talent": "Improved Mind Flay"
+  },
+  {
+   "level": 25,
+   "talent": "Improved Mind Blast"
+  },
+  {
+   "level": 26,
+   "talent": "Shadow Focus"
+  },
+  {
+   "level": 27,
+   "talent": "Vampiric Embrace"
+  },
+  {
+   "level": 28,
+   "talent": "Dark Inspiration"
+  },
+  {
+   "level": 29,
+   "talent": "Dark Inspiration"
+  },
+  {
+   "level": 30,
+   "talent": "Dark Inspiration"
+  },
+  {
+   "level": 31,
+   "talent": "Dark Inspiration"
+  },
+  {
+   "level": 32,
+   "talent": "Dark Inspiration"
+  },
+  {
+   "level": 33,
+   "talent": "Devouring Contagion"
+  },
+  {
+   "level": 34,
+   "talent": "Devouring Contagion"
+  },
+  {
+   "level": 35,
+   "talent": "Shadow Weaving"
+  },
+  {
+   "level": 36,
+   "talent": "Shadow Weaving"
+  },
+  {
+   "level": 37,
+   "talent": "Darkness"
+  },
+  {
+   "level": 38,
+   "talent": "Darkness"
+  },
+  {
+   "level": 39,
+   "talent": "Darkness"
+  },
+  {
+   "level": 40,
+   "talent": "Darkness"
+  },
+  {
+   "level": 41,
+   "talent": "Darkness"
+  },
+  {
+   "level": 42,
+   "talent": "Shadowform"
+  },
+  {
+   "level": 43,
+   "talent": "Twin Disciplines"
+  },
+  {
+   "level": 44,
+   "talent": "Twin Disciplines"
+  },
+  {
+   "level": 45,
+   "talent": "Twin Disciplines"
+  },
+  {
+   "level": 46,
+   "talent": "Twin Disciplines"
+  },
+  {
+   "level": 47,
+   "talent": "Twin Disciplines"
+  },
+  {
+   "level": 48,
+   "talent": "Mental Strength"
+  },
+  {
+   "level": 49,
+   "talent": "Mental Strength"
+  },
+  {
+   "level": 50,
+   "talent": "Mental Strength"
+  },
+  {
+   "level": 51,
+   "talent": "Meditation"
+  },
+  {
+   "level": 52,
+   "talent": "Meditation"
+  },
+  {
+   "level": 53,
+   "talent": "Meditation"
+  },
+  {
+   "level": 54,
+   "talent": "Twilight Focus"
+  },
+  {
+   "level": 55,
+   "talent": "Twilight Focus"
+  },
+  {
+   "level": 56,
+   "talent": "Twilight Focus"
+  },
+  {
+   "level": 57,
+   "talent": "Shadow Weaving"
+  },
+  {
+   "level": 58,
+   "talent": "Silence"
+  },
+  {
+   "level": 59,
+   "talent": "Shadow Focus"
+  },
+  {
+   "level": 60,
+   "talent": "Shadow Focus"
+  }
+ ],
+ "notes": "Used the guide's main no-respec leveling build (first calculator). The guide also offers a Discipline/Meditation-until-40 route and a respec-at-40 route; not used. Guide calls the tree 'Shadow Magic'."
+}

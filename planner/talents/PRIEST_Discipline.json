@@ -1,0 +1,216 @@
+{
+ "class": "PRIEST",
+ "spec": "Discipline",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/discipline-priest-leveling",
+ "updated": "2026-11-16",
+ "summary": "Discipline pairs wand damage and Spirit Tap mana regen with strong shields and Penance, so it rarely needs to stop and drink.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Wand Specialization"
+  },
+  {
+   "level": 11,
+   "talent": "Wand Specialization"
+  },
+  {
+   "level": 12,
+   "talent": "Spirit Tap"
+  },
+  {
+   "level": 13,
+   "talent": "Spirit Tap"
+  },
+  {
+   "level": 14,
+   "talent": "Spirit Tap"
+  },
+  {
+   "level": 15,
+   "talent": "Spirit Tap"
+  },
+  {
+   "level": 16,
+   "talent": "Spirit Tap"
+  },
+  {
+   "level": 17,
+   "talent": "Twilight Focus"
+  },
+  {
+   "level": 18,
+   "talent": "Twilight Focus"
+  },
+  {
+   "level": 19,
+   "talent": "Twilight Focus"
+  },
+  {
+   "level": 20,
+   "talent": "Power in Light"
+  },
+  {
+   "level": 21,
+   "talent": "Power in Light"
+  },
+  {
+   "level": 22,
+   "talent": "Power in Light"
+  },
+  {
+   "level": 23,
+   "talent": "Power in Light"
+  },
+  {
+   "level": 24,
+   "talent": "Power in Light"
+  },
+  {
+   "level": 25,
+   "talent": "Mental Strength"
+  },
+  {
+   "level": 26,
+   "talent": "Mental Strength"
+  },
+  {
+   "level": 27,
+   "talent": "Mental Strength"
+  },
+  {
+   "level": 28,
+   "talent": "Meditation"
+  },
+  {
+   "level": 29,
+   "talent": "Meditation"
+  },
+  {
+   "level": 30,
+   "talent": "Meditation"
+  },
+  {
+   "level": 31,
+   "talent": "Mental Strength"
+  },
+  {
+   "level": 32,
+   "talent": "Mental Strength"
+  },
+  {
+   "level": 33,
+   "talent": "Improved Power Word: Shield"
+  },
+  {
+   "level": 34,
+   "talent": "Improved Power Word: Shield"
+  },
+  {
+   "level": 35,
+   "talent": "Improved Power Word: Shield"
+  },
+  {
+   "level": 36,
+   "talent": "Soul Warding"
+  },
+  {
+   "level": 37,
+   "talent": "Mental Agility"
+  },
+  {
+   "level": 38,
+   "talent": "Penance"
+  },
+  {
+   "level": 39,
+   "talent": "Renewed Hope"
+  },
+  {
+   "level": 40,
+   "talent": "Renewed Hope"
+  },
+  {
+   "level": 41,
+   "talent": "Renewed Hope"
+  },
+  {
+   "level": 42,
+   "talent": "Renewed Hope"
+  },
+  {
+   "level": 43,
+   "talent": "Divine Aegis"
+  },
+  {
+   "level": 44,
+   "talent": "Renewed Hope"
+  },
+  {
+   "level": 45,
+   "talent": "Divine Aegis"
+  },
+  {
+   "level": 46,
+   "talent": "Divine Aegis"
+  },
+  {
+   "level": 47,
+   "talent": "Mental Agility"
+  },
+  {
+   "level": 48,
+   "talent": "Power Infusion"
+  },
+  {
+   "level": 49,
+   "talent": "Holy Specialization"
+  },
+  {
+   "level": 50,
+   "talent": "Holy Specialization"
+  },
+  {
+   "level": 51,
+   "talent": "Holy Specialization"
+  },
+  {
+   "level": 52,
+   "talent": "Holy Specialization"
+  },
+  {
+   "level": 53,
+   "talent": "Holy Specialization"
+  },
+  {
+   "level": 54,
+   "talent": "Divine Fury"
+  },
+  {
+   "level": 55,
+   "talent": "Divine Fury"
+  },
+  {
+   "level": 56,
+   "talent": "Divine Fury"
+  },
+  {
+   "level": 57,
+   "talent": "Divine Fury"
+  },
+  {
+   "level": 58,
+   "talent": "Divine Fury"
+  },
+  {
+   "level": 59,
+   "talent": "Mental Agility"
+  },
+  {
+   "level": 60,
+   "talent": "Inner Focus"
+  }
+ ],
+ "unverified": [],
+ "notes": "Single build; decoded from the guide's 'Open in Calculator' link (51 points in order, levels 10-60)."
+}

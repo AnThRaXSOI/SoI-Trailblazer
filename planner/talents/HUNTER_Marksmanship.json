@@ -1,0 +1,216 @@
+{
+ "class": "HUNTER",
+ "spec": "Marksmanship",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/marksmanship-hunter-leveling",
+ "updated": "2026-11-16",
+ "summary": "Ranged crit and Mortal Shots make each shot hit hard, while Beast Mastery picks keep the pet strong enough to hold aggro.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Lethal Attacks"
+  },
+  {
+   "level": 11,
+   "talent": "Lethal Attacks"
+  },
+  {
+   "level": 12,
+   "talent": "Lethal Attacks"
+  },
+  {
+   "level": 13,
+   "talent": "Lethal Attacks"
+  },
+  {
+   "level": 14,
+   "talent": "Lethal Attacks"
+  },
+  {
+   "level": 15,
+   "talent": "Careful Aim"
+  },
+  {
+   "level": 16,
+   "talent": "Careful Aim"
+  },
+  {
+   "level": 17,
+   "talent": "Careful Aim"
+  },
+  {
+   "level": 18,
+   "talent": "Careful Aim"
+  },
+  {
+   "level": 19,
+   "talent": "Careful Aim"
+  },
+  {
+   "level": 20,
+   "talent": "Rapid Killing"
+  },
+  {
+   "level": 21,
+   "talent": "Rapid Killing"
+  },
+  {
+   "level": 22,
+   "talent": "Improved Stings"
+  },
+  {
+   "level": 23,
+   "talent": "Improved Stings"
+  },
+  {
+   "level": 24,
+   "talent": "Improved Stings"
+  },
+  {
+   "level": 25,
+   "talent": "Trueshot Aura"
+  },
+  {
+   "level": 26,
+   "talent": "Mortal Shots"
+  },
+  {
+   "level": 27,
+   "talent": "Mortal Shots"
+  },
+  {
+   "level": 28,
+   "talent": "Mortal Shots"
+  },
+  {
+   "level": 29,
+   "talent": "Mortal Shots"
+  },
+  {
+   "level": 30,
+   "talent": "Rapid Recuperation"
+  },
+  {
+   "level": 31,
+   "talent": "Rapid Recuperation"
+  },
+  {
+   "level": 32,
+   "talent": "Mortal Shots"
+  },
+  {
+   "level": 33,
+   "talent": "Barrage"
+  },
+  {
+   "level": 34,
+   "talent": "Barrage"
+  },
+  {
+   "level": 35,
+   "talent": "Ranged Weapon Specialization"
+  },
+  {
+   "level": 36,
+   "talent": "Ranged Weapon Specialization"
+  },
+  {
+   "level": 37,
+   "talent": "Ranged Weapon Specialization"
+  },
+  {
+   "level": 38,
+   "talent": "Ranged Weapon Specialization"
+  },
+  {
+   "level": 39,
+   "talent": "Ranged Weapon Specialization"
+  },
+  {
+   "level": 40,
+   "talent": "Sniper Shot"
+  },
+  {
+   "level": 41,
+   "talent": "Deadly Aspects"
+  },
+  {
+   "level": 42,
+   "talent": "Deadly Aspects"
+  },
+  {
+   "level": 43,
+   "talent": "Deadly Aspects"
+  },
+  {
+   "level": 44,
+   "talent": "Deadly Aspects"
+  },
+  {
+   "level": 45,
+   "talent": "Deadly Aspects"
+  },
+  {
+   "level": 46,
+   "talent": "Focused Fire"
+  },
+  {
+   "level": 47,
+   "talent": "Focused Fire"
+  },
+  {
+   "level": 48,
+   "talent": "Improved Revive Pet"
+  },
+  {
+   "level": 49,
+   "talent": "Improved Revive Pet"
+  },
+  {
+   "level": 50,
+   "talent": "Endurance Training"
+  },
+  {
+   "level": 51,
+   "talent": "Pathfinding"
+  },
+  {
+   "level": 52,
+   "talent": "Pathfinding"
+  },
+  {
+   "level": 53,
+   "talent": "Bestial Swiftness"
+  },
+  {
+   "level": 54,
+   "talent": "Barrage"
+  },
+  {
+   "level": 55,
+   "talent": "Unleashed Fury"
+  },
+  {
+   "level": 56,
+   "talent": "Unleashed Fury"
+  },
+  {
+   "level": 57,
+   "talent": "Summon Hawk"
+  },
+  {
+   "level": 58,
+   "talent": "Unleashed Fury"
+  },
+  {
+   "level": 59,
+   "talent": "Unleashed Fury"
+  },
+  {
+   "level": 60,
+   "talent": "Unleashed Fury"
+  }
+ ],
+ "unverified": [],
+ "notes": "Decoded from the guide's single ordered 'Open in Calculator' link (51 points, levels 10-60) using the Icy Veins calculator's id-to-talent map."
+}

@@ -1,0 +1,215 @@
+{
+ "class": "WARRIOR",
+ "spec": "Arms",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/arms-warrior-leveling",
+ "updated": "2026-11-16",
+ "summary": "Two-handed Arms gets strong two-target damage from Sweeping Strikes and cheap Overpower procs boosted by Bloodthrill, with Mortal Strike at 40.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Improved Rend"
+  },
+  {
+   "level": 11,
+   "talent": "Improved Rend"
+  },
+  {
+   "level": 12,
+   "talent": "Improved Rend"
+  },
+  {
+   "level": 13,
+   "talent": "Deflection"
+  },
+  {
+   "level": 14,
+   "talent": "Deflection"
+  },
+  {
+   "level": 15,
+   "talent": "Improved Overpower"
+  },
+  {
+   "level": 16,
+   "talent": "Improved Overpower"
+  },
+  {
+   "level": 17,
+   "talent": "Improved Charge"
+  },
+  {
+   "level": 18,
+   "talent": "Improved Charge"
+  },
+  {
+   "level": 19,
+   "talent": "Improved Tactical Mastery"
+  },
+  {
+   "level": 20,
+   "talent": "Improved Tactical Mastery"
+  },
+  {
+   "level": 21,
+   "talent": "Improved Tactical Mastery"
+  },
+  {
+   "level": 22,
+   "talent": "Anger Management"
+  },
+  {
+   "level": 23,
+   "talent": "Deep Wounds"
+  },
+  {
+   "level": 24,
+   "talent": "Deep Wounds"
+  },
+  {
+   "level": 25,
+   "talent": "Spearing Strike"
+  },
+  {
+   "level": 26,
+   "talent": "Two-Handed Weapon Specialization"
+  },
+  {
+   "level": 27,
+   "talent": "Two-Handed Weapon Specialization"
+  },
+  {
+   "level": 28,
+   "talent": "Two-Handed Weapon Specialization"
+  },
+  {
+   "level": 29,
+   "talent": "Deep Wounds"
+  },
+  {
+   "level": 30,
+   "talent": "Sweeping Strikes"
+  },
+  {
+   "level": 31,
+   "talent": "Bloodthrill"
+  },
+  {
+   "level": 32,
+   "talent": "Bloodthrill"
+  },
+  {
+   "level": 33,
+   "talent": "Weaponmaster"
+  },
+  {
+   "level": 34,
+   "talent": "Weaponmaster"
+  },
+  {
+   "level": 35,
+   "talent": "Improved Slam"
+  },
+  {
+   "level": 36,
+   "talent": "Improved Slam"
+  },
+  {
+   "level": 37,
+   "talent": "Weaponmaster"
+  },
+  {
+   "level": 38,
+   "talent": "Weaponmaster"
+  },
+  {
+   "level": 39,
+   "talent": "Weaponmaster"
+  },
+  {
+   "level": 40,
+   "talent": "Mortal Strike"
+  },
+  {
+   "level": 41,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 42,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 43,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 44,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 45,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 46,
+   "talent": "Lingering Rage"
+  },
+  {
+   "level": 47,
+   "talent": "Lingering Rage"
+  },
+  {
+   "level": 48,
+   "talent": "Lingering Rage"
+  },
+  {
+   "level": 49,
+   "talent": "Lingering Rage"
+  },
+  {
+   "level": 50,
+   "talent": "Lingering Rage"
+  },
+  {
+   "level": 51,
+   "talent": "Enrage"
+  },
+  {
+   "level": 52,
+   "talent": "Enrage"
+  },
+  {
+   "level": 53,
+   "talent": "Enrage"
+  },
+  {
+   "level": 54,
+   "talent": "Enrage"
+  },
+  {
+   "level": 55,
+   "talent": "Enrage"
+  },
+  {
+   "level": 56,
+   "talent": "Reckless Swings"
+  },
+  {
+   "level": 57,
+   "talent": "Improved Bloodrage"
+  },
+  {
+   "level": 58,
+   "talent": "Improved Bloodrage"
+  },
+  {
+   "level": 59,
+   "talent": "Impale"
+  },
+  {
+   "level": 60,
+   "talent": "Impale"
+  }
+ ],
+ "notes": "Decoded from the guide's ordered talent-calculator link (51 points, levels 10-60)."
+}

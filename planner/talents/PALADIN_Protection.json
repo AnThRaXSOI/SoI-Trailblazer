@@ -1,0 +1,218 @@
+{
+ "class": "PALADIN",
+ "spec": "Protection",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/protection-paladin-leveling",
+ "updated": "2026-11-16",
+ "summary": "Tank build with Holy Shield, Reckoning and Righteous Fury talents that lets the paladin pull many mobs at once and outlast them.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Benediction"
+  },
+  {
+   "level": 11,
+   "talent": "Benediction"
+  },
+  {
+   "level": 12,
+   "talent": "Benediction"
+  },
+  {
+   "level": 13,
+   "talent": "Benediction"
+  },
+  {
+   "level": 14,
+   "talent": "Benediction"
+  },
+  {
+   "level": 15,
+   "talent": "Conviction"
+  },
+  {
+   "level": 16,
+   "talent": "Conviction"
+  },
+  {
+   "level": 17,
+   "talent": "Conviction"
+  },
+  {
+   "level": 18,
+   "talent": "Improved Judgement"
+  },
+  {
+   "level": 19,
+   "talent": "Improved Judgement"
+  },
+  {
+   "level": 20,
+   "talent": "Pursuit of Justice"
+  },
+  {
+   "level": 21,
+   "talent": "Pursuit of Justice"
+  },
+  {
+   "level": 22,
+   "talent": "Redoubt"
+  },
+  {
+   "level": 23,
+   "talent": "Redoubt"
+  },
+  {
+   "level": 24,
+   "talent": "Redoubt"
+  },
+  {
+   "level": 25,
+   "talent": "Redoubt"
+  },
+  {
+   "level": 26,
+   "talent": "Redoubt"
+  },
+  {
+   "level": 27,
+   "talent": "Precision"
+  },
+  {
+   "level": 28,
+   "talent": "Precision"
+  },
+  {
+   "level": 29,
+   "talent": "Precision"
+  },
+  {
+   "level": 30,
+   "talent": "Sacred Duty"
+  },
+  {
+   "level": 31,
+   "talent": "Sacred Duty"
+  },
+  {
+   "level": 32,
+   "talent": "Shield Specialization"
+  },
+  {
+   "level": 33,
+   "talent": "Shield Specialization"
+  },
+  {
+   "level": 34,
+   "talent": "Templar's Bulwark"
+  },
+  {
+   "level": 35,
+   "talent": "Toughness"
+  },
+  {
+   "level": 36,
+   "talent": "Toughness"
+  },
+  {
+   "level": 37,
+   "talent": "Swift Judgement"
+  },
+  {
+   "level": 38,
+   "talent": "Improved Righteous Fury"
+  },
+  {
+   "level": 39,
+   "talent": "Improved Righteous Fury"
+  },
+  {
+   "level": 40,
+   "talent": "Improved Righteous Fury"
+  },
+  {
+   "level": 41,
+   "talent": "Anticipation"
+  },
+  {
+   "level": 42,
+   "talent": "Holy Shield"
+  },
+  {
+   "level": 43,
+   "talent": "Reckoning"
+  },
+  {
+   "level": 44,
+   "talent": "Reckoning"
+  },
+  {
+   "level": 45,
+   "talent": "Reckoning"
+  },
+  {
+   "level": 46,
+   "talent": "Reckoning"
+  },
+  {
+   "level": 47,
+   "talent": "Reckoning"
+  },
+  {
+   "level": 48,
+   "talent": "Iron Creed"
+  },
+  {
+   "level": 49,
+   "talent": "Iron Creed"
+  },
+  {
+   "level": 50,
+   "talent": "Iron Creed"
+  },
+  {
+   "level": 51,
+   "talent": "Anticipation"
+  },
+  {
+   "level": 52,
+   "talent": "Shieldsworn"
+  },
+  {
+   "level": 53,
+   "talent": "Anticipation"
+  },
+  {
+   "level": 54,
+   "talent": "Anticipation"
+  },
+  {
+   "level": 55,
+   "talent": "Anticipation"
+  },
+  {
+   "level": 56,
+   "talent": "Sanctified Judgement"
+  },
+  {
+   "level": 57,
+   "talent": "Sanctified Judgement"
+  },
+  {
+   "level": 58,
+   "talent": "Sanctified Judgement"
+  },
+  {
+   "level": 59,
+   "talent": "Sacred Arbiter"
+  },
+  {
+   "level": 60,
+   "talent": "Toughness"
+  }
+ ],
+ "unverified": [
+  "Shieldsworn"
+ ],
+ "notes": "Decoded from the guide's single ordered 'Open in Calculator' link (51 points, levels 10-60) using the Icy Veins calculator's id-to-talent map."
+}

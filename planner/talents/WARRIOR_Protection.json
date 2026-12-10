@@ -1,0 +1,216 @@
+{
+ "class": "WARRIOR",
+ "spec": "Protection",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/protection-warrior-leveling",
+ "updated": "2026-11-16",
+ "summary": "Sword-and-board build that survives large pulls with Revenge, Thunder Clap and Shield Slam, then picks up Fury crit for damage.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Shield Specialization"
+  },
+  {
+   "level": 11,
+   "talent": "Shield Specialization"
+  },
+  {
+   "level": 12,
+   "talent": "Shield Specialization"
+  },
+  {
+   "level": 13,
+   "talent": "Shield Specialization"
+  },
+  {
+   "level": 14,
+   "talent": "Shield Specialization"
+  },
+  {
+   "level": 15,
+   "talent": "Improved Revenge"
+  },
+  {
+   "level": 16,
+   "talent": "Improved Revenge"
+  },
+  {
+   "level": 17,
+   "talent": "Improved Revenge"
+  },
+  {
+   "level": 18,
+   "talent": "Improved Thunder Clap"
+  },
+  {
+   "level": 19,
+   "talent": "Improved Thunder Clap"
+  },
+  {
+   "level": 20,
+   "talent": "Master of Defense"
+  },
+  {
+   "level": 21,
+   "talent": "Master of Defense"
+  },
+  {
+   "level": 22,
+   "talent": "Improved Thunder Clap"
+  },
+  {
+   "level": 23,
+   "talent": "Last Stand"
+  },
+  {
+   "level": 24,
+   "talent": "Defiance"
+  },
+  {
+   "level": 25,
+   "talent": "Vanguard"
+  },
+  {
+   "level": 26,
+   "talent": "Improved Sunder Armor"
+  },
+  {
+   "level": 27,
+   "talent": "Improved Sunder Armor"
+  },
+  {
+   "level": 28,
+   "talent": "Improved Sunder Armor"
+  },
+  {
+   "level": 29,
+   "talent": "Defiance"
+  },
+  {
+   "level": 30,
+   "talent": "Focused Rage"
+  },
+  {
+   "level": 31,
+   "talent": "Focused Rage"
+  },
+  {
+   "level": 32,
+   "talent": "Focused Rage"
+  },
+  {
+   "level": 33,
+   "talent": "Concussion Blow"
+  },
+  {
+   "level": 34,
+   "talent": "Defiance"
+  },
+  {
+   "level": 35,
+   "talent": "Bastion"
+  },
+  {
+   "level": 36,
+   "talent": "Bastion"
+  },
+  {
+   "level": 37,
+   "talent": "Bastion"
+  },
+  {
+   "level": 38,
+   "talent": "Bastion"
+  },
+  {
+   "level": 39,
+   "talent": "Bastion"
+  },
+  {
+   "level": 40,
+   "talent": "Shield Slam"
+  },
+  {
+   "level": 41,
+   "talent": "Improved Rend"
+  },
+  {
+   "level": 42,
+   "talent": "Improved Rend"
+  },
+  {
+   "level": 43,
+   "talent": "Improved Rend"
+  },
+  {
+   "level": 44,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 45,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 46,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 47,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 48,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 49,
+   "talent": "Unbridled Wrath"
+  },
+  {
+   "level": 50,
+   "talent": "Unbridled Wrath"
+  },
+  {
+   "level": 51,
+   "talent": "Unbridled Wrath"
+  },
+  {
+   "level": 52,
+   "talent": "Unbridled Wrath"
+  },
+  {
+   "level": 53,
+   "talent": "Unbridled Wrath"
+  },
+  {
+   "level": 54,
+   "talent": "Enrage"
+  },
+  {
+   "level": 55,
+   "talent": "Enrage"
+  },
+  {
+   "level": 56,
+   "talent": "Enrage"
+  },
+  {
+   "level": 57,
+   "talent": "Enrage"
+  },
+  {
+   "level": 58,
+   "talent": "Enrage"
+  },
+  {
+   "level": 59,
+   "talent": "Reckless Swings"
+  },
+  {
+   "level": 60,
+   "talent": "Deflection"
+  }
+ ],
+ "unverified": [],
+ "notes": "Decoded from the guide's single ordered 'Open in Calculator' link (51 points, levels 10-60) using the Icy Veins calculator's id-to-talent map."
+}

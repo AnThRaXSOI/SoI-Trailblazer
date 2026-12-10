@@ -1,0 +1,220 @@
+{
+ "class": "MAGE",
+ "spec": "Arcane",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/arcane-mage-leveling",
+ "updated": "2026-11-19",
+ "summary": "Arcane mana talents and Missile Barrage first, then Fire for Pyroblast and Heating Up burst; efficient spells keep kills fast with little drinking.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Wand Specialization"
+  },
+  {
+   "level": 11,
+   "talent": "Wand Specialization"
+  },
+  {
+   "level": 12,
+   "talent": "Improved Channeling"
+  },
+  {
+   "level": 13,
+   "talent": "Improved Channeling"
+  },
+  {
+   "level": 14,
+   "talent": "Improved Channeling"
+  },
+  {
+   "level": 15,
+   "talent": "Missile Barrage"
+  },
+  {
+   "level": 16,
+   "talent": "Missile Barrage"
+  },
+  {
+   "level": 17,
+   "talent": "Arcane Concentration"
+  },
+  {
+   "level": 18,
+   "talent": "Arcane Concentration"
+  },
+  {
+   "level": 19,
+   "talent": "Arcane Concentration"
+  },
+  {
+   "level": 20,
+   "talent": "Arcane Blast"
+  },
+  {
+   "level": 21,
+   "talent": "Precision"
+  },
+  {
+   "level": 22,
+   "talent": "Precision"
+  },
+  {
+   "level": 23,
+   "talent": "Improved Channeling"
+  },
+  {
+   "level": 24,
+   "talent": "Improved Channeling"
+  },
+  {
+   "level": 25,
+   "talent": "Arcane Concentration"
+  },
+  {
+   "level": 26,
+   "talent": "Arcane Concentration"
+  },
+  {
+   "level": 27,
+   "talent": "Arcane Wrath"
+  },
+  {
+   "level": 28,
+   "talent": "Arcane Meditation"
+  },
+  {
+   "level": 29,
+   "talent": "Arcane Meditation"
+  },
+  {
+   "level": 30,
+   "talent": "Arcane Meditation"
+  },
+  {
+   "level": 31,
+   "talent": "Arcane Subtlety"
+  },
+  {
+   "level": 32,
+   "talent": "Presence of Mind"
+  },
+  {
+   "level": 33,
+   "talent": "Arcane Mind"
+  },
+  {
+   "level": 34,
+   "talent": "Arcane Mind"
+  },
+  {
+   "level": 35,
+   "talent": "Arcane Mind"
+  },
+  {
+   "level": 36,
+   "talent": "Arcane Mind"
+  },
+  {
+   "level": 37,
+   "talent": "Arcane Mind"
+  },
+  {
+   "level": 38,
+   "talent": "Arcane Instability"
+  },
+  {
+   "level": 39,
+   "talent": "Arcane Instability"
+  },
+  {
+   "level": 40,
+   "talent": "Arcane Instability"
+  },
+  {
+   "level": 41,
+   "talent": "Arcane Subtlety"
+  },
+  {
+   "level": 42,
+   "talent": "Arcane Power"
+  },
+  {
+   "level": 43,
+   "talent": "Incineration"
+  },
+  {
+   "level": 44,
+   "talent": "Incineration"
+  },
+  {
+   "level": 45,
+   "talent": "Incineration"
+  },
+  {
+   "level": 46,
+   "talent": "Incineration"
+  },
+  {
+   "level": 47,
+   "talent": "Incineration"
+  },
+  {
+   "level": 48,
+   "talent": "Accelerant"
+  },
+  {
+   "level": 49,
+   "talent": "Accelerant"
+  },
+  {
+   "level": 50,
+   "talent": "Accelerant"
+  },
+  {
+   "level": 51,
+   "talent": "Accelerant"
+  },
+  {
+   "level": 52,
+   "talent": "Accelerant"
+  },
+  {
+   "level": 53,
+   "talent": "Improved Fire Blast"
+  },
+  {
+   "level": 54,
+   "talent": "Improved Fire Blast"
+  },
+  {
+   "level": 55,
+   "talent": "Ignite"
+  },
+  {
+   "level": 56,
+   "talent": "Ignite"
+  },
+  {
+   "level": 57,
+   "talent": "Pyroblast"
+  },
+  {
+   "level": 58,
+   "talent": "Heating Up"
+  },
+  {
+   "level": 59,
+   "talent": "Ignite"
+  },
+  {
+   "level": 60,
+   "talent": "Precision"
+  }
+ ],
+ "unverified": [
+  "Precision",
+  "Incineration",
+  "Accelerant"
+ ],
+ "notes": "Decoded from the guide's leveling talent-calculator link (51 points in order, calculator data version 70755-d1899b7d), names from that version's data. Precision not in reference (same talent as reference Elemental Precision (spell 29438), renamed in newer data; kept guide name). Incineration taken 5x, reference max 3. Accelerant not in reference (same talent as reference Improved Fireball (spell 11069), renamed in newer data; kept guide name)."
+}

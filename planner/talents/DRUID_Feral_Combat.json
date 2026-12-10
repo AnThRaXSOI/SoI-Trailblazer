@@ -1,0 +1,219 @@
+{
+ "class": "DRUID",
+ "spec": "Feral Combat",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/feral-druid-leveling",
+ "updated": "2026-11-15",
+ "summary": "Cat Form gives fast, mana-free melee kills, plus stealth and travel speed; little downtime once Cat Form arrives at 20.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Ferocity"
+  },
+  {
+   "level": 11,
+   "talent": "Ferocity"
+  },
+  {
+   "level": 12,
+   "talent": "Ferocity"
+  },
+  {
+   "level": 13,
+   "talent": "Ferocity"
+  },
+  {
+   "level": 14,
+   "talent": "Ferocity"
+  },
+  {
+   "level": 15,
+   "talent": "Feral Instinct"
+  },
+  {
+   "level": 16,
+   "talent": "Feral Instinct"
+  },
+  {
+   "level": 17,
+   "talent": "Feral Instinct"
+  },
+  {
+   "level": 18,
+   "talent": "Feral Swiftness"
+  },
+  {
+   "level": 19,
+   "talent": "Feral Swiftness"
+  },
+  {
+   "level": 20,
+   "talent": "Feral Charge"
+  },
+  {
+   "level": 21,
+   "talent": "Savage Fury"
+  },
+  {
+   "level": 22,
+   "talent": "Savage Fury"
+  },
+  {
+   "level": 23,
+   "talent": "Sharpened Claws"
+  },
+  {
+   "level": 24,
+   "talent": "Sharpened Claws"
+  },
+  {
+   "level": 25,
+   "talent": "Lacerate"
+  },
+  {
+   "level": 26,
+   "talent": "Blood Frenzy"
+  },
+  {
+   "level": 27,
+   "talent": "Blood Frenzy"
+  },
+  {
+   "level": 28,
+   "talent": "Predatory Discipline"
+  },
+  {
+   "level": 29,
+   "talent": "Predatory Strikes"
+  },
+  {
+   "level": 30,
+   "talent": "Leader of the Pack"
+  },
+  {
+   "level": 31,
+   "talent": "Natural Instinct"
+  },
+  {
+   "level": 32,
+   "talent": "Natural Instinct"
+  },
+  {
+   "level": 33,
+   "talent": "Predatory Strikes"
+  },
+  {
+   "level": 34,
+   "talent": "Predatory Strikes"
+  },
+  {
+   "level": 35,
+   "talent": "Rend and Tear"
+  },
+  {
+   "level": 36,
+   "talent": "Rend and Tear"
+  },
+  {
+   "level": 37,
+   "talent": "Rend and Tear"
+  },
+  {
+   "level": 38,
+   "talent": "Rend and Tear"
+  },
+  {
+   "level": 39,
+   "talent": "Rend and Tear"
+  },
+  {
+   "level": 40,
+   "talent": "Primal Bite"
+  },
+  {
+   "level": 41,
+   "talent": "Shifting Power"
+  },
+  {
+   "level": 42,
+   "talent": "Heart of the Wild"
+  },
+  {
+   "level": 43,
+   "talent": "Heart of the Wild"
+  },
+  {
+   "level": 44,
+   "talent": "Heart of the Wild"
+  },
+  {
+   "level": 45,
+   "talent": "Heart of the Wild"
+  },
+  {
+   "level": 46,
+   "talent": "Heart of the Wild"
+  },
+  {
+   "level": 47,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 48,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 49,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 50,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 51,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 52,
+   "talent": "Genesis"
+  },
+  {
+   "level": 53,
+   "talent": "Genesis"
+  },
+  {
+   "level": 54,
+   "talent": "Genesis"
+  },
+  {
+   "level": 55,
+   "talent": "Genesis"
+  },
+  {
+   "level": 56,
+   "talent": "Genesis"
+  },
+  {
+   "level": 57,
+   "talent": "Nature's Reach"
+  },
+  {
+   "level": 58,
+   "talent": "Nature's Reach"
+  },
+  {
+   "level": 59,
+   "talent": "Nature's Majesty"
+  },
+  {
+   "level": 60,
+   "talent": "Nature's Majesty"
+  }
+ ],
+ "notes": "Order read from the guide's level slider. Guide talents 'Lacerate' (level 25) and 'Predatory Discipline' (level 28) have no match in the file, so those levels have no pick. The site lists Heart of the Wild under Restoration; the file has it under Feral Combat (same name, kept). UPDATE: guide wins over the file; Lacerate (25) and Predatory Discipline (28) added with Icy Veins spelling (not in the file).",
+ "unverified": [
+  "Lacerate",
+  "Predatory Discipline"
+ ]
+}

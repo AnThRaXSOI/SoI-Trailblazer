@@ -1,0 +1,7 @@
+forever.json
+QuestieDB/
+__pycache__/
+*.pyc
+mock/*.png
+mock/shots/
+*.zip

@@ -1,0 +1,220 @@
+{
+ "class": "DRUID",
+ "spec": "Balance",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/balance-druid-leveling",
+ "updated": "2026-11-04",
+ "summary": "Cheaper, faster Wrath and Starfire plus Moonkin Form give solid ranged kills, and Restoration mana talents cut drinking.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Starlight Wrath"
+  },
+  {
+   "level": 11,
+   "talent": "Starlight Wrath"
+  },
+  {
+   "level": 12,
+   "talent": "Starlight Wrath"
+  },
+  {
+   "level": 13,
+   "talent": "Starlight Wrath"
+  },
+  {
+   "level": 14,
+   "talent": "Starlight Wrath"
+  },
+  {
+   "level": 15,
+   "talent": "Nature's Reach"
+  },
+  {
+   "level": 16,
+   "talent": "Nature's Reach"
+  },
+  {
+   "level": 17,
+   "talent": "Moonglow"
+  },
+  {
+   "level": 18,
+   "talent": "Nature's Majesty"
+  },
+  {
+   "level": 19,
+   "talent": "Nature's Majesty"
+  },
+  {
+   "level": 20,
+   "talent": "Nature's Splendor"
+  },
+  {
+   "level": 21,
+   "talent": "Moonglow"
+  },
+  {
+   "level": 22,
+   "talent": "Moonglow"
+  },
+  {
+   "level": 23,
+   "talent": "Genesis"
+  },
+  {
+   "level": 24,
+   "talent": "Genesis"
+  },
+  {
+   "level": 25,
+   "talent": "Insect Swarm"
+  },
+  {
+   "level": 26,
+   "talent": "Nature's Focus"
+  },
+  {
+   "level": 27,
+   "talent": "Nature's Focus"
+  },
+  {
+   "level": 28,
+   "talent": "Nature's Focus"
+  },
+  {
+   "level": 29,
+   "talent": "Nature's Focus"
+  },
+  {
+   "level": 30,
+   "talent": "Nature's Focus"
+  },
+  {
+   "level": 31,
+   "talent": "Reflection"
+  },
+  {
+   "level": 32,
+   "talent": "Reflection"
+  },
+  {
+   "level": 33,
+   "talent": "Reflection"
+  },
+  {
+   "level": 34,
+   "talent": "Genesis"
+  },
+  {
+   "level": 35,
+   "talent": "Genesis"
+  },
+  {
+   "level": 36,
+   "talent": "Genesis"
+  },
+  {
+   "level": 37,
+   "talent": "Moon and Stars"
+  },
+  {
+   "level": 38,
+   "talent": "Nature's Grace"
+  },
+  {
+   "level": 39,
+   "talent": "Eclipse"
+  },
+  {
+   "level": 40,
+   "talent": "Eclipse"
+  },
+  {
+   "level": 41,
+   "talent": "Eclipse"
+  },
+  {
+   "level": 42,
+   "talent": "Moon and Stars"
+  },
+  {
+   "level": 43,
+   "talent": "Improved Starfire"
+  },
+  {
+   "level": 44,
+   "talent": "Improved Starfire"
+  },
+  {
+   "level": 45,
+   "talent": "Vengeance"
+  },
+  {
+   "level": 46,
+   "talent": "Vengeance"
+  },
+  {
+   "level": 47,
+   "talent": "Vengeance"
+  },
+  {
+   "level": 48,
+   "talent": "Moonkin Form"
+  },
+  {
+   "level": 49,
+   "talent": "Vengeance"
+  },
+  {
+   "level": 50,
+   "talent": "Vengeance"
+  },
+  {
+   "level": 51,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 52,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 53,
+   "talent": "Bloom"
+  },
+  {
+   "level": 54,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 55,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 56,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 57,
+   "talent": "Heart of the Wild"
+  },
+  {
+   "level": 58,
+   "talent": "Heart of the Wild"
+  },
+  {
+   "level": 59,
+   "talent": "Heart of the Wild"
+  },
+  {
+   "level": 60,
+   "talent": "Heart of the Wild"
+  }
+ ],
+ "unverified": [
+  "Starlight Wrath",
+  "Moon and Stars",
+  "Bloom"
+ ],
+ "notes": "Decoded from the guide's leveling talent-calculator link (51 points in order, calculator data version 71139-3690ff24), names from that version's data. Starlight Wrath not in reference (same talent as reference Improved Wrath (spell 16814), renamed in newer data; kept guide name). Moon and Stars not in reference (same talent as reference Improved Moonfire (spell 16821), renamed in newer data; kept guide name). Bloom not in reference."
+}

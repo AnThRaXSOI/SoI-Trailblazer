@@ -1,0 +1,215 @@
+{
+ "class": "HUNTER",
+ "spec": "Beast Mastery",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/beast-mastery-hunter-leveling",
+ "updated": "2026-11-16",
+ "summary": "A strong pet tanks and deals heavy damage while you shoot, giving safe, fast solo kills with little downtime.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Deadly Aspects"
+  },
+  {
+   "level": 11,
+   "talent": "Deadly Aspects"
+  },
+  {
+   "level": 12,
+   "talent": "Deadly Aspects"
+  },
+  {
+   "level": 13,
+   "talent": "Deadly Aspects"
+  },
+  {
+   "level": 14,
+   "talent": "Deadly Aspects"
+  },
+  {
+   "level": 15,
+   "talent": "Focused Fire"
+  },
+  {
+   "level": 16,
+   "talent": "Focused Fire"
+  },
+  {
+   "level": 17,
+   "talent": "Improved Revive Pet"
+  },
+  {
+   "level": 18,
+   "talent": "Improved Revive Pet"
+  },
+  {
+   "level": 19,
+   "talent": "Endurance Training"
+  },
+  {
+   "level": 20,
+   "talent": "Pathfinding"
+  },
+  {
+   "level": 21,
+   "talent": "Pathfinding"
+  },
+  {
+   "level": 22,
+   "talent": "Bestial Swiftness"
+  },
+  {
+   "level": 23,
+   "talent": "Unleashed Fury"
+  },
+  {
+   "level": 24,
+   "talent": "Unleashed Fury"
+  },
+  {
+   "level": 25,
+   "talent": "Summon Hawk"
+  },
+  {
+   "level": 26,
+   "talent": "Unleashed Fury"
+  },
+  {
+   "level": 27,
+   "talent": "Unleashed Fury"
+  },
+  {
+   "level": 28,
+   "talent": "Unleashed Fury"
+  },
+  {
+   "level": 29,
+   "talent": "Ferocity"
+  },
+  {
+   "level": 30,
+   "talent": "Bestial Discipline"
+  },
+  {
+   "level": 31,
+   "talent": "Bestial Discipline"
+  },
+  {
+   "level": 32,
+   "talent": "Ferocity"
+  },
+  {
+   "level": 33,
+   "talent": "Ferocity"
+  },
+  {
+   "level": 34,
+   "talent": "Ferocity"
+  },
+  {
+   "level": 35,
+   "talent": "Ferocity"
+  },
+  {
+   "level": 36,
+   "talent": "Intimidation"
+  },
+  {
+   "level": 37,
+   "talent": "Frenzy"
+  },
+  {
+   "level": 38,
+   "talent": "Frenzy"
+  },
+  {
+   "level": 39,
+   "talent": "Frenzy"
+  },
+  {
+   "level": 40,
+   "talent": "Bestial Wrath"
+  },
+  {
+   "level": 41,
+   "talent": "Frenzy"
+  },
+  {
+   "level": 42,
+   "talent": "Lethal Attacks"
+  },
+  {
+   "level": 43,
+   "talent": "Lethal Attacks"
+  },
+  {
+   "level": 44,
+   "talent": "Lethal Attacks"
+  },
+  {
+   "level": 45,
+   "talent": "Lethal Attacks"
+  },
+  {
+   "level": 46,
+   "talent": "Lethal Attacks"
+  },
+  {
+   "level": 47,
+   "talent": "Careful Aim"
+  },
+  {
+   "level": 48,
+   "talent": "Careful Aim"
+  },
+  {
+   "level": 49,
+   "talent": "Careful Aim"
+  },
+  {
+   "level": 50,
+   "talent": "Careful Aim"
+  },
+  {
+   "level": 51,
+   "talent": "Careful Aim"
+  },
+  {
+   "level": 52,
+   "talent": "Rapid Killing"
+  },
+  {
+   "level": 53,
+   "talent": "Rapid Killing"
+  },
+  {
+   "level": 54,
+   "talent": "Improved Tracking"
+  },
+  {
+   "level": 55,
+   "talent": "Improved Tracking"
+  },
+  {
+   "level": 56,
+   "talent": "Improved Tracking"
+  },
+  {
+   "level": 57,
+   "talent": "Improved Tracking"
+  },
+  {
+   "level": 58,
+   "talent": "Improved Tracking"
+  },
+  {
+   "level": 59,
+   "talent": "Improved Stings"
+  },
+  {
+   "level": 60,
+   "talent": "Improved Stings"
+  }
+ ],
+ "notes": "Decoded from the guide's ordered talent-calculator link (51 points, levels 10-60)."
+}

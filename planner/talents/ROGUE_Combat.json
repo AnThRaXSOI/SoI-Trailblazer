@@ -1,0 +1,220 @@
+{
+ "class": "ROGUE",
+ "spec": "Combat",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/combat-rogue-leveling",
+ "updated": "2026-11-30",
+ "summary": "Combat gets Riposte and Blade Flurry early, cheap Sinister Strikes and steady sustained melee damage with good survivability for questing.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Improved Sinister Strike"
+  },
+  {
+   "level": 11,
+   "talent": "Improved Sinister Strike"
+  },
+  {
+   "level": 12,
+   "talent": "Improved Eviscerate"
+  },
+  {
+   "level": 13,
+   "talent": "Improved Eviscerate"
+  },
+  {
+   "level": 14,
+   "talent": "Improved Eviscerate"
+  },
+  {
+   "level": 15,
+   "talent": "Precision"
+  },
+  {
+   "level": 16,
+   "talent": "Precision"
+  },
+  {
+   "level": 17,
+   "talent": "Deflection"
+  },
+  {
+   "level": 18,
+   "talent": "Deflection"
+  },
+  {
+   "level": 19,
+   "talent": "Deflection"
+  },
+  {
+   "level": 20,
+   "talent": "Riposte"
+  },
+  {
+   "level": 21,
+   "talent": "Precision"
+  },
+  {
+   "level": 22,
+   "talent": "Composure"
+  },
+  {
+   "level": 23,
+   "talent": "Composure"
+  },
+  {
+   "level": 24,
+   "talent": "Endurance"
+  },
+  {
+   "level": 25,
+   "talent": "Flawless Execution"
+  },
+  {
+   "level": 26,
+   "talent": "Weapon Expertise"
+  },
+  {
+   "level": 27,
+   "talent": "Weapon Expertise"
+  },
+  {
+   "level": 28,
+   "talent": "Aggression"
+  },
+  {
+   "level": 29,
+   "talent": "Aggression"
+  },
+  {
+   "level": 30,
+   "talent": "Blade Flurry"
+  },
+  {
+   "level": 31,
+   "talent": "Hack and Slash"
+  },
+  {
+   "level": 32,
+   "talent": "Hack and Slash"
+  },
+  {
+   "level": 33,
+   "talent": "Hack and Slash"
+  },
+  {
+   "level": 34,
+   "talent": "Hack and Slash"
+  },
+  {
+   "level": 35,
+   "talent": "Flash of Steel"
+  },
+  {
+   "level": 36,
+   "talent": "Flash of Steel"
+  },
+  {
+   "level": 37,
+   "talent": "Flash of Steel"
+  },
+  {
+   "level": 38,
+   "talent": "Flash of Steel"
+  },
+  {
+   "level": 39,
+   "talent": "Flash of Steel"
+  },
+  {
+   "level": 40,
+   "talent": "Adrenaline Rush"
+  },
+  {
+   "level": 41,
+   "talent": "Hack and Slash"
+  },
+  {
+   "level": 42,
+   "talent": "Aggression"
+  },
+  {
+   "level": 43,
+   "talent": "Dual Wield Specialization"
+  },
+  {
+   "level": 44,
+   "talent": "Dual Wield Specialization"
+  },
+  {
+   "level": 45,
+   "talent": "Remorseless Attacks"
+  },
+  {
+   "level": 46,
+   "talent": "Remorseless Attacks"
+  },
+  {
+   "level": 47,
+   "talent": "Malice"
+  },
+  {
+   "level": 48,
+   "talent": "Malice"
+  },
+  {
+   "level": 49,
+   "talent": "Malice"
+  },
+  {
+   "level": 50,
+   "talent": "Ruthlessness"
+  },
+  {
+   "level": 51,
+   "talent": "Ruthlessness"
+  },
+  {
+   "level": 52,
+   "talent": "Ruthlessness"
+  },
+  {
+   "level": 53,
+   "talent": "Malice"
+  },
+  {
+   "level": 54,
+   "talent": "Malice"
+  },
+  {
+   "level": 55,
+   "talent": "Blood Splatter"
+  },
+  {
+   "level": 56,
+   "talent": "Lethality"
+  },
+  {
+   "level": 57,
+   "talent": "Lethality"
+  },
+  {
+   "level": 58,
+   "talent": "Improved Slice and Dice"
+  },
+  {
+   "level": 59,
+   "talent": "Improved Slice and Dice"
+  },
+  {
+   "level": 60,
+   "talent": "Cold Blood"
+  }
+ ],
+ "notes": "Guide tree is newer than forever_talents; guide wins. Renamed by spell id: 'Efficient Strikes' (13732) -> Improved Sinister Strike, 'Coup de Grace' (14162) -> Improved Eviscerate. Composure, Flash of Steel and Blood Splatter use Icy Veins spelling and are not in the reference file. Lethality (2) and Dual Wield Specialization (2) picks stay within the file's ranks; Relentless Strikes is not picked.",
+ "unverified": [
+  "Blood Splatter",
+  "Composure",
+  "Flash of Steel"
+ ]
+}

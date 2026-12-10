@@ -1,0 +1,219 @@
+{
+ "class": "SHAMAN",
+ "spec": "Elemental",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/elemental-shaman-leveling",
+ "updated": "2026-11-20",
+ "summary": "Elemental kills from range with boosted Lightning Bolt and crits, while Restoration mana talents and Water Shield limit drinking.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Concussion"
+  },
+  {
+   "level": 11,
+   "talent": "Concussion"
+  },
+  {
+   "level": 12,
+   "talent": "Concussion"
+  },
+  {
+   "level": 13,
+   "talent": "Concussion"
+  },
+  {
+   "level": 14,
+   "talent": "Concussion"
+  },
+  {
+   "level": 15,
+   "talent": "Elemental Alacrity"
+  },
+  {
+   "level": 16,
+   "talent": "Elemental Alacrity"
+  },
+  {
+   "level": 17,
+   "talent": "Elemental Alacrity"
+  },
+  {
+   "level": 18,
+   "talent": "Call of Flame"
+  },
+  {
+   "level": 19,
+   "talent": "Call of Flame"
+  },
+  {
+   "level": 20,
+   "talent": "Elemental Focus"
+  },
+  {
+   "level": 21,
+   "talent": "Call of Flame"
+  },
+  {
+   "level": 22,
+   "talent": "Convection"
+  },
+  {
+   "level": 23,
+   "talent": "Convection"
+  },
+  {
+   "level": 24,
+   "talent": "Convection"
+  },
+  {
+   "level": 25,
+   "talent": "Earthbound"
+  },
+  {
+   "level": 26,
+   "talent": "Trial by Fire"
+  },
+  {
+   "level": 27,
+   "talent": "Trial by Fire"
+  },
+  {
+   "level": 28,
+   "talent": "Eye of the Storm"
+  },
+  {
+   "level": 29,
+   "talent": "Eye of the Storm"
+  },
+  {
+   "level": 30,
+   "talent": "Call of Thunder"
+  },
+  {
+   "level": 31,
+   "talent": "Lightning Overload"
+  },
+  {
+   "level": 32,
+   "talent": "Lightning Overload"
+  },
+  {
+   "level": 33,
+   "talent": "Lightning Overload"
+  },
+  {
+   "level": 34,
+   "talent": "Eye of the Storm"
+  },
+  {
+   "level": 35,
+   "talent": "Elemental Fury"
+  },
+  {
+   "level": 36,
+   "talent": "Elemental Fury"
+  },
+  {
+   "level": 37,
+   "talent": "Elemental Fury"
+  },
+  {
+   "level": 38,
+   "talent": "Elemental Fury"
+  },
+  {
+   "level": 39,
+   "talent": "Elemental Fury"
+  },
+  {
+   "level": 40,
+   "talent": "Lightning Mastery"
+  },
+  {
+   "level": 41,
+   "talent": "Tidal Focus"
+  },
+  {
+   "level": 42,
+   "talent": "Tidal Focus"
+  },
+  {
+   "level": 43,
+   "talent": "Tidal Focus"
+  },
+  {
+   "level": 44,
+   "talent": "Tidal Focus"
+  },
+  {
+   "level": 45,
+   "talent": "Tidal Focus"
+  },
+  {
+   "level": 46,
+   "talent": "Mindfulness"
+  },
+  {
+   "level": 47,
+   "talent": "Mindfulness"
+  },
+  {
+   "level": 48,
+   "talent": "Mindfulness"
+  },
+  {
+   "level": 49,
+   "talent": "Improved Reincarnation"
+  },
+  {
+   "level": 50,
+   "talent": "Improved Reincarnation"
+  },
+  {
+   "level": 51,
+   "talent": "Water Shield"
+  },
+  {
+   "level": 52,
+   "talent": "Thundering Strikes"
+  },
+  {
+   "level": 53,
+   "talent": "Thundering Strikes"
+  },
+  {
+   "level": 54,
+   "talent": "Thundering Strikes"
+  },
+  {
+   "level": 55,
+   "talent": "Thundering Strikes"
+  },
+  {
+   "level": 56,
+   "talent": "Thundering Strikes"
+  },
+  {
+   "level": 57,
+   "talent": "Convection"
+  },
+  {
+   "level": 58,
+   "talent": "Convection"
+  },
+  {
+   "level": 59,
+   "talent": "Ancestral Knowledge"
+  },
+  {
+   "level": 60,
+   "talent": "Ancestral Knowledge"
+  }
+ ],
+ "unverified": [
+  "Call of Thunder",
+  "Lightning Mastery"
+ ],
+ "notes": "Single build; decoded from the guide's 'Open in Calculator' link (51 points in order, levels 10-60). Call of Thunder (spell 16120) and Lightning Mastery (spell 16166) are not in the reference. The guide's separate 'Legacy Talent Suggestions' section covers account-wide Legacy points, not tree talents; not included."
+}

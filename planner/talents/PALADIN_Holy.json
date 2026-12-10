@@ -1,0 +1,220 @@
+{
+ "class": "PALADIN",
+ "spec": "Holy",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/holy-paladin-leveling",
+ "updated": "2026-11-16",
+ "summary": "Early Retribution judgement damage, then Holy mana efficiency, Holy Shock and strong self-healing remove nearly all downtime.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Benediction"
+  },
+  {
+   "level": 11,
+   "talent": "Benediction"
+  },
+  {
+   "level": 12,
+   "talent": "Benediction"
+  },
+  {
+   "level": 13,
+   "talent": "Benediction"
+  },
+  {
+   "level": 14,
+   "talent": "Benediction"
+  },
+  {
+   "level": 15,
+   "talent": "Conviction"
+  },
+  {
+   "level": 16,
+   "talent": "Conviction"
+  },
+  {
+   "level": 17,
+   "talent": "Conviction"
+  },
+  {
+   "level": 18,
+   "talent": "Improved Judgement"
+  },
+  {
+   "level": 19,
+   "talent": "Improved Judgement"
+  },
+  {
+   "level": 20,
+   "talent": "Pursuit of Justice"
+  },
+  {
+   "level": 21,
+   "talent": "Pursuit of Justice"
+  },
+  {
+   "level": 22,
+   "talent": "Spiritual Focus"
+  },
+  {
+   "level": 23,
+   "talent": "Spiritual Focus"
+  },
+  {
+   "level": 24,
+   "talent": "Spiritual Focus"
+  },
+  {
+   "level": 25,
+   "talent": "Spiritual Focus"
+  },
+  {
+   "level": 26,
+   "talent": "Spiritual Focus"
+  },
+  {
+   "level": 27,
+   "talent": "Reverence"
+  },
+  {
+   "level": 28,
+   "talent": "Reverence"
+  },
+  {
+   "level": 29,
+   "talent": "Healing Light"
+  },
+  {
+   "level": 30,
+   "talent": "Healing Light"
+  },
+  {
+   "level": 31,
+   "talent": "Healing Light"
+  },
+  {
+   "level": 32,
+   "talent": "Illumination"
+  },
+  {
+   "level": 33,
+   "talent": "Illumination"
+  },
+  {
+   "level": 34,
+   "talent": "Illumination"
+  },
+  {
+   "level": 35,
+   "talent": "Illumination"
+  },
+  {
+   "level": 36,
+   "talent": "Illumination"
+  },
+  {
+   "level": 37,
+   "talent": "Oath of Light"
+  },
+  {
+   "level": 38,
+   "talent": "Infusion of Light"
+  },
+  {
+   "level": 39,
+   "talent": "Infusion of Light"
+  },
+  {
+   "level": 40,
+   "talent": "Holy Conduit"
+  },
+  {
+   "level": 41,
+   "talent": "Holy Conduit"
+  },
+  {
+   "level": 42,
+   "talent": "Holy Shock"
+  },
+  {
+   "level": 43,
+   "talent": "Boundless Light"
+  },
+  {
+   "level": 44,
+   "talent": "Boundless Light"
+  },
+  {
+   "level": 45,
+   "talent": "Divine Favor"
+  },
+  {
+   "level": 46,
+   "talent": "Consecrated Ground"
+  },
+  {
+   "level": 47,
+   "talent": "Holy Power"
+  },
+  {
+   "level": 48,
+   "talent": "Holy Power"
+  },
+  {
+   "level": 49,
+   "talent": "Holy Power"
+  },
+  {
+   "level": 50,
+   "talent": "Holy Power"
+  },
+  {
+   "level": 51,
+   "talent": "Holy Power"
+  },
+  {
+   "level": 52,
+   "talent": "Light's Vigil"
+  },
+  {
+   "level": 53,
+   "talent": "Divine Intellect"
+  },
+  {
+   "level": 54,
+   "talent": "Divine Intellect"
+  },
+  {
+   "level": 55,
+   "talent": "Divine Intellect"
+  },
+  {
+   "level": 56,
+   "talent": "Divine Intellect"
+  },
+  {
+   "level": 57,
+   "talent": "Divine Intellect"
+  },
+  {
+   "level": 58,
+   "talent": "Consecrated Ground"
+  },
+  {
+   "level": 59,
+   "talent": "Improved Seals"
+  },
+  {
+   "level": 60,
+   "talent": "Improved Seals"
+  }
+ ],
+ "unverified": [
+  "Oath of Light",
+  "Boundless Light",
+  "Spiritual Focus"
+ ],
+ "notes": "Decoded from the guide's single ordered 'Open in Calculator' link (51 points, levels 10-60) using the Icy Veins calculator's id-to-talent map."
+}

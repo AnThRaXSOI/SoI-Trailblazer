@@ -1,0 +1,157 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#0d0f14;--panel:rgba(14,17,24,.94);--line:#263040;--teal:#2fd3c4;--teal2:#1a8f86;--txt:#e7ecf3;--dim:#8a96a8;--gold:#f2c14e;--new:#2fd3c4;--red:#ff6b6b;--green:#5ee38a}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--txt);background:#000}
+.scene{width:1280px;height:760px;position:relative;overflow:hidden;
+ background:radial-gradient(ellipse at 30% 40%,#5b3a1e 0%,#3a2614 35%,#1b130b 70%),#1b130b}
+.scene:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.015) 0 3px,transparent 3px 9px)}
+.win{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6);z-index:2}
+.hdr{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.logo{width:22px;height:22px;border-radius:6px;background:conic-gradient(from 200deg,var(--teal),#7b4dff,var(--teal));box-shadow:0 0 10px rgba(47,211,196,.5)}
+.t{font-weight:700;font-size:13px}.s{color:var(--dim);font-size:11px}
+.pill{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;border:1px solid var(--teal2);color:var(--teal);background:rgba(47,211,196,.08)}
+.ic{width:14px;height:14px;opacity:.7;margin-left:6px;border:1.5px solid var(--dim);border-radius:3px}
+.xp{padding:8px 12px 10px;border-bottom:1px solid var(--line)}
+.bar{height:7px;border-radius:4px;background:#1d2432;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#6c4dff,var(--teal))}
+.cur{margin:10px;padding:12px;border-radius:9px;background:linear-gradient(180deg,rgba(47,211,196,.12),rgba(47,211,196,.03));border:1px solid rgba(47,211,196,.45)}
+.k{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--teal)}
+.big{font-size:16px;font-weight:700;margin:4px 0}
+.tag{font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;background:var(--new);color:#062;vertical-align:2px;margin-left:5px}
+.meta{display:flex;gap:10px;font-size:11px;color:var(--dim);margin-top:6px;flex-wrap:wrap}.meta b{color:var(--txt);font-weight:600}
+.why{margin-top:8px;font-size:11px;color:#b9c4d4;background:rgba(0,0,0,.25);border-radius:6px;padding:6px 8px}
+.btns{display:flex;gap:6px;margin-top:10px}.btn{flex:1;text-align:center;font-size:11px;font-weight:600;padding:6px;border-radius:6px;background:#1b2230;border:1px solid var(--line)}
+.btn.p{background:var(--teal2);border-color:var(--teal);color:#fff}
+.steps{padding:0 10px 8px}.step{display:flex;gap:9px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px}
+.n{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:10px;font-weight:700;background:#1d2432;color:var(--dim)}
+.step.done{opacity:.4}.step.done .n{background:#174a33;color:var(--green)}
+.verb{font-weight:700}.a{color:var(--gold)}.c{color:#ff9e5e}.tu{color:var(--green)}.g{color:#9ab4ff}
+.sub{font-size:10.5px;color:var(--dim);margin-top:2px}
+.foot{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--dim)}
+.av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;border:2px solid var(--green)}
+.av.w{border-color:var(--gold)}
+.arrow{position:absolute;left:560px;top:120px;text-align:center;z-index:2}
+.arrow svg{filter:drop-shadow(0 0 10px rgba(47,211,196,.7))}
+.arrow .d{font-weight:800;font-size:15px;text-shadow:0 2px 4px #000}.arrow .s{text-shadow:0 2px 4px #000}
+.rail{position:absolute;left:0;top:0;bottom:0;width:150px;border-right:1px solid var(--line);padding:10px 8px}
+.ri{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--dim);margin-bottom:3px}
+.ri.on{background:rgba(47,211,196,.12);color:var(--txt);box-shadow:inset 2px 0 var(--teal)}
+.dot{width:8px;height:8px;border-radius:2px;background:currentColor;opacity:.7}
+.main{position:absolute;left:150px;right:0;top:0;bottom:0;padding:16px 18px;overflow:hidden}
+h2{font-size:17px;margin:0 0 3px}h3{font-size:12px;color:var(--dim);margin:16px 0 8px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{border:1px solid var(--line);border-radius:9px;padding:12px;background:#121722}
+.mode.on{border-color:var(--teal);background:rgba(47,211,196,.07)}
+.mode .h{display:flex;justify-content:space-between;font-weight:700;font-size:13px}
+.radio{width:14px;height:14px;border-radius:50%;border:2px solid var(--dim)}.mode.on .radio{border-color:var(--teal);box-shadow:inset 0 0 0 3px #121722;background:var(--teal)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.st{background:#121722;border:1px solid var(--line);border-radius:8px;padding:9px 10px}.st b{display:block;font-size:17px}.st span{font-size:10.5px;color:var(--dim)}
+.row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#121722;font-size:12.5px}
+.row .lv{width:54px;color:var(--dim);font-size:11px}.row .gr{flex:1}.row .pr{width:110px}
+.mini{height:5px;background:#1d2432;border-radius:3px;overflow:hidden}.mini i{display:block;height:100%;background:var(--teal)}
+.chip{font-size:10px;padding:2px 6px;border-radius:4px;background:#1d2432;color:var(--dim)}
+.mat{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.ok{color:var(--green)}.no{color:var(--red)}
+.pm{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px}
+.cap{position:absolute;right:16px;bottom:12px;font-size:11px;color:rgba(255,255,255,.45);z-index:3}
+</style></head><body>
+
+<!-- 1: Guide window -->
+<div class="scene" id="s1">
+ <div class="arrow"><svg width="64" height="64" viewBox="0 0 64 64"><path d="M32 4 L54 56 L32 44 L10 56 Z" fill="#2fd3c4" stroke="#0b3b37" stroke-width="2"/></svg>
+  <div class="d">38 yd</div><div class="s">Quest giver · Razor Hill</div></div>
+ <div class="win" style="right:28px;top:40px;width:340px">
+  <div class="hdr"><div class="logo"></div><div><div class="t">Leveling Path</div><div class="s">Durotar · 6–12</div></div>
+   <div style="flex:1"></div><span class="pill">⚡ SPEED</span><div class="ic"></div></div>
+  <div class="xp"><div style="display:flex;justify-content:space-between;font-size:11px"><span><b>Level 7</b> · 62%</span><span class="s">Level 8 in ~4 min · 20 in ~5h 50m</span></div><div class="bar"><i style="width:62%"></i></div></div>
+  <div class="cur"><div class="k">NOW · STEP 34 OF 212</div>
+   <div class="big"><span class="a">Accept</span> Legging It<span class="tag">NEW</span></div>
+   <div class="s">quest giver, Razor Hill · map pin set</div>
+   <div class="meta"><span>+<b>540 XP</b></span><span>Lv <b>8</b> quest</span><span>On the way · <b>0 min</b> detour</span></div>
+   <div class="why">💡 Picked up now because its objective is next to <b>Sting of the Scorpid</b> — done in the same pull.</div>
+   <div class="btns"><div class="btn">◀ Back</div><div class="btn">Skip</div><div class="btn p">Done ✓</div></div></div>
+  <div class="steps">
+   <div class="step done"><div class="n">✓</div><div><span class="verb tu">Turn in</span> Vile Familiars<div class="sub">Zureetha Fargaze</div></div></div>
+   <div class="step"><div class="n">35</div><div><span class="verb a">Accept</span> For Honor<span class="tag">NEW</span><div class="sub">same NPC · +480 XP</div></div></div>
+   <div class="step"><div class="n">36</div><div><span class="verb c">Kill</span> Scorpids ×8 · Durotar Tigers ×6<div class="sub">Sting of the Scorpid · Legging It — one camp</div></div></div>
+   <div class="step"><div class="n">37</div><div><span class="verb c">Do</span> This Fruit Could Bite Back<span class="tag">NEW</span><div class="sub">objectives along the path</div></div></div>
+   <div class="step"><div class="n">38</div><div><span class="verb g">Hearth</span> → Razor Hill<div class="sub">saves 3 min vs running</div></div></div>
+  </div>
+  <div class="foot"><div class="av">T</div><div class="av">K</div><div class="av w">M</div><span>Party synced · Mira is 2 steps behind</span></div>
+ </div>
+ <div class="cap">Mockup 1 — guide window + waypoint arrow</div>
+</div>
+
+<!-- 2: Hub / route planner -->
+<div class="scene" id="s2">
+ <div class="win" style="left:150px;top:70px;width:980px;height:600px">
+  <div class="rail">
+   <div style="display:flex;gap:8px;align-items:center;padding:4px 6px 14px"><div class="logo"></div><div class="t" style="font-size:12px;line-height:1.2">Seeds of Insanity's<br>Path</div></div>
+   <div class="ri on"><span class="dot"></span>Leveling</div><div class="ri"><span class="dot"></span>Professions</div>
+   <div class="ri"><span class="dot"></span>Dungeons</div><div class="ri"><span class="dot"></span>Party</div><div class="ri" style="margin-top:300px"><span class="dot"></span>Options</div></div>
+  <div class="main">
+   <h2>Leveling route</h2><div class="s">Calculated for Thrax · Orc Warrior · Level 7. Recalculates when you skip quests or level up.</div>
+   <h3>Mode</h3>
+   <div class="modes">
+    <div class="mode on"><div class="h">⚡ Speed<span class="radio"></span></div><div class="s" style="margin-top:5px">Fastest XP per hour. Skips quests that cost more travel than they're worth, and adds short grinds where they beat questing.</div></div>
+    <div class="mode"><div class="h">📜 Completionist<span class="radio"></span></div><div class="s" style="margin-top:5px">Every quest your character can do, including all new Forever chains, in the most efficient order.</div></div>
+   </div>
+   <h3>This route</h3>
+   <div class="stats"><div class="st"><b>~6h 40m</b><span>estimated 1 → 20</span></div><div class="st"><b>142</b><span>quests</span></div>
+    <div class="st"><b style="color:var(--teal)">38</b><span>new Forever quests</span></div><div class="st"><b>17 min</b><span>grinding</span></div></div>
+   <h3>Sections</h3>
+   <div class="row"><span class="lv">1 – 6</span><span class="gr">Valley of Trials</span><span class="chip">done</span><div class="pr"><div class="mini"><i style="width:100%"></i></div></div></div>
+   <div class="row" style="border-color:var(--teal)"><span class="lv">6 – 12</span><span class="gr">Durotar <span class="tag">+9 NEW</span></span><span class="chip">in progress</span><div class="pr"><div class="mini"><i style="width:28%"></i></div></div></div>
+   <div class="row"><span class="lv">12 – 16</span><span class="gr">The Barrens — Crossroads <span class="tag">+14 NEW</span></span><span class="chip">~1h 50m</span><div class="pr"><div class="mini"><i style="width:0"></i></div></div></div>
+   <div class="row"><span class="lv">16 – 20</span><span class="gr">The Barrens — Ratchet &amp; Stonetalon <span class="tag">+15 NEW</span></span><span class="chip">~2h 10m</span><div class="pr"><div class="mini"><i style="width:0"></i></div></div></div>
+  </div></div>
+ <div class="cap">Mockup 2 — hub, mode picker and calculated route</div>
+</div>
+
+<!-- 3: Professions + party -->
+<div class="scene" id="s3">
+ <div class="win" style="left:60px;top:70px;width:560px;height:600px">
+  <div class="hdr"><div class="logo"></div><div><div class="t">Alchemy</div><div class="s">Skill 52 / 75 · Apprentice</div></div><div style="flex:1"></div><span class="pill">CHEAPEST</span></div>
+  <div class="xp"><div class="bar"><i style="width:69%"></i></div></div>
+  <div class="cur"><div class="k">NOW</div><div class="big">Craft Minor Healing Potion ×16</div><div class="s">until skill 60 · yellow at 55</div>
+   <h3 style="margin-top:12px">Shopping list — bags vs. needed</h3>
+   <div class="mat"><span>Peacebloom</span><span class="ok">16 / 16 ✓</span></div>
+   <div class="mat"><span>Silverleaf</span><span class="no">9 / 16 — need 7</span></div>
+   <div class="mat"><span>Empty Vial</span><span class="no">0 / 16 — vendor 4c each</span></div>
+   <div class="btns"><div class="btn">Show herb route</div><div class="btn p">Waypoint to vendor</div></div></div>
+  <div class="steps">
+   <div class="step"><div class="n">2</div><div><span class="verb g">Train</span> Apprentice → Journeyman at 50<div class="sub">Yelmak, Orgrimmar · done ✓</div></div></div>
+   <div class="step"><div class="n">3</div><div>Craft Lesser Healing Potion ×15<div class="sub">60 → 110</div></div></div>
+  </div></div>
+ <div class="win" style="right:60px;top:70px;width:540px;height:600px">
+  <div class="hdr"><div class="logo"></div><div><div class="t">Party</div><div class="s">Following Thrax's route · 3 of 3 have the addon</div></div><div style="flex:1"></div><span class="pill">LEADER</span></div>
+  <div style="padding:6px 14px">
+   <div class="pm"><div class="av">T</div><div style="flex:1"><b>Thrax</b> <span class="s">Lv 7 · step 34</span><div class="sub">You · leading</div></div><span class="ok">on step</span></div>
+   <div class="pm"><div class="av">K</div><div style="flex:1"><b>Kurz</b> <span class="s">Lv 7 · step 34</span><div class="sub">Needs: Legging It, For Honor</div></div><span class="ok">on step</span></div>
+   <div class="pm"><div class="av w">M</div><div style="flex:1"><b>Mira</b> <span class="s">Lv 6 · step 32</span><div class="sub">Missing: Vile Familiars turn-in · already did For Honor</div></div><span style="color:var(--gold)">2 behind</span></div>
+   <h3>Group plan</h3>
+   <div class="why" style="font-size:12px">Wait ~1 min for Mira to turn in Vile Familiars, then everyone takes <b>Legging It</b>. Kurz and Thrax also take <b>For Honor</b>; Mira can share kills.</div>
+   <div class="btns"><div class="btn">Ping my position</div><div class="btn p">Sync everyone to step 34</div></div>
+  </div></div>
+ <div class="cap">Mockup 3 — profession guide and party sync</div>
+</div>
+
+<!-- 4: Keep me in this zone prompt -->
+<div class="scene" id="s4">
+ <div class="win" style="left:390px;top:150px;width:500px">
+  <div class="hdr" style="padding:12px 14px"><div class="logo"></div><div class="t" style="font-size:15px">The route leaves Durotar</div></div>
+  <div style="padding:12px 16px 16px;font-size:13px;line-height:1.6">
+   <div>Next: <span class="verb a">Accept</span> Investigate the Scourge of Orgrimmar in <b>Orgrimmar</b>.</div>
+   <div style="margin-top:10px;color:var(--gold);font-weight:700">9 quests left in Durotar:</div>
+   <div style="padding-left:8px">
+    <div><span class="s">Lv 9</span>&nbsp; Need for a Cure <span class="s">(route comes back for it)</span></div>
+    <div><span class="s">Lv 12</span>&nbsp; Dark Storms <span class="s">→ leads to Margoz · (route comes back for it)</span></div>
+    <div><span class="s">Lv 9</span>&nbsp; A Missing Hand<span class="tag">NEW</span> <span class="s">(route comes back for it)</span></div>
+    <div><span class="s">Lv 11</span>&nbsp; Lost But Not Forgotten <span class="s">(route comes back for it)</span></div>
+    <div class="s">and 5 more</div>
+   </div>
+   <div style="margin-top:10px;color:var(--teal)">Your route comes back to Durotar later.</div>
+   <div class="btns" style="margin-top:16px"><div class="btn">Stay: finish Durotar</div><div class="btn p">Go to Orgrimmar</div></div>
+  </div>
+ </div>
+ <div class="cap">Mockup 4 — "Keep me in this zone" prompt (real data: Orc Warrior, speed route, level 8)</div>
+</div>
+</body></html>

@@ -1,0 +1,224 @@
+local _, ns = ...
+-- Small UI kit: dark layered panels with a soft sheen, a teal accent, your chat box's font for text, glyph icons
+-- (Media/ui, tools/make_glyphs.py) tinted in game, buttons with hover and pressed states.
+local WHITE = "Interface\\Buttons\\WHITE8x8"
+-- Text uses the font your chat box uses (the user's pick: a UI addon such as EllesmereUI sets it), read once all
+-- addons have loaded; until then the game's standard font. Bundled fonts (Inter, Barlow) read badly in game.
+ns.FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+ns.FONT_HEAD = ns.FONT
+local texts = {} -- every font string ns.Text made: { string, size, flags }, re-fonted when the chat font is known
+function ns.UseChatFont()
+    local file = ChatFrame1 and ChatFrame1.GetFont and ChatFrame1:GetFont()
+    if not file and ChatFontNormal then file = ChatFontNormal:GetFont() end
+    if not file then return end
+    ns.FONT, ns.FONT_HEAD = file, file
+    for _, t in ipairs(texts) do t[1]:SetFont(file, t[2], t[3]) end
+end
+local fontWatch = CreateFrame("Frame")
+fontWatch:RegisterEvent("PLAYER_LOGIN")
+-- a moment after login too: UI addons restyle the chat frame in their own PLAYER_LOGIN
+fontWatch:SetScript("OnEvent", function() ns.UseChatFont(); C_Timer.After(2, ns.UseChatFont) end)
+ns.C = { bg = { 0.043, 0.051, 0.071, 0.97 }, line = { 0.13, 0.16, 0.22, 1 }, card = { 0.071, 0.086, 0.118, 1 },
+    raised = { 0.094, 0.114, 0.153, 1 }, hover = { 0.11, 0.135, 0.18, 1 },
+    teal = { 0.18, 0.83, 0.77, 1 }, tealDeep = { 0.09, 0.47, 0.45, 1 }, dim = { 0.55, 0.60, 0.67, 1 }, faint = { 0.36, 0.40, 0.47, 1 },
+    txt = { 0.93, 0.94, 0.96, 1 }, head = { 1, 0.84, 0.45, 1 },
+    green = { 0.37, 0.89, 0.54, 1 }, gold = { 0.95, 0.76, 0.31, 1 }, red = { 1, 0.42, 0.42, 1 } }
+
+-- Size (Settings > Guide window, /soi size 130): one scale for every window of the addon, so text, icons and spacing
+-- grow together and nothing overlaps (bigger text in fixed rows would). Saved for the account: it's about your eyes.
+-- Named top-level frames register here (ns.Panel on UIParent, the arrow, the item button).
+ns.SIZES = { 0.9, 1, 1.15, 1.3, 1.5, 1.75 }
+local scaled, pendingScale = {}, false
+function ns.Scaled(f) scaled[#scaled + 1] = f; return f end
+function ns.UIScale() return SoIPathDB and SoIPathDB.uiScale or 1 end
+function ns.ApplyUIScale()
+    local s = ns.UIScale()
+    pendingScale = false
+    for _, f in ipairs(scaled) do
+        -- a secure frame (the item button) can't change size in combat: done when combat ends
+        if f.IsProtected and f:IsProtected() and InCombatLockdown and InCombatLockdown() then pendingScale = true
+        else f:SetScale(s) end
+    end
+end
+function ns.SetUIScale(s)
+    s = tonumber(s)
+    if not s then return end
+    if s > 3 then s = s / 100 end -- "130" means 130%
+    SoIPathDB = SoIPathDB or {}
+    SoIPathDB.uiScale = math.max(0.8, math.min(2, s))
+    ns.ApplyUIScale()
+end
+local scaleWatch = CreateFrame("Frame")
+scaleWatch:RegisterEvent("PLAYER_LOGIN"); scaleWatch:RegisterEvent("PLAYER_REGEN_ENABLED")
+scaleWatch:SetScript("OnEvent", function(_, event) if event == "PLAYER_LOGIN" or pendingScale then ns.ApplyUIScale() end end)
+
+function ns.Panel(parent, name, w, h, color, border)
+    local f = CreateFrame("Frame", name, parent, "BackdropTemplate")
+    if name and parent == UIParent then ns.Scaled(f) end
+    if w then f:SetWidth(w) end
+    if h then f:SetHeight(h) end
+    f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    f:SetBackdropColor(unpack(color or ns.C.bg))
+    f:SetBackdropBorderColor(unpack(border or ns.C.line))
+    return f
+end
+
+-- A soft top-down sheen over a panel (light catching the top edge), and a 1px highlight line along the top.
+function ns.Sheen(f, alpha, height)
+    local t = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    t:SetTexture(WHITE); t:SetPoint("TOPLEFT", 1, -1); t:SetPoint("TOPRIGHT", -1, -1); t:SetHeight(height or 60)
+    t:SetGradient("VERTICAL", CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, alpha or 0.035))
+    local line = f:CreateTexture(nil, "BORDER")
+    line:SetTexture(WHITE); line:SetPoint("TOPLEFT", 1, -1); line:SetPoint("TOPRIGHT", -1, -1); line:SetHeight(1)
+    line:SetVertexColor(1, 1, 1, 0.05)
+    return t
+end
+
+-- A soft drop shadow around a window: a few widening, fading outlines behind it.
+function ns.Shadow(f)
+    for i = 1, 6 do
+        local s = CreateFrame("Frame", nil, f, "BackdropTemplate")
+        s:SetPoint("TOPLEFT", -i, i - 1); s:SetPoint("BOTTOMRIGHT", i, -i - 1)
+        s:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
+        s:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
+        s:SetBackdropBorderColor(0, 0, 0, 0.22 - i * 0.03)
+    end
+end
+
+function ns.Movable(f)
+    f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton"); f:SetClampedToScreen(true)
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+end
+
+-- Text: body font by default; head = true for the heading weight.
+function ns.Text(parent, size, color, flags, head)
+    local t = parent:CreateFontString(nil, "OVERLAY")
+    t:SetFont(head and ns.FONT_HEAD or ns.FONT, size or 12, flags or "")
+    texts[#texts + 1] = { t, size or 12, flags or "" }
+    t:SetTextColor(unpack(color or ns.C.txt))
+    t:SetJustifyH("LEFT"); t:SetWordWrap(true)
+    t:SetShadowOffset(1, -1); t:SetShadowColor(0, 0, 0, 0.6)
+    return t
+end
+
+-- A glyph from Media/ui (gear, close, chevron, search, check, and the hub page icons), tinted.
+function ns.Glyph(parent, name, size, color, layer)
+    local t = parent:CreateTexture(nil, layer or "OVERLAY")
+    t:SetTexture("Interface\\AddOns\\SoI_Path\\Media\\ui\\" .. name); t:SetSize(size or 14, size or 14)
+    t:SetVertexColor(unpack(color or ns.C.dim))
+    return t
+end
+
+local BTN = { normal = { 0.10, 0.122, 0.165, 1 }, hover = { 0.13, 0.158, 0.21, 1 }, line = { 0.17, 0.20, 0.27, 1 },
+    primary = { 0.10, 0.52, 0.50, 1 }, primaryHover = { 0.13, 0.62, 0.59, 1 } }
+function ns.Button(parent, label, primary, onClick, w, h)
+    local b = ns.Panel(parent, nil, w or 90, h or 24)
+    b:EnableMouse(true)
+    b.sheen = b:CreateTexture(nil, "BACKGROUND", nil, 1)
+    b.sheen:SetTexture(WHITE); b.sheen:SetPoint("TOPLEFT", 1, -1); b.sheen:SetPoint("BOTTOMRIGHT", -1, 1)
+    b.sheen:SetGradient("VERTICAL", CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, 0.06))
+    b.label = ns.Text(b, 11, ns.C.txt)
+    b.label:SetPoint("CENTER"); b.label:SetText(label)
+    function b:Paint()
+        local over = self:IsMouseOver()
+        if self.primary then
+            self:SetBackdropColor(unpack(over and BTN.primaryHover or BTN.primary)); self:SetBackdropBorderColor(unpack(ns.C.teal))
+        else
+            self:SetBackdropColor(unpack(over and BTN.hover or BTN.normal)); self:SetBackdropBorderColor(unpack(over and ns.C.teal or BTN.line))
+        end
+        self.label:SetTextColor(unpack((self.primary or over) and ns.C.txt or { 0.84, 0.87, 0.91, 1 }))
+    end
+    function b:SetPrimary(on) self.primary = on and true or false; self:Paint() end
+    b:SetScript("OnMouseDown", function(self) self.label:SetPoint("CENTER", 1, -1) end)
+    b:SetScript("OnMouseUp", function(self, btn)
+        self.label:SetPoint("CENTER")
+        if btn == "LeftButton" and self:IsMouseOver() and self.onClick then self.onClick(self) end
+    end)
+    b:SetScript("OnEnter", function(self) self:Paint() end)
+    b:SetScript("OnLeave", function(self) self.label:SetPoint("CENTER"); self:Paint() end)
+    b.onClick = onClick
+    b:SetPrimary(primary)
+    return b
+end
+
+-- A borderless square button showing a glyph that lights up on hover (the guide window's gear, close buttons).
+function ns.IconButton(parent, glyph, size, tip, onClick)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(size or 22, size or 22)
+    b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetTexture(WHITE); b.bg:SetAllPoints(); b.bg:SetVertexColor(1, 1, 1, 0)
+    b.icon = ns.Glyph(b, glyph, math.floor((size or 22) * 0.66), ns.C.dim, "ARTWORK"); b.icon:SetPoint("CENTER")
+    b:SetScript("OnEnter", function(self)
+        self.icon:SetVertexColor(unpack(ns.C.teal)); self.bg:SetVertexColor(1, 1, 1, 0.06)
+        if tip then GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText(tip, 1, 1, 1, 1, true); GameTooltip:Show() end
+    end)
+    b:SetScript("OnLeave", function(self) self.icon:SetVertexColor(unpack(ns.C.dim)); self.bg:SetVertexColor(1, 1, 1, 0); GameTooltip_Hide() end)
+    b:SetScript("OnMouseDown", function(self) self.icon:SetPoint("CENTER", 1, -1) end)
+    b:SetScript("OnMouseUp", function(self) self.icon:SetPoint("CENTER") end)
+    b:SetScript("OnClick", function(self) if onClick then onClick(self) end end)
+    return b
+end
+
+-- A thin rule, for section headers.
+function ns.Rule(parent, alpha)
+    local t = parent:CreateTexture(nil, "ARTWORK")
+    t:SetTexture(WHITE); t:SetHeight(1); t:SetVertexColor(1, 1, 1, alpha or 0.07)
+    return t
+end
+
+function ns.Bar(parent, h)
+    local bg = parent:CreateTexture(nil, "ARTWORK")
+    bg:SetTexture(WHITE); bg:SetVertexColor(0.09, 0.11, 0.155, 1); bg:SetHeight(h or 7)
+    local fill = parent:CreateTexture(nil, "OVERLAY")
+    fill:SetTexture(WHITE); fill:SetHeight(h or 7)
+    fill:SetGradient("HORIZONTAL", CreateColor(0.42, 0.30, 1, 1), CreateColor(0.18, 0.83, 0.77, 1))
+    fill:SetPoint("LEFT", bg, "LEFT")
+    local gloss = parent:CreateTexture(nil, "OVERLAY", nil, 1) -- a highlight on the fill's top half
+    gloss:SetTexture(WHITE); gloss:SetPoint("TOPLEFT", fill, "TOPLEFT"); gloss:SetPoint("TOPRIGHT", fill, "TOPRIGHT")
+    gloss:SetHeight(math.max(1, math.floor((h or 7) / 2))); gloss:SetVertexColor(1, 1, 1, 0.12)
+    function bg:SetValue(v) fill:SetWidth(math.max(1, bg:GetWidth() * math.max(0, math.min(1, v)))) end
+    return bg
+end
+
+-- A round colored dot (map and minimap objective spots).
+function ns.Dot(parent, layer)
+    local t = parent:CreateTexture(nil, layer or "OVERLAY")
+    local mask = parent:CreateMaskTexture()
+    mask:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(t); t:AddMaskTexture(mask)
+    return t
+end
+
+-- The addon's icon (seed, trail, waypoint arrow; tools/make_icon.py), also the AddOns list icon.
+function ns.Logo(parent, size)
+    local t = parent:CreateTexture(nil, "OVERLAY")
+    t:SetTexture("Interface\\AddOns\\SoI_Path\\Media\\icon"); t:SetSize(size or 20, size or 20)
+    return t
+end
+
+function ns.Pill(parent, text)
+    local p = ns.Panel(parent, nil, 70, 18, { 0.18, 0.83, 0.77, 0.10 }, { 0.12, 0.55, 0.52, 1 })
+    p.text = ns.Text(p, 8, ns.C.teal)
+    p.text:SetPoint("CENTER"); p.text:SetText(text)
+    p:EnableMouse(true)
+    p:SetScript("OnEnter", function(self) self:SetBackdropColor(0.18, 0.83, 0.77, 0.2) end)
+    p:SetScript("OnLeave", function(self) self:SetBackdropColor(0.18, 0.83, 0.77, 0.10) end)
+    return p
+end
+
+-- Class color as a hex string for |c codes, and the class icon (Blizzard's class circles sheet).
+function ns.ClassColor(class)
+    local c = RAID_CLASS_COLORS and class and RAID_CLASS_COLORS[class:upper()]
+    return c and ("ff%02x%02x%02x"):format(c.r * 255, c.g * 255, c.b * 255) or "ffffffff"
+end
+function ns.ClassIcon(parent, class, size)
+    local t = parent:CreateTexture(nil, "OVERLAY")
+    t:SetSize(size or 16, size or 16)
+    local coords = CLASS_ICON_TCOORDS and class and CLASS_ICON_TCOORDS[class:upper()]
+    if coords then
+        t:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles"); t:SetTexCoord(unpack(coords))
+    end
+    return t
+end
+
+ns.NEW = "|cff2fd3c4[NEW]|r"

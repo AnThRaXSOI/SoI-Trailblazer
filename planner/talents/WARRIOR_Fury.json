@@ -1,0 +1,216 @@
+{
+ "class": "WARRIOR",
+ "spec": "Fury",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/fury-warrior-leveling",
+ "updated": "2026-11-16",
+ "summary": "Dual-wield Fury stacks crit, Flurry and Bloodthirst for quick kills; Arms Deflection and Anger Management help rage and survival.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 11,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 12,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 13,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 14,
+   "talent": "Cruelty"
+  },
+  {
+   "level": 15,
+   "talent": "Unbridled Wrath"
+  },
+  {
+   "level": 16,
+   "talent": "Unbridled Wrath"
+  },
+  {
+   "level": 17,
+   "talent": "Unbridled Wrath"
+  },
+  {
+   "level": 18,
+   "talent": "Unbridled Wrath"
+  },
+  {
+   "level": 19,
+   "talent": "Unbridled Wrath"
+  },
+  {
+   "level": 20,
+   "talent": "Furious Precision"
+  },
+  {
+   "level": 21,
+   "talent": "Furious Precision"
+  },
+  {
+   "level": 22,
+   "talent": "Furious Precision"
+  },
+  {
+   "level": 23,
+   "talent": "Blood Craze"
+  },
+  {
+   "level": 24,
+   "talent": "Blood Craze"
+  },
+  {
+   "level": 25,
+   "talent": "Dual Wield Specialization"
+  },
+  {
+   "level": 26,
+   "talent": "Dual Wield Specialization"
+  },
+  {
+   "level": 27,
+   "talent": "Dual Wield Specialization"
+  },
+  {
+   "level": 28,
+   "talent": "Dual Wield Specialization"
+  },
+  {
+   "level": 29,
+   "talent": "Dual Wield Specialization"
+  },
+  {
+   "level": 30,
+   "talent": "Death Wish"
+  },
+  {
+   "level": 31,
+   "talent": "Blood Craze"
+  },
+  {
+   "level": 32,
+   "talent": "Gore Drinker"
+  },
+  {
+   "level": 33,
+   "talent": "Gore Drinker"
+  },
+  {
+   "level": 34,
+   "talent": "Reckless Swings"
+  },
+  {
+   "level": 35,
+   "talent": "Improved Whirlwind"
+  },
+  {
+   "level": 36,
+   "talent": "Improved Whirlwind"
+  },
+  {
+   "level": 37,
+   "talent": "Flurry"
+  },
+  {
+   "level": 38,
+   "talent": "Flurry"
+  },
+  {
+   "level": 39,
+   "talent": "Flurry"
+  },
+  {
+   "level": 40,
+   "talent": "Bloodthirst"
+  },
+  {
+   "level": 41,
+   "talent": "Improved Berserker Rage"
+  },
+  {
+   "level": 42,
+   "talent": "Improved Berserker Rage"
+  },
+  {
+   "level": 43,
+   "talent": "Deflection"
+  },
+  {
+   "level": 44,
+   "talent": "Deflection"
+  },
+  {
+   "level": 45,
+   "talent": "Deflection"
+  },
+  {
+   "level": 46,
+   "talent": "Deflection"
+  },
+  {
+   "level": 47,
+   "talent": "Deflection"
+  },
+  {
+   "level": 48,
+   "talent": "Improved Charge"
+  },
+  {
+   "level": 49,
+   "talent": "Improved Charge"
+  },
+  {
+   "level": 50,
+   "talent": "Improved Tactical Mastery"
+  },
+  {
+   "level": 51,
+   "talent": "Improved Tactical Mastery"
+  },
+  {
+   "level": 52,
+   "talent": "Improved Tactical Mastery"
+  },
+  {
+   "level": 53,
+   "talent": "Anger Management"
+  },
+  {
+   "level": 54,
+   "talent": "Improved Bloodrage"
+  },
+  {
+   "level": 55,
+   "talent": "Improved Bloodrage"
+  },
+  {
+   "level": 56,
+   "talent": "Enrage"
+  },
+  {
+   "level": 57,
+   "talent": "Enrage"
+  },
+  {
+   "level": 58,
+   "talent": "Enrage"
+  },
+  {
+   "level": 59,
+   "talent": "Enrage"
+  },
+  {
+   "level": 60,
+   "talent": "Enrage"
+  }
+ ],
+ "unverified": [],
+ "notes": "Decoded from the guide's single ordered 'Open in Calculator' link (51 points, levels 10-60) using the Icy Veins calculator's id-to-talent map."
+}

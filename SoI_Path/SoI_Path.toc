@@ -1,0 +1,62 @@
+## Interface: 16001
+## Title: SoI - Trailblazer
+## Category: Seeds of Insanity
+## Notes: Calculated leveling routes, class and dungeon quest chains, and party sync for WoW: Forever
+## Author: AnThRaX
+## Version: 0.8.0
+## IconTexture: Interface\AddOns\SoI_Path\Media\icon
+## SavedVariables: SoIPathDB
+## SavedVariablesPerCharacter: SoIPathCharDB
+## X-License: GPL-3.0 (credits: CREDITS.md)
+
+Core.lua
+UI.lua
+Data\Quests.lua
+Data\Guides_H.lua
+Data\Guides_A.lua
+Data\Dungeons.lua
+Data\Classes.lua
+Data\ClassTrainers.lua
+Data\Professions.lua
+Data\ProfessionIndex.lua
+Data\Travel_H.lua
+Data\Travel_A.lua
+Data\Inns.lua
+Data\Network.lua
+Data\Talents.lua
+Data\Routes\dwarf_completionist.lua
+Data\Routes\dwarf_speed.lua
+Data\Routes\gnome_completionist.lua
+Data\Routes\gnome_speed.lua
+Data\Routes\human_completionist.lua
+Data\Routes\human_speed.lua
+Data\Routes\nightelf_completionist.lua
+Data\Routes\nightelf_speed.lua
+Data\Routes\orc_completionist.lua
+Data\Routes\orc_speed.lua
+Data\Routes\skyborne_a_completionist.lua
+Data\Routes\skyborne_a_speed.lua
+Data\Routes\skyborne_h_completionist.lua
+Data\Routes\skyborne_h_speed.lua
+Data\Routes\tauren_completionist.lua
+Data\Routes\tauren_speed.lua
+Data\Routes\troll_completionist.lua
+Data\Routes\troll_speed.lua
+Data\Routes\undead_completionist.lua
+Data\Routes\undead_speed.lua
+Arrow.lua
+Travel.lua
+MapPins.lua
+MinimapPins.lua
+Rewards.lua
+QuestAuto.lua
+ItemButton.lua
+GuideWindow.lua
+Party.lua
+Hub.lua
+Zone.lua
+Training.lua
+Events.lua
+Recipes.lua
+Talents.lua
+Verify.lua

@@ -1,0 +1,218 @@
+{
+ "class": "MAGE",
+ "spec": "Fire",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/fire-mage-leveling",
+ "updated": "2026-11-19",
+ "summary": "Arcane utility first for mana and Missile Barrage procs, then Fire burst via Heating Up and Pyroblast; strong single-target and AoE.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Wand Specialization"
+  },
+  {
+   "level": 11,
+   "talent": "Wand Specialization"
+  },
+  {
+   "level": 12,
+   "talent": "Improved Channeling"
+  },
+  {
+   "level": 13,
+   "talent": "Improved Channeling"
+  },
+  {
+   "level": 14,
+   "talent": "Improved Channeling"
+  },
+  {
+   "level": 15,
+   "talent": "Missile Barrage"
+  },
+  {
+   "level": 16,
+   "talent": "Missile Barrage"
+  },
+  {
+   "level": 17,
+   "talent": "Arcane Concentration"
+  },
+  {
+   "level": 18,
+   "talent": "Arcane Concentration"
+  },
+  {
+   "level": 19,
+   "talent": "Arcane Concentration"
+  },
+  {
+   "level": 20,
+   "talent": "Arcane Blast"
+  },
+  {
+   "level": 21,
+   "talent": "Elemental Precision"
+  },
+  {
+   "level": 22,
+   "talent": "Elemental Precision"
+  },
+  {
+   "level": 23,
+   "talent": "Improved Channeling"
+  },
+  {
+   "level": 24,
+   "talent": "Improved Channeling"
+  },
+  {
+   "level": 25,
+   "talent": "Arcane Concentration"
+  },
+  {
+   "level": 26,
+   "talent": "Arcane Concentration"
+  },
+  {
+   "level": 27,
+   "talent": "Arcane Meditation"
+  },
+  {
+   "level": 28,
+   "talent": "Arcane Meditation"
+  },
+  {
+   "level": 29,
+   "talent": "Arcane Meditation"
+  },
+  {
+   "level": 30,
+   "talent": "Incineration"
+  },
+  {
+   "level": 31,
+   "talent": "Incineration"
+  },
+  {
+   "level": 32,
+   "talent": "Incineration"
+  },
+  {
+   "level": 33,
+   "talent": "Incineration"
+  },
+  {
+   "level": 34,
+   "talent": "Incineration"
+  },
+  {
+   "level": 35,
+   "talent": "Improved Fireball"
+  },
+  {
+   "level": 36,
+   "talent": "Improved Fireball"
+  },
+  {
+   "level": 37,
+   "talent": "Improved Fireball"
+  },
+  {
+   "level": 38,
+   "talent": "Improved Fireball"
+  },
+  {
+   "level": 39,
+   "talent": "Improved Fireball"
+  },
+  {
+   "level": 40,
+   "talent": "Improved Fire Blast"
+  },
+  {
+   "level": 41,
+   "talent": "Improved Fire Blast"
+  },
+  {
+   "level": 42,
+   "talent": "Ignite"
+  },
+  {
+   "level": 43,
+   "talent": "Ignite"
+  },
+  {
+   "level": 44,
+   "talent": "Pyroblast"
+  },
+  {
+   "level": 45,
+   "talent": "Heating Up"
+  },
+  {
+   "level": 46,
+   "talent": "Ignite"
+  },
+  {
+   "level": 47,
+   "talent": "Ignite"
+  },
+  {
+   "level": 48,
+   "talent": "Ignite"
+  },
+  {
+   "level": 49,
+   "talent": "Improved Scorch"
+  },
+  {
+   "level": 50,
+   "talent": "Blast Wave"
+  },
+  {
+   "level": 51,
+   "talent": "Critical Mass"
+  },
+  {
+   "level": 52,
+   "talent": "Critical Mass"
+  },
+  {
+   "level": 53,
+   "talent": "Critical Mass"
+  },
+  {
+   "level": 54,
+   "talent": "Improved Scorch"
+  },
+  {
+   "level": 55,
+   "talent": "Fire Power"
+  },
+  {
+   "level": 56,
+   "talent": "Fire Power"
+  },
+  {
+   "level": 57,
+   "talent": "Fire Power"
+  },
+  {
+   "level": 58,
+   "talent": "Improved Scorch"
+  },
+  {
+   "level": 59,
+   "talent": "Master of Elements"
+  },
+  {
+   "level": 60,
+   "talent": "Combustion"
+  }
+ ],
+ "notes": "Order read from the guide's level slider. Guide 'Accelerant' (spell 11069, Fireball cast time) mapped to 'Improved Fireball'. Guide 'Precision' (Frost, 3 ranks) mapped to 'Elemental Precision'. Guide puts 5 points in Incineration (5 ranks on the site) but the file caps it at 3, so levels 33 and 34 have no pick. Site tree data differs from the file in places (e.g. Critical Mass 3 ranks on site vs 5 in file), so the file may be from a different build. UPDATE: guide wins over the file; Incineration 4/5 and 5/5 added at levels 33-34 (past the file's 3 ranks).",
+ "unverified": [
+  "Incineration"
+ ]
+}

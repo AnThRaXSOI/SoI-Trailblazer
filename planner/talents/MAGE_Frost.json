@@ -1,0 +1,219 @@
+{
+ "class": "MAGE",
+ "spec": "Frost",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/frost-mage-leveling",
+ "updated": "2026-11-17",
+ "summary": "Frost slows and freezes targets, then Shatter and Ice Lance crit them safely, so kills come with very little damage taken.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Precision"
+  },
+  {
+   "level": 11,
+   "talent": "Precision"
+  },
+  {
+   "level": 12,
+   "talent": "Improved Frostbolt"
+  },
+  {
+   "level": 13,
+   "talent": "Improved Frostbolt"
+  },
+  {
+   "level": 14,
+   "talent": "Improved Frostbolt"
+  },
+  {
+   "level": 15,
+   "talent": "Frostbite"
+  },
+  {
+   "level": 16,
+   "talent": "Frostbite"
+  },
+  {
+   "level": 17,
+   "talent": "Frostbite"
+  },
+  {
+   "level": 18,
+   "talent": "Improved Frostbolt"
+  },
+  {
+   "level": 19,
+   "talent": "Improved Frostbolt"
+  },
+  {
+   "level": 20,
+   "talent": "Ice Lance"
+  },
+  {
+   "level": 21,
+   "talent": "Ice Shards"
+  },
+  {
+   "level": 22,
+   "talent": "Ice Shards"
+  },
+  {
+   "level": 23,
+   "talent": "Ice Shards"
+  },
+  {
+   "level": 24,
+   "talent": "Ice Shards"
+  },
+  {
+   "level": 25,
+   "talent": "Shatter"
+  },
+  {
+   "level": 26,
+   "talent": "Shatter"
+  },
+  {
+   "level": 27,
+   "talent": "Shatter"
+  },
+  {
+   "level": 28,
+   "talent": "Ice Shards"
+  },
+  {
+   "level": 29,
+   "talent": "Ice Block"
+  },
+  {
+   "level": 30,
+   "talent": "Fingers of Frost"
+  },
+  {
+   "level": 31,
+   "talent": "Fingers of Frost"
+  },
+  {
+   "level": 32,
+   "talent": "Cold Snap"
+  },
+  {
+   "level": 33,
+   "talent": "Improved Cone of Cold"
+  },
+  {
+   "level": 34,
+   "talent": "Improved Cone of Cold"
+  },
+  {
+   "level": 35,
+   "talent": "Improved Cone of Cold"
+  },
+  {
+   "level": 36,
+   "talent": "Frost Channeling"
+  },
+  {
+   "level": 37,
+   "talent": "Frost Channeling"
+  },
+  {
+   "level": 38,
+   "talent": "Frost Channeling"
+  },
+  {
+   "level": 39,
+   "talent": "Improved Blizzard"
+  },
+  {
+   "level": 40,
+   "talent": "Ice Barrier"
+  },
+  {
+   "level": 41,
+   "talent": "Precision"
+  },
+  {
+   "level": 42,
+   "talent": "Winter's Chill"
+  },
+  {
+   "level": 43,
+   "talent": "Winter's Chill"
+  },
+  {
+   "level": 44,
+   "talent": "Winter's Chill"
+  },
+  {
+   "level": 45,
+   "talent": "Winter's Chill"
+  },
+  {
+   "level": 46,
+   "talent": "Winter's Chill"
+  },
+  {
+   "level": 47,
+   "talent": "Arctic Reach"
+  },
+  {
+   "level": 48,
+   "talent": "Arctic Reach"
+  },
+  {
+   "level": 49,
+   "talent": "Permafrost"
+  },
+  {
+   "level": 50,
+   "talent": "Permafrost"
+  },
+  {
+   "level": 51,
+   "talent": "Improved Blizzard"
+  },
+  {
+   "level": 52,
+   "talent": "Improved Blizzard"
+  },
+  {
+   "level": 53,
+   "talent": "Frost Warding"
+  },
+  {
+   "level": 54,
+   "talent": "Arcane Resilience"
+  },
+  {
+   "level": 55,
+   "talent": "Arcane Resilience"
+  },
+  {
+   "level": 56,
+   "talent": "Arcane Resilience"
+  },
+  {
+   "level": 57,
+   "talent": "Wand Specialization"
+  },
+  {
+   "level": 58,
+   "talent": "Wand Specialization"
+  },
+  {
+   "level": 59,
+   "talent": "Arcane Subtlety"
+  },
+  {
+   "level": 60,
+   "talent": "Arcane Subtlety"
+  }
+ ],
+ "unverified": [
+  "Precision",
+  "Arcane Resilience"
+ ],
+ "notes": "Decoded from the guide's leveling talent-calculator link (51 points in order, calculator data version 70888-0650090c), names from that version's data. Precision not in reference (same talent as reference Elemental Precision (spell 29438), renamed in newer data; kept guide name). Arcane Resilience taken 3x, reference max 2."
+}

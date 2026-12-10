@@ -1,0 +1,83 @@
+local _, ns = ...
+-- Which recipes you know. The game says it through IsPlayerSpell for a recipe's spell where it can, and through the
+-- profession window: each time one opens (trade skills, and Enchanting's craft window) its recipe names are saved
+-- per character. A profession step then says "Recipe known" or how to get the recipe (from the guide: trainer,
+-- vendor, drop, quest), and a learn step is done once the recipe is known.
+
+local function save(skill, names)
+    local c = ns.Char()
+    if not c then return end
+    c.recipes = c.recipes or {}
+    c.recipesSeen = c.recipesSeen or {}
+    for _, n in ipairs(names) do c.recipes[n] = true end
+    if skill then c.recipesSeen[skill] = true end
+end
+
+-- Which profession the window shows. The old call (GetTradeSkillLine) isn't on every client; the newer one, or failing
+-- that the profession guide you follow when the window lists one of its recipes (else "seen" was never saved).
+local function windowSkill(names)
+    local s = GetTradeSkillLine and GetTradeSkillLine()
+    if type(s) == "string" and s ~= "UNKNOWN" then return s end
+    local info = C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
+    if type(info) == "table" and type(info.professionName) == "string" then return info.professionName end
+    local g = ns.Guide()
+    if g and g.kind == "profession" and g.steps then
+        local listed = {}
+        for _, n in ipairs(names) do listed[n] = true end
+        for _, st in ipairs(g.steps) do
+            if st[1] == "craft" and (listed[st.text or ""] or listed[st.recipe or ""]) then return st.skill or g.skill end
+        end
+    end
+end
+
+local function readTradeSkills()
+    local names = {}
+    if C_TradeSkillUI and C_TradeSkillUI.GetAllRecipeIDs then -- the newer API, where the client has it
+        for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
+            local info = C_TradeSkillUI.GetRecipeInfo(id)
+            if info and info.learned and info.name then names[#names + 1] = info.name end
+        end
+    end
+    for i = 1, (GetNumTradeSkills and GetNumTradeSkills() or 0) do
+        local name, kind = GetTradeSkillInfo(i)
+        if name and kind ~= "header" then names[#names + 1] = name end
+    end
+    save(windowSkill(names), names)
+end
+
+local function readCrafts() -- Enchanting (and Beast Training) use the craft window in Classic
+    local names = {}
+    for i = 1, (GetNumCrafts and GetNumCrafts() or 0) do
+        local name, _, kind = GetCraftInfo(i)
+        if name and kind ~= "header" then names[#names + 1] = name end
+    end
+    local skill = GetCraftDisplaySkillLine and GetCraftDisplaySkillLine()
+    save(type(skill) == "string" and skill or windowSkill(names), names)
+end
+
+-- true / false, or nil when we can't tell (that profession's window was never opened and the spell check says no).
+function ns.KnowsRecipe(s)
+    if s.spell and IsPlayerSpell and IsPlayerSpell(s.spell) then return true end
+    local c = ns.Char() or {}
+    local known = c.recipes or {}
+    if known[s.recipe or ""] or known[s.text or ""] then return true end
+    if (c.recipesSeen or {})[s.skill or (ns.Guide() and ns.Guide().skill) or ""] then return false end
+    return nil
+end
+
+-- One line for a craft or learn step's card: known, or how to get it.
+function ns.RecipeLine(s)
+    local k = ns.KnowsRecipe(s)
+    if k then return "|cff5ee38aRecipe known|r" end
+    local how = s.how or (s.learn == "trainer" and "Taught by your trainer") or (s.learn and s.learn ~= "npc" and ("From " .. s.learn)) or nil
+    if k == false then return "|cffff6b6bRecipe not learned yet|r" .. (how and (" · " .. how) or "") end
+    return how and ("Recipe: " .. how .. " |cff8a96a8(open your profession window once so the guide can check)|r") or nil
+end
+
+local f = CreateFrame("Frame")
+for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE",
+    "LEARNED_SPELL_IN_TAB", "NEW_RECIPE_LEARNED" }) do pcall(f.RegisterEvent, f, e) end
+f:SetScript("OnEvent", function(_, event)
+    if event:find("^CRAFT") then readCrafts() elseif event:find("^TRADE_SKILL") then readTradeSkills() end
+    if ns.Refresh and ns.Guide() and ns.Guide().kind == "profession" then ns.Refresh(true) end
+end)

@@ -1,0 +1,218 @@
+{
+ "class": "DRUID",
+ "spec": "Restoration",
+ "source": "Icy Veins",
+ "url": "https://www.icy-veins.com/wow-forever/restoration-druid-leveling",
+ "updated": "2026-11-04",
+ "summary": "Balance damage talents early carry the questing, while Restoration adds mana regen and strong self-heals so downtime stays low.",
+ "picks": [
+  {
+   "level": 10,
+   "talent": "Improved Wrath"
+  },
+  {
+   "level": 11,
+   "talent": "Improved Wrath"
+  },
+  {
+   "level": 12,
+   "talent": "Improved Wrath"
+  },
+  {
+   "level": 13,
+   "talent": "Improved Wrath"
+  },
+  {
+   "level": 14,
+   "talent": "Improved Wrath"
+  },
+  {
+   "level": 15,
+   "talent": "Nature's Focus"
+  },
+  {
+   "level": 16,
+   "talent": "Nature's Focus"
+  },
+  {
+   "level": 17,
+   "talent": "Nature's Focus"
+  },
+  {
+   "level": 18,
+   "talent": "Nature's Focus"
+  },
+  {
+   "level": 19,
+   "talent": "Nature's Focus"
+  },
+  {
+   "level": 20,
+   "talent": "Reflection"
+  },
+  {
+   "level": 21,
+   "talent": "Reflection"
+  },
+  {
+   "level": 22,
+   "talent": "Reflection"
+  },
+  {
+   "level": 23,
+   "talent": "Nature's Reach"
+  },
+  {
+   "level": 24,
+   "talent": "Nature's Reach"
+  },
+  {
+   "level": 25,
+   "talent": "Nature's Majesty"
+  },
+  {
+   "level": 26,
+   "talent": "Nature's Majesty"
+  },
+  {
+   "level": 27,
+   "talent": "Moonglow"
+  },
+  {
+   "level": 28,
+   "talent": "Nature's Splendor"
+  },
+  {
+   "level": 29,
+   "talent": "Moonglow"
+  },
+  {
+   "level": 30,
+   "talent": "Moonglow"
+  },
+  {
+   "level": 31,
+   "talent": "Genesis"
+  },
+  {
+   "level": 32,
+   "talent": "Genesis"
+  },
+  {
+   "level": 33,
+   "talent": "Insect Swarm"
+  },
+  {
+   "level": 34,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 35,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 36,
+   "talent": "Bloom"
+  },
+  {
+   "level": 37,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 38,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 39,
+   "talent": "Naturalist"
+  },
+  {
+   "level": 40,
+   "talent": "Gift of Nature"
+  },
+  {
+   "level": 41,
+   "talent": "Swiftmend"
+  },
+  {
+   "level": 42,
+   "talent": "Gift of Nature"
+  },
+  {
+   "level": 43,
+   "talent": "Gift of Nature"
+  },
+  {
+   "level": 44,
+   "talent": "Gift of Nature"
+  },
+  {
+   "level": 45,
+   "talent": "Gift of Nature"
+  },
+  {
+   "level": 46,
+   "talent": "Nature's Swiftness"
+  },
+  {
+   "level": 47,
+   "talent": "Living Spirit"
+  },
+  {
+   "level": 48,
+   "talent": "Living Spirit"
+  },
+  {
+   "level": 49,
+   "talent": "Living Spirit"
+  },
+  {
+   "level": 50,
+   "talent": "Improved Rejuvenation"
+  },
+  {
+   "level": 51,
+   "talent": "Improved Rejuvenation"
+  },
+  {
+   "level": 52,
+   "talent": "Improved Rejuvenation"
+  },
+  {
+   "level": 53,
+   "talent": "Improved Regrowth"
+  },
+  {
+   "level": 54,
+   "talent": "Improved Regrowth"
+  },
+  {
+   "level": 55,
+   "talent": "Improved Regrowth"
+  },
+  {
+   "level": 56,
+   "talent": "Improved Regrowth"
+  },
+  {
+   "level": 57,
+   "talent": "Improved Regrowth"
+  },
+  {
+   "level": 58,
+   "talent": "Wild Growth"
+  },
+  {
+   "level": 59,
+   "talent": "Genesis"
+  },
+  {
+   "level": 60,
+   "talent": "Genesis"
+  }
+ ],
+ "unverified": [
+  "Bloom"
+ ],
+ "notes": "Decoded from the guide's leveling talent-calculator link (51 points in order, calculator data version 70755-6b631983), names from that version's data. Bloom not in reference."
+}
