@@ -564,7 +564,7 @@ function ns.GuideMenuEntries()
         end
     end
     add("|cff8a96a8MORE|r")
-    add("Open the hub", "class quests, party, settings", function() ns.ShowHub() end)
+    add("Open options", "class quests, party, settings", function() ns.ShowHub() end)
     return out
 end
 

@@ -17,7 +17,7 @@ ZygorGuidesViewerForever, RXPGuides). Read only; nothing was copied except the d
 |---|---|---|---|---|
 | Where the route comes from | Calculated by a planner from QuestieDB | Hand-written `.guide` files, compiled | Hand-written guides | Hand-written guides |
 | Step progress | From live quest log, level and position | Same; the save file only holds check-offs | Goal checks per step | Element checks per step |
-| Guide picker | Sections, zones, professions, hub | Ranked by zone, then travel time, then fit | Suggested by level and race | Picks only at level 1; then each guide names the next |
+| Guide picker | Sections, zones, professions, options | Ranked by zone, then travel time, then fit | Suggested by level and race | Picks only at level 1; then each guide names the next |
 | Travel to far steps | Flight or boat/zeppelin, worked out live (new) | Dijkstra over walking, flights, boats, tram, portals, hearth, teleports | A* (LibRover) over the same | Nothing automatic: written into guides |
 | Learned flight paths | Flight map on open, plus the route's earlier pickups | Flight map plus new-flight-path message; "maybe known" when unseen | Flight map plus message, seeded with each race's start | New-flight-path message |
 | Hearthstone | Route steps only | Used when it saves ≥120 s on a trip of ≥180 s | Bind location matched to an inn table | Guide steps; rebinds hearth while casting |
@@ -30,7 +30,7 @@ ZygorGuidesViewerForever, RXPGuides). Read only; nothing was copied except the d
 | Talents | No | Builds per class | Talent advisor | Talent guides |
 | Party | Progress sync | Progress sync, group finder | Sync | Step sync |
 | Professions | Every skill 1-300 and the gathering + craft pairs (Polestar's guides), ours for First Aid, Cooking, Fishing | Full set | Full set | — |
-| Dungeons / class quests | Hub tabs, a quest guide per dungeon and attunement | Pickup guides, attunements | Dungeon guides | Dungeon steps |
+| Dungeons / class quests | Options pages, a quest guide per dungeon and attunement | Pickup guides, attunements | Dungeon guides | Dungeon steps |
 | Events | One quest guide per holiday (Darkmoon Faire per location) | — | Event guides | — |
 | Reputations | One guide per faction: every quest that raises it (cities: cloth turn-ins) | Reputation guides | Reputation guides | — |
 | Starter zones | Every race of your faction | Every race | Every race | Every race |

@@ -993,7 +993,7 @@ SlashCmdList.SOIPATH = function(msg)
     elseif cmd == "prev" then ns.Move(-1)
     elseif cmd == "skip" then ns.Skip()
     elseif cmd == "mode" then ns.SetMode(arg == "completionist" and "completionist" or "speed")
-    elseif cmd == "hub" or cmd == "" then ns.ToggleHub()
+    elseif cmd == "options" or cmd == "hub" or cmd == "" then ns.ToggleHub() -- "hub": the window's old name
     elseif cmd == "guide" then ns.ToggleGuide()
     elseif cmd == "mapsize" then ns.MapSizes()
     elseif cmd == "check" then ns.Check()
@@ -1001,5 +1001,5 @@ SlashCmdList.SOIPATH = function(msg)
     elseif cmd == "where" then ns.Where()
     elseif cmd == "size" then ns.SetUIScale(arg); print(("SoI: size %d%%"):format(math.floor(ns.UIScale() * 100 + 0.5)))
     elseif cmd == "talents" and ns.TalentList then if arg ~= "" then ns.TalentChoose(arg) end; ns.TalentList()
-    else print("/soi [hub|guide|next|prev|skip|size 90-200|talents [spec|auto]|mode speed|completionist]") end -- check, verify, where, mapsize: diagnostics, not needed in play
+    else print("/soi [options|guide|next|prev|skip|size 90-200|talents [spec|auto]|mode speed|completionist]") end -- check, verify, where, mapsize: diagnostics, not needed in play
 end

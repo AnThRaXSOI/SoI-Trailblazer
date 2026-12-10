@@ -9,12 +9,12 @@ GPL-3.0. Quest data comes from Questie/QuestieDB (GPLv3), parsed as text (no Que
 
 | Path | What |
 |---|---|
-| `SoI_Path/` | The addon. Copy or symlink into `World of Warcraft\_forever_\Interface\AddOns\SoI_Path`. `/soi` opens the hub. |
+| `SoI_Path/` | The addon. Copy or symlink into `World of Warcraft\_forever_\Interface\AddOns\SoI_Path`. `/soi` opens the options. |
 | `SoI_Path_Professions/` | Polestar's profession guides, a load-on-demand addon: SoI_Path loads it the first time you open one. Copy or symlink it beside `SoI_Path`. |
 | `SoI_Path/Data/` | Generated data. Do not hand-edit; re-run the planner. |
 | `planner/` | Python tools that build `SoI_Path/Data` from QuestieDB. |
 | `tests/test_soi.py` | Offline test: loads the addon in .toc order against a stubbed WoW API (needs `pip install lupa`). |
-| `tools/` | `make_arrow.py` / `make_icon.py` draw `SoI_Path/Media/arrow.tga` and `icon.tga`; `make_glyphs.py` draws the UI glyphs in `Media/ui/` (gear, close, chevrons, search, check, hub page icons). No dependencies. |
+| `tools/` | `make_arrow.py` / `make_icon.py` draw `SoI_Path/Media/arrow.tga` and `icon.tga`; `make_glyphs.py` draws the UI glyphs in `Media/ui/` (gear, close, chevrons, search, check, options page icons). No dependencies. |
 | `mock/` | HTML mockups of the UI (`mock.html`, `hub.html`) and Playwright screenshot scripts. |
 
 ## Rebuild the data
@@ -80,7 +80,7 @@ Once the CurseForge project exists, add its id under `## Version` in the .toc: `
 | `QuestAuto.lua` | Auto accept / turn in of the guide's quests (Settings toggle, Shift to skip). |
 | `Rewards.lua` | Picks a quest reward: biggest upgrade for your class, else best sale. |
 | `ItemButton.lua` | Quest item button for the current step (+ `Bindings.xml` key binding). |
-| `Hub.lua` | The hub: Overview, Leveling (route, starter zones, zones), Class quests, Dungeons (chains and quest guides), Events, Reputations, Professions, Party, Settings. |
+| `Hub.lua` | The options window: Overview, Leveling (route, starter zones, zones), Class quests, Dungeons (chains and quest guides), Events, Reputations, Professions, Party, Settings. |
 | `Party.lua` | Party sync over addon messages (`SoIPath` prefix). |
 | `Zone.lua` | "Keep me in this zone" prompt and the temporary finish-this-zone route. |
 | `Training.lua` | Asks to train class spells when new ones are due; "Train now" detours to the nearest trainer. |
