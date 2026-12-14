@@ -14,7 +14,7 @@ b:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 b:SetAttribute("type", "item")
 
 local icon = b:CreateTexture(nil, "ARTWORK"); icon:SetAllPoints()
-local border = ns.Panel(b, nil, nil, nil, { 0, 0, 0, 0 }, ns.C.teal); border:SetAllPoints()
+local border = ns.Panel(b, nil, nil, nil, { 0, 0, 0, 0 }, ns.C.accent); border:SetAllPoints()
 local count = ns.Text(b, 12, ns.C.txt, "OUTLINE"); count:SetPoint("BOTTOMRIGHT", -2, 2)
 local cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate"); cd:SetAllPoints()
 

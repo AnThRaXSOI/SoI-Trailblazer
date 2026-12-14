@@ -54,7 +54,7 @@ function ns.UpdateMinimapPins()
                         n = n + 1
                         dots[n] = dots[n] or ns.Dot(Minimap)
                         local t = dots[n]
-                        t:SetColorTexture(0.18, 0.83, 0.77, 0.95); t:SetSize(8, 8)
+                        t:SetColorTexture(0.788, 0.659, 1, 0.95); t:SetSize(8, 8)
                         t:ClearAllPoints(); t:SetPoint("CENTER", Minimap, "CENTER", x, y); t:Show()
                     end
                 end

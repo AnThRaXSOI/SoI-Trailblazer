@@ -3,7 +3,7 @@ local _, ns = ...
 -- Rows are pooled frames: collapsible headers, quest rows with party chips, detail panels, tiles and toggles.
 local C = ns.C
 local WHITE = "Interface\\Buttons\\WHITE8x8"
-local GREEN, GOLD, RED, GREY, TEAL = { 0.37, 0.89, 0.54, 1 }, { 0.95, 0.76, 0.31, 1 }, { 1, 0.42, 0.42, 1 }, { 0.23, 0.27, 0.34, 1 }, C.teal
+local GREEN, GOLD, RED, GREY, ACCENT = { 0.37, 0.89, 0.54, 1 }, { 0.95, 0.76, 0.31, 1 }, { 1, 0.42, 0.42, 1 }, { 0.27, 0.22, 0.36, 1 }, C.accent
 
 local hub = ns.Panel(UIParent, "SoIPathHub", 1060, 680)
 hub:SetPoint("CENTER"); hub:SetFrameStrata("HIGH"); hub:Hide()
@@ -14,13 +14,13 @@ tinsert(UISpecialFrames, "SoIPathHub") -- Escape closes it
 ns.Shadow(hub)
 
 -- Top bar -----------------------------------------------------------------------
-local top = ns.Panel(hub, nil, nil, 56, { 0.062, 0.074, 0.104, 1 }, { 0.13, 0.16, 0.22, 1 })
+local top = ns.Panel(hub, nil, nil, 56, { 0.07, 0.045, 0.115, 1 }, C.line)
 top:SetPoint("TOPLEFT", 1, -1); top:SetPoint("TOPRIGHT", -1, -1)
 ns.Sheen(top, 0.04, 56)
 local logo = ns.Logo(top, 30); logo:SetPoint("LEFT", 14, 0)
 local brand = ns.Text(top, 14, C.txt, nil, true); brand:SetPoint("TOPLEFT", logo, "TOPRIGHT", 10, -1); brand:SetText("SoI - Trailblazer")
 local tagline = ns.Text(top, 9, C.dim); tagline:SetPoint("TOPLEFT", brand, "BOTTOMLEFT", 0, -3); tagline:SetText("Leveling  ·  Dungeons  ·  Professions  ·  Talents")
-local charchip = ns.Panel(top, nil, 230, 28, C.card, { 0.15, 0.18, 0.24, 1 }); charchip:SetPoint("LEFT", 262, 0)
+local charchip = ns.Panel(top, nil, 230, 28, C.card, { 0.20, 0.14, 0.30, 1 }); charchip:SetPoint("LEFT", 262, 0)
 local classIcon = charchip:CreateTexture(nil, "OVERLAY"); classIcon:SetSize(18, 18); classIcon:SetPoint("LEFT", 6, 0)
 local charText = ns.Text(charchip, 11); charText:SetPoint("LEFT", classIcon, "RIGHT", 7, 0)
 local close = ns.IconButton(top, "close", 26, "Close (Esc)", function() hub:Hide() end); close:SetPoint("RIGHT", -12, 0)
@@ -32,7 +32,7 @@ search:SetBackdropColor(0.04, 0.055, 0.08, 1); search:SetBackdropBorderColor(unp
 search:SetFont(ns.FONT, 13, ""); search:SetTextInsets(28, 10, 0, 0); search:SetAutoFocus(false)
 local glass = ns.Glyph(search, "search", 13, C.faint); glass:SetPoint("LEFT", 9, 0)
 local hint = ns.Text(search, 11, C.faint); hint:SetPoint("LEFT", 28, 0); hint:SetText("Search quests, dungeons, NPCs...")
-search:SetScript("OnEditFocusGained", function(self) self:SetBackdropBorderColor(unpack(C.teal)); glass:SetVertexColor(unpack(C.teal)) end)
+search:SetScript("OnEditFocusGained", function(self) self:SetBackdropBorderColor(unpack(C.accent)); glass:SetVertexColor(unpack(C.accent)) end)
 search:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(unpack(C.line)); glass:SetVertexColor(unpack(C.faint)) end)
 search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
 search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -49,7 +49,7 @@ local function matches(...)
 end
 
 -- Navigation ----------------------------------------------------------------------
-local nav = ns.Panel(hub, nil, 200, nil, { 0.035, 0.042, 0.06, 1 }, { 0.13, 0.16, 0.22, 1 })
+local nav = ns.Panel(hub, nil, 200, nil, { 0.04, 0.025, 0.07, 1 }, C.line)
 nav:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, 1); nav:SetPoint("BOTTOMLEFT", 1, 1)
 local PAGES = { "Overview", "Leveling", "Class quests", "Dungeons", "Events", "Reputations", "Professions", "Party", "Settings" }
 local PAGE_GLYPH = { Overview = "overview", Leveling = "leveling", ["Class quests"] = "class", Dungeons = "dungeons",
@@ -170,7 +170,7 @@ local function Tiles(list)
     local w = (width() - gap * (n - 1)) / n
     for i, t in ipairs(list) do
         local f = take("tile", function()
-            local f = ns.Panel(body, nil, 10, 68, C.raised, { 0.15, 0.18, 0.24, 1 }); ns.Sheen(f, 0.035, 34)
+            local f = ns.Panel(body, nil, 10, 68, C.raised, { 0.20, 0.14, 0.30, 1 }); ns.Sheen(f, 0.035, 34)
             f.v = ns.Text(f, 20); f.v:SetPoint("TOPLEFT", 14, -13)
             f.l = ns.Text(f, 9, C.dim); f.l:SetPoint("TOPLEFT", f.v, "BOTTOMLEFT", 0, -5); f.l:SetPoint("RIGHT", -10, 0); f.l:SetWordWrap(false); return f
         end)
@@ -180,48 +180,59 @@ local function Tiles(list)
     y = y + 80
 end
 
-local function Toggle(on, label, sub, fn)
+-- An on/off switch row: a rounded track (violet when on), a thin edge and a round knob with a soft shadow
+-- (Media/ui pill, pillring, knob). indent: a sub-option of the row above.
+local SW_OFF = { track = { 0.15, 0.11, 0.23, 1 }, edge = { 0.34, 0.28, 0.46, 1 }, knob = { 0.62, 0.58, 0.72, 1 } }
+local SW_ON = { track = C.accent, edge = { 0.79, 0.66, 1, 1 }, knob = { 1, 1, 1, 1 } }
+local function Toggle(on, label, sub, fn, indent, disabled)
     local f = take("toggle", function()
         local f = ns.Panel(body, nil, 10, 54, C.card, { 1, 1, 1, 0.04 }); f:EnableMouse(true)
-        f.sw = ns.Panel(f, nil, 36, 18, C.card); f.sw:SetPoint("LEFT", 16, 0)
-        f.knob = ns.Dot(f.sw); f.knob:SetTexture(WHITE); f.knob:SetSize(14, 14)
-        f.t = ns.Text(f, 12); f.t:SetPoint("TOPLEFT", 66, -11)
+        f.sw = CreateFrame("Frame", nil, f); f.sw:SetSize(40, 20); f.sw:SetPoint("LEFT", 16, 0)
+        f.track = ns.Glyph(f.sw, "pill", 40, nil, "ARTWORK"); f.track:SetSize(40, 20); f.track:SetPoint("CENTER")
+        f.edge = ns.Glyph(f.sw, "pillring", 40, nil, "ARTWORK"); f.edge:SetSize(40, 20); f.edge:SetPoint("CENTER")
+        for _, t in ipairs({ f.track, f.edge }) do t:SetTexCoord(0, 1, 0.25, 0.75) end -- the 2:1 middle of the 64x64 glyph
+        f.shadow = ns.Glyph(f.sw, "knob", 18, { 0, 0, 0, 0.45 }, "OVERLAY")
+        f.knob = ns.Glyph(f.sw, "knob", 16, nil, "OVERLAY"); f.knob:SetDrawLayer("OVERLAY", 1)
+        f.t = ns.Text(f, 12); f.t:SetPoint("TOPLEFT", 70, -11)
         f.s = ns.Text(f, 10, C.dim); f.s:SetPoint("TOPLEFT", f.t, "BOTTOMLEFT", 0, -4); f.s:SetPoint("RIGHT", -14, 0)
         f:SetScript("OnMouseUp", function(self) if self.fn then self.fn() end end)
         f:SetScript("OnEnter", function(self) self:SetBackdropColor(unpack(C.hover)) end)
         f:SetScript("OnLeave", function(self) self:SetBackdropColor(unpack(C.card)) end)
         return f
     end)
-    f:SetSize(width(), 54); f:SetPoint("TOPLEFT", 0, -y)
-    f.sw:SetBackdropColor(unpack(on and C.tealDeep or { 0.13, 0.16, 0.22, 1 })); f.sw:SetBackdropBorderColor(unpack(on and C.teal or C.line))
-    f.knob:SetVertexColor(unpack(on and C.txt or C.dim))
-    f.knob:ClearAllPoints(); f.knob:SetPoint(on and "RIGHT" or "LEFT", on and -2 or 2, 0)
-    f.t:SetText(label); f.s:SetText(sub or ""); f.fn = fn
+    indent = indent or 0
+    f:SetSize(width() - indent, 54); f:SetPoint("TOPLEFT", indent, -y)
+    local look = on and SW_ON or SW_OFF
+    f.track:SetVertexColor(unpack(look.track)); f.edge:SetVertexColor(unpack(look.edge)); f.knob:SetVertexColor(unpack(look.knob))
+    f.knob:ClearAllPoints(); f.knob:SetPoint("CENTER", on and 10 or -10, 0)
+    f.shadow:ClearAllPoints(); f.shadow:SetPoint("CENTER", f.knob, "CENTER", 0, -1)
+    f.t:SetText(label); f.s:SetText(sub or "")
+    f.fn = not disabled and fn or nil; f:SetAlpha(disabled and 0.4 or 1) -- disabled: another option overrides it
     y = y + 60
 end
 
 --[[ Row: the workhorse. o = {
   caret = "open"|"closed"|"done"|"dot"|nil, title, sub, level, new, meter = 0..1, meterLabel, right, rightColor,
   chips = {{text, color}}, avatars = {{letter, color, tip}}, indent, height, bg, border, onClick, tip, buttons = {{label, primary, fn}} } ]]
--- caret kinds: open/closed (chevrons), done (green check), here (teal chevron), dot (an upcoming item)
-local CARET = { open = { "chevdown", C.dim }, closed = { "chevron", C.faint }, done = { "check", GREEN }, here = { "chevron", C.teal } }
+-- caret kinds: open/closed (chevrons), done (green check), here (violet chevron), dot (an upcoming item)
+local CARET = { open = { "chevdown", C.dim }, closed = { "chevron", C.faint }, done = { "check", GREEN }, here = { "chevron", C.accent } }
 local function newRow()
     local r = ns.Panel(body, nil, 10, 44, C.card); r:EnableMouse(true)
     r.caret = ns.Glyph(r, "chevron", 12, C.faint); r.caret:SetPoint("LEFT", 13, 0)
     r.dot = ns.Dot(r); r.dot:SetTexture(WHITE); r.dot:SetSize(6, 6); r.dot:SetPoint("LEFT", 16, 0); r.dot:SetVertexColor(unpack(C.faint))
     r.accent = r:CreateTexture(nil, "ARTWORK"); r.accent:SetTexture(WHITE); r.accent:SetWidth(3)
-    r.accent:SetPoint("TOPLEFT", 1, -1); r.accent:SetPoint("BOTTOMLEFT", 1, 1); r.accent:SetVertexColor(unpack(C.teal))
+    r.accent:SetPoint("TOPLEFT", 1, -1); r.accent:SetPoint("BOTTOMLEFT", 1, 1); r.accent:SetVertexColor(unpack(C.accent))
     r.title = ns.Text(r, 12); r.title:SetWordWrap(false)
     r.sub = ns.Text(r, 10, C.dim); r.sub:SetWordWrap(false)
     r.level = ns.Text(r, 11, C.dim)
     r.right = ns.Text(r, 11, C.dim); r.right:SetJustifyH("RIGHT"); r.right:SetPoint("RIGHT", -14, 0)
-    r.meterBg = r:CreateTexture(nil, "ARTWORK"); r.meterBg:SetTexture(WHITE); r.meterBg:SetVertexColor(0.11, 0.14, 0.2, 1); r.meterBg:SetSize(120, 5)
-    r.meter = r:CreateTexture(nil, "OVERLAY"); r.meter:SetTexture(WHITE); r.meter:SetVertexColor(unpack(C.teal)); r.meter:SetHeight(5)
+    r.meterBg = r:CreateTexture(nil, "ARTWORK"); r.meterBg:SetTexture(WHITE); r.meterBg:SetVertexColor(0.13, 0.09, 0.20, 1); r.meterBg:SetSize(120, 5)
+    r.meter = r:CreateTexture(nil, "OVERLAY"); r.meter:SetTexture(WHITE); r.meter:SetVertexColor(unpack(C.accent)); r.meter:SetHeight(5)
     r.meter:SetPoint("LEFT", r.meterBg, "LEFT")
     r.meterLabel = ns.Text(r, 9, C.dim); r.meterLabel:SetPoint("TOPLEFT", r.meterBg, "BOTTOMLEFT", 0, -3)
     r.chips, r.avatars, r.buttons = {}, {}, {}
     r:SetScript("OnEnter", function(self)
-        if self.onClick then self:SetBackdropColor(unpack(C.hover)); if self.caretKind == "closed" then self.caret:SetVertexColor(unpack(C.teal)) end end
+        if self.onClick then self:SetBackdropColor(unpack(C.hover)); if self.caretKind == "closed" then self.caret:SetVertexColor(unpack(C.accent)) end end
         if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end
     end)
     r:SetScript("OnLeave", function(self)
@@ -242,7 +253,7 @@ end
 local function chip(r, i)
     local c = r.chips[i]
     if not c then
-        c = ns.Panel(r, nil, 60, 20, { 0.10, 0.13, 0.19, 1 })
+        c = ns.Panel(r, nil, 60, 20, { 0.12, 0.08, 0.19, 1 })
         c.dot = c:CreateTexture(nil, "OVERLAY"); c.dot:SetTexture(WHITE); c.dot:SetSize(7, 7); c.dot:SetPoint("LEFT", 8, 0)
         c.t = ns.Text(c, 10); c.t:SetPoint("LEFT", 20, 0); c.t:SetWordWrap(false)
         r.chips[i] = c
@@ -258,7 +269,7 @@ local function avatar(r, i)
         local mask = a:CreateMaskTexture()
         mask:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         mask:SetAllPoints(); a.bg:AddMaskTexture(mask)
-        a.t = ns.Text(a, 11, { 0.04, 0.05, 0.08, 1 }); a.t:SetPoint("CENTER", 0.5, 0)
+        a.t = ns.Text(a, 11, { 0.045, 0.03, 0.075, 1 }); a.t:SetPoint("CENTER", 0.5, 0)
         a:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
         a:SetScript("OnLeave", GameTooltip_Hide)
         r.avatars[i] = a
@@ -272,7 +283,7 @@ local function Row(o)
     r:SetSize(width() - indent, h); r:SetPoint("TOPLEFT", indent, -y)
     r.bgc = o.bg or C.card
     r:SetBackdropColor(unpack(r.bgc)); r:SetBackdropBorderColor(unpack(o.border and { o.border[1], o.border[2], o.border[3], 0.35 } or { 1, 1, 1, 0.035 }))
-    r.accent:SetShown(o.border ~= nil) -- "you are here" / following / opened rows get a teal edge
+    r.accent:SetShown(o.border ~= nil) -- "you are here" / following / opened rows get a violet edge
     r.onClick, r.tip, r.caretKind = o.onClick, o.tip, o.caret
     local cg = o.caret and CARET[o.caret]
     r.caret:SetShown(cg ~= nil); r.dot:SetShown(o.caret == "dot")
@@ -385,7 +396,7 @@ local function QuestRow(id, members, indent)
     end
     local key = "q" .. id
     Row({ indent = indent, title = q[1], new = q[9], sub = where(id), level = ("Lv %d"):format(q[2]), titleW = 230,
-        chips = chips, bg = { 0.05, 0.065, 0.095, 1 }, gap = 2,
+        chips = chips, bg = { 0.055, 0.04, 0.10, 1 }, gap = 2,
         onClick = function() expanded[key] = not expanded[key]; ns.UpdateHub() end })
     if expanded[key] then
         local lines = {}
@@ -413,7 +424,7 @@ local function QuestRow(id, members, indent)
             end }
         end
         Row({ indent = indent + 40, title = "Details", sub = table.concat(lines, "\n"), height = 40 + #lines * 14 + 36,
-            bg = { 0.04, 0.05, 0.08, 1 }, buttons = buttons, gap = 6 })
+            bg = { 0.045, 0.03, 0.075, 1 }, buttons = buttons, gap = 6 })
     end
 end
 
@@ -463,11 +474,25 @@ draw.Overview = function()
     Row({ caret = "closed", title = ("%d class quest%s you can do now"):format(rec.class, rec.class == 1 and "" or "s"), right = "Open",
         onClick = function() current = "Class quests"; ns.UpdateHub() end })
     Section("PROFESSIONS")
-    for _, skill in ipairs({ "First Aid", "Cooking", "Fishing" }) do
+    for _, skill in ipairs(ns.OverviewSkills()) do
         local rank = ns.Skill(skill)
         Row({ title = skill, meter = rank / 300, meterLabel = ("%d / 300"):format(rank), titleW = 160,
             onClick = function() current = "Professions"; ns.UpdateHub() end })
     end
+end
+
+-- Overview's professions: the primary ones you've learned (any skill with a guide), A-Z, then the three secondary ones.
+function ns.OverviewSkills()
+    local SECONDARY, skills, seen = { "First Aid", "Cooking", "Fishing" }, {}, {}
+    for _, s in ipairs(SECONDARY) do seen[s] = true end
+    for _, g in ipairs(ns.guides) do
+        if g.kind == "profession" and not seen[g.skill] and select(2, ns.Skill(g.skill)) > 0 then
+            seen[g.skill] = true; skills[#skills + 1] = g.skill
+        end
+    end
+    table.sort(skills)
+    for _, s in ipairs(SECONDARY) do skills[#skills + 1] = s end
+    return skills
 end
 
 draw.Leveling = function()
@@ -488,12 +513,12 @@ draw.Leveling = function()
     for _, s in ipairs(g.steps) do if s[1] == "turnin" then quests = quests + 1; if s.new then new = new + 1 end end end
     local here = g.steps[math.min(at, #g.steps)]
     Tiles({ { "~" .. fmtTime(math.max(0, (g.estimate or 0) - (here and here.t or 0))), ("left to %d (of ~%s)"):format(ns.RouteEnd(g), fmtTime(g.estimate or 0)) },
-        { tostring(quests), "quests on the route" }, { tostring(new), "new Forever quests", C.teal },
+        { tostring(quests), "quests on the route" }, { tostring(new), "new Forever quests", C.accent },
         { ("Step %d"):format(math.min(at, #g.steps)), ("of %d%s"):format(#g.steps, ns.Guide() == g and " · following" or "") } })
     Toggle(ns.Char().keepInZone, "Keep me in this zone", "Ask before the route leaves a zone, with what's left there and what it leads to.",
         function() ns.Char().keepInZone = not ns.Char().keepInZone; ns.UpdateHub() end)
     if ns.Guide() ~= g then
-        Row({ caret = "here", title = "Follow this route in the guide window", onClick = function() ns.Follow(g); ns.ShowGuideWindow() end, border = C.teal })
+        Row({ caret = "here", title = "Follow this route in the guide window", onClick = function() ns.Follow(g); ns.ShowGuideWindow() end, border = C.accent })
     end
     -- Start zones of every race of your faction (Zygor's starter guides); each hands back to your route when done.
     Section("STARTER ZONES")
@@ -504,7 +529,7 @@ draw.Leveling = function()
             for _, s in ipairs(sg.steps) do if s[1] == "turnin" and not ns.QuestDone(s[2]) then left = left + 1 end end
             Row({ caret = on and "here" or left == 0 and "done" or "closed", title = sg.name, titleW = 260,
                 right = on and "following" or left == 0 and "done" or ("%d quest%s · Follow"):format(left, left == 1 and "" or "s"),
-                rightColor = on and C.teal or left == 0 and GREEN or nil, border = on and C.teal or nil, gap = 4,
+                rightColor = on and C.accent or left == 0 and GREEN or nil, border = on and C.accent or nil, gap = 4,
                 tip = "Follow " .. sg.name .. " in the guide window",
                 onClick = function() ns.Follow(sg); ns.ShowGuideWindow(); ns.UpdateHub() end })
         end
@@ -517,7 +542,7 @@ draw.Leveling = function()
             local on = ns.Guide() and ns.Guide().id == "zone:" .. z.map
             Row({ caret = on and "here" or "closed", title = z.name, titleW = 200, level = ("Lv %d - %d"):format(z.lo, z.hi),
                 right = on and "following" or ("%d quest%s · Follow"):format(z.quests, z.quests == 1 and "" or "s"),
-                rightColor = on and C.teal or nil, border = on and C.teal or nil, gap = 4, tip = "Follow " .. z.name .. " in the guide window",
+                rightColor = on and C.accent or nil, border = on and C.accent or nil, gap = 4, tip = "Follow " .. z.name .. " in the guide window",
                 onClick = function() local zg = ns.ZoneGuide(z.map); ns.ResetProgress(zg); ns.Follow(zg); ns.ShowGuideWindow(); ns.UpdateHub() end })
         end
     end
@@ -536,8 +561,8 @@ draw.Leveling = function()
                 level = ("%d - %d"):format(a.lvl or 1, b.lvl or 1),
                 meter = done and 1 or isHere and (at - sec.from) / math.max(1, sec.to - sec.from + 1) or 0,
                 right = done and "done" or isHere and "in progress" or ("~" .. fmtTime((b.t or 0) - (a.t or 0))),
-                rightColor = done and GREEN or isHere and C.teal or C.dim,
-                border = isHere and C.teal or nil, gap = 4 })
+                rightColor = done and GREEN or isHere and C.accent or C.dim,
+                border = isHere and C.accent or nil, gap = 4 })
         end
     end
 end
@@ -606,8 +631,8 @@ local function ListGuideRows(category, filterLevel)
                 level = g.lo == g.hi and ("Lv %d"):format(g.lo) or ("Lv %d - %d"):format(g.lo, g.hi), sub = st,
                 right = on and "following" or left == 0 and "done"
                     or (ns.EventOn and ns.EventOn(g) and "on now · " or "") .. ("%d quest%s left · Follow"):format(left, left == 1 and "" or "s"),
-                rightColor = on and C.teal or left == 0 and GREEN or (ns.EventOn and ns.EventOn(g)) and GOLD or nil,
-                border = on and C.teal or nil, gap = 4,
+                rightColor = on and C.accent or left == 0 and GREEN or (ns.EventOn and ns.EventOn(g)) and GOLD or nil,
+                border = on and C.accent or nil, gap = 4,
                 tip = "Follow " .. name .. " in the guide window; it hands back to your route when done",
                 onClick = function() ns.Follow(g); ns.ShowGuideWindow(); ns.UpdateHub() end })
         end
@@ -668,7 +693,7 @@ draw.Dungeons = function()
         for _, id in ipairs(r.quests) do if ns.MyState(id) == 2 then done = done + 1 end end
         Row({ caret = open and "open" or "closed", title = d.name, new = d.new, titleW = 220, level = ("Lv %d - %d"):format(r.lo, r.hi),
             meter = done / #r.quests, meterLabel = ("%d / %d quests done"):format(done, #r.quests), avatars = readiness(r.quests, members),
-            border = open and { 0.18, 0.83, 0.77, 0.5 } or nil, gap = open and 2 or 6,
+            border = open and { 0.651, 0.420, 1, 0.5 } or nil, gap = open and 2 or 6,
             onClick = function()
                 openDungeon[d.name] = not open
                 if not open then askChains(r.quests) end
@@ -733,7 +758,7 @@ draw.Professions = function()
                     local following = ns.Guide() == g
                     local at = ns.GuideStep(g)
                     Row({ indent = 24, caret = following and "here" or "closed", title = following and ("Following %s"):format(g.name) or ("Follow %s"):format(g.name),
-                        right = ("step %d of %d"):format(math.min(at, n), n), border = following and C.teal or nil,
+                        right = ("step %d of %d"):format(math.min(at, n), n), border = following and C.accent or nil,
                         onClick = function() ns.Follow(g); ns.ShowGuideWindow() end })
                 end
             end
@@ -749,7 +774,7 @@ draw.Party = function()
     local me = ns.MyLevelingStep()
     for _, m in ipairs(ns.Members()) do
         local state, color = "on step", GREEN
-        if m.me then state, color = "you", C.teal
+        if m.me then state, color = "you", C.accent
         elseif not m.addon then state, color = "no addon", GREY
         elseif m.step and m.step < me then state, color = ("%d steps behind"):format(me - m.step), GOLD end
         Row({ title = m.name, sub = ("Level %s · step %s"):format(m.lvl or "?", m.step or "?"), avatars = { { m.name:sub(1, 1):upper(), color } },
@@ -764,9 +789,32 @@ draw.Settings = function()
     local char = ns.Char()
     Title("Settings", "Saved per character.")
     Section("Questing")
-    Toggle(ns.AutoQuestOn(), "Auto accept and turn in quests",
-        "Only quests your guide asks for; takes the best reward for your class. Hold Shift at an NPC to do it yourself.",
-        function() char.autoQuest = not ns.AutoQuestOn(); ns.UpdateHub() end)
+    local function opt(key, label, sub, indent, disabled)
+        Toggle(ns.QuestOpt(key), label, sub, function() char[key] = not ns.QuestOpt(key); ns.UpdateHub() end, indent, disabled)
+    end
+    opt("autoAccept", "Auto accept quests", "Only quests your guide asks for. Hold Shift at an NPC to do it yourself.")
+    opt("autoTurnIn", "Auto turn in quests", "Only quests your guide asks for. Hold Shift at an NPC to do it yourself.")
+    if ns.QuestOpt("autoTurnIn") then
+        opt("autoReward", "Choose quest rewards for me", "When a quest offers a choice of items. Off: you pick.", 32)
+        if ns.QuestOpt("autoReward") then
+            -- upgrades first, the most valuable as their fallback; "always" overrides both (greyed while on)
+            local always = ns.QuestOpt("rewardAlways")
+            local _, specName = ns.RewardSpec(select(2, UnitClass("player")))
+            local _, _, _, className = ns.Me()
+            opt("rewardUpgrade", "Take the best gear upgrade",
+                ("The item that improves your gear most, scored with leveling stat weights for %s %s."):format(specName or "your", className or "class"),
+                64, always)
+            if ns.QuestOpt("rewardUpgrade") then
+                opt("rewardVendor", "No upgrade? Take the most valuable item",
+                    "When none of the items is an upgrade, take the one that sells to a vendor for the most gold. Off: you pick.", 96, always)
+            end
+            opt("rewardAlways", "Always take the most valuable item",
+                "Ignores upgrades: always the item that sells for the most gold. Turns off the options above while on.", 64)
+            if not always and not ns.QuestOpt("rewardUpgrade") then
+                Text("With these off you pick the reward yourself.", 11, C.dim, 64, 6)
+            end
+        end
+    end
     Toggle(char.keepInZone, "Keep me in this zone", "Ask before the leveling route sends you to a new zone.",
         function() char.keepInZone = not char.keepInZone; ns.UpdateHub() end)
     Toggle(ns.TrainPromptOn(), "Ask me to train class spells",
@@ -798,15 +846,15 @@ draw.Settings = function()
     Text(("The guide card shows your next talent while a point is unspent. Now following |cffffffff%s|r (%s)."):format(cur.spec, why), 11, C.dim, 0, 8)
     local default = ns.TALENTS[select(2, UnitClass("player"))].default
     local wide = width() - 150 -- summaries get the row, minus the "selected" label
-    Row({ caret = chosen and "closed" or "here", title = "Automatic", border = (not chosen) and C.teal or nil, titleW = wide, gap = 4,
+    Row({ caret = chosen and "closed" or "here", title = "Automatic", border = (not chosen) and C.accent or nil, titleW = wide, gap = 4,
         sub = ("Follow the spec your spent points match; %s until they show one."):format(default),
-        right = chosen and "" or "selected", rightColor = C.teal,
+        right = chosen and "" or "selected", rightColor = C.accent,
         onClick = function() ns.TalentChoose("auto"); ns.UpdateHub() end })
     for _, b in ipairs(builds) do
         local on = chosen == b.spec
-        Row({ caret = on and "here" or "closed", title = b.spec, sub = b.summary, border = on and C.teal or nil, titleW = wide, gap = 4,
-            right = on and "selected" or (not chosen and b == cur) and "following" or "", rightColor = C.teal,
-            tip = ("Leveling order from %s\n|cff8a96a8%s|r"):format(b.source, b.url),
+        Row({ caret = on and "here" or "closed", title = b.spec, sub = b.summary, border = on and C.accent or nil, titleW = wide, gap = 4,
+            right = on and "selected" or (not chosen and b == cur) and "following" or "", rightColor = C.accent,
+            tip = ("Leveling order from %s\n|cff9e94b8%s|r"):format(b.source, b.url),
             onClick = function() ns.TalentChoose(b.spec); ns.UpdateHub() end })
     end
     Gap(4)
@@ -826,15 +874,16 @@ function ns.UpdateHub()
     local classFile = select(2, UnitClass("player"))
     local coords = CLASS_ICON_TCOORDS and classFile and CLASS_ICON_TCOORDS[classFile]
     if coords then classIcon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles"); classIcon:SetTexCoord(unpack(coords)) end
-    charText:SetText(("|c%s%s|r  |cffffd166%d|r  |cff8a96a8%s %s|r"):format(ns.ClassColor(classFile), UnitName("player") or "",
-        UnitLevel("player"), race, class))
+    local spec = ns.LiveSpec and ns.LiveSpec() -- nil before any talent point
+    charText:SetText(("|c%s%s|r  |cffffd166%d|r  |cff9e94b8%s %s|r%s"):format(ns.ClassColor(classFile), UnitName("player") or "",
+        UnitLevel("player"), race, class, spec and ("  |cffffffff%s|r"):format(spec) or ""))
     charchip:SetWidth(math.max(150, (charText:GetStringWidth() or 120) + 42))
     for name, b in pairs(navButtons) do
         local on = name == current
-        b:SetBackdropColor(0.18, 0.83, 0.77, on and 0.10 or 0)
+        b:SetBackdropColor(0.651, 0.420, 1, on and 0.12 or 0)
         b.t:SetTextColor(unpack(on and C.txt or C.dim))
-        b.icon:SetVertexColor(unpack(on and C.teal or C.faint))
-        b.bar:SetVertexColor(unpack(on and C.teal or { 0, 0, 0, 0 }))
+        b.icon:SetVertexColor(unpack(on and C.accent or C.faint))
+        b.bar:SetVertexColor(unpack(on and C.accent or { 0, 0, 0, 0 }))
         local n = PAGE_COUNTS[name] and PAGE_COUNTS[name]()
         b.count:SetText(n and n > 0 and tostring(n) or ""); b.badge:SetShown(n ~= nil and n > 0)
         b.badge:SetWidth(math.max(20, (b.count:GetStringWidth() or 10) + 10))

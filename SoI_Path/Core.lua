@@ -1,7 +1,6 @@
 local _, ns = ...
 -- SoI - Trailblazer: engine. Guides, step state, modes, quest chains.
 ns.guides = {}
-ns.TEAL = { 0.18, 0.83, 0.77 }
 
 -- Leveling routes arrive as compact text and are unpacked only when your character needs them.
 local KIND = { a = "accept", c = "complete", t = "turnin" }
@@ -393,17 +392,17 @@ end
 ns.VERB = { classtrain = "Train", accept = "Accept", complete = "In progress:", turnin = "Turn in", level = "Reach level", ["goto"] = "Go to", note = "",
     train = "Train", craft = "Craft", fish = "Fish", buy = "Buy", collect = "Get", learn = "Learn", use = "Use", skill = "" }
 ns.VERB_COLOR = { classtrain = "9ab4ff", accept = "ffd166", complete = "ff9e5e", turnin = "5ee38a", level = "9ab4ff", ["goto"] = "9ab4ff", note = "ffffff",
-    train = "9ab4ff", craft = "ff9e5e", fish = "2fd3c4", buy = "ffd166", collect = "ffd166", learn = "9ab4ff", use = "9ab4ff", skill = "2fd3c4" }
+    train = "9ab4ff", craft = "ff9e5e", fish = "c9a8ff", buy = "ffd166", collect = "ffd166", learn = "9ab4ff", use = "9ab4ff", skill = "c9a8ff" }
 
 -- A step inside a dungeon says so after its title (Accept X (inside Blackrock Depths)); see ns.StepTitle.
-local function insideTag(s) return s.inside and (" |cff8a96a8(inside %s)|r"):format(s.inside) or "" end
+local function insideTag(s) return s.inside and (" |cff9e94b8(inside %s)|r"):format(s.inside) or "" end
 
 local function baseTitle(s)
     local c = ns.VERB_COLOR[s[1]] or "ffffff"
-    if s[1] == "craft" then return ("|cff%sCraft|r %s%s"):format(c, s.text, s.to and (" |cff8a96a8until %d|r"):format(s.to) or "") end
-    if s[1] == "skill" then return ("%s |cff8a96a8until %d|r"):format(s.text, s.to) end
+    if s[1] == "craft" then return ("|cff%sCraft|r %s%s"):format(c, s.text, s.to and (" |cff9e94b8until %d|r"):format(s.to) or "") end
+    if s[1] == "skill" then return ("%s |cff9e94b8until %d|r"):format(s.text, s.to) end
     if s[1] == "collect" then
-        return ("|cff%sGet|r %d %s%s"):format(c, s.count or 1, s.text, s.ah and " |cff8a96a8(gather, or the Auction House)|r" or "")
+        return ("|cff%sGet|r %d %s%s"):format(c, s.count or 1, s.text, s.ah and " |cff9e94b8(gather, or the Auction House)|r" or "")
     end
     if s[1] == "learn" or s[1] == "use" then return ("|cff%s%s|r %s"):format(c, ns.VERB[s[1]], s.text) end
     if s[1] == "buy" and s.count then return ("|cff%sBuy|r %d %s"):format(c, s.count, s.text) end

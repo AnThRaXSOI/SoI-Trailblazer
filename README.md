@@ -53,15 +53,18 @@ The addon needs nothing else installed: no libraries, and all data is pre-genera
 The release zip holds only `SoI_Path/` and `SoI_Path_Professions/` (planner, tests, mock, tools, QuestieDB and docs stay out).
 CurseForge lists WoW: Forever as its own game version, 1.60.1 (`## Interface: 16001`).
 
-1. Bump `## Version` in both .toc files and add a section to `CHANGES.md`.
-2. Run the tests, commit, and tag the commit with the version:
+Versions are `MAJOR.MINOR.PATCH`: PATCH for fixes only, MINOR for anything new, MAJOR for `1.0.0` and later for
+changes that reset what players have.
+
+1. Bump `## Version` in both .toc files (they must match) and add a `## X.Y.Z (date)` section at the top of `CHANGES.md`.
+2. Run the tests (they check the versions agree), commit, and tag the commit with the version:
    ```powershell
    python -I tests/test_soi.py SoI_Path
-   git tag v0.8.0
+   git tag -a v0.9.0 -m 0.9.0
    ```
 3. Build the zip from the tag (committed files only, the two addon folders inside):
    ```powershell
-   git archive -9 --format=zip -o SoI_Path-0.8.0.zip v0.8.0 SoI_Path SoI_Path_Professions
+   git archive -9 --format=zip -o SoI_Path-0.9.0.zip v0.9.0 SoI_Path SoI_Path_Professions
    ```
 4. On CurseForge: the project's Files tab > Upload file, pick the zip, game version WoW Forever 1.60.1,
    release type Release (or Beta), and paste the version's `CHANGES.md` section as the changelog.

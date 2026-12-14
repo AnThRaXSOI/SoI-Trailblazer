@@ -26,7 +26,7 @@ end)
 -- Header: logo, title + subtitle on the left; mode tag and the gear (opens the hub: options, dungeons, class quests)
 -- on the right. Text stops before the tag. A rule under it.
 local logo = ns.Logo(f, 22); logo:SetPoint("TOPLEFT", 11, -9)
-local gear = ns.IconButton(f, "gear", 22, "Options and more\n|cff8a96a8Settings, talents, dungeons, class quests, party|r",
+local gear = ns.IconButton(f, "gear", 22, "Options and more\n|cff9e94b8Settings, talents, dungeons, class quests, party|r",
     function() ns.ToggleHub() end)
 gear:SetPoint("TOPRIGHT", -8, -9)
 local pill = ns.Pill(f, "SPEED"); pill:SetPoint("RIGHT", gear, "LEFT", -6, 0)
@@ -50,13 +50,13 @@ local lvlText = ns.Text(f, 11); lvlText:SetPoint("TOPLEFT", 12, -48)
 local eta = ns.Text(f, 10, C.dim); eta:SetPoint("TOPRIGHT", -12, -49); eta:SetJustifyH("RIGHT")
 local bar = ns.Bar(f, 6); bar:SetPoint("TOPLEFT", 12, -66); bar:SetPoint("TOPRIGHT", -12, -66)
 
--- Current step card: a raised panel with a teal edge on the left.
-local card = ns.Panel(f, nil, nil, nil, { 0.075, 0.098, 0.13, 1 }, { 0.18, 0.83, 0.77, 0.28 })
+-- Current step card: a raised panel with a violet edge on the left.
+local card = ns.Panel(f, nil, nil, nil, { 0.08, 0.055, 0.135, 1 }, { 0.651, 0.420, 1, 0.35 })
 card:SetPoint("TOPLEFT", 10, -CARD_TOP); card:SetPoint("TOPRIGHT", -10, -CARD_TOP); card:SetHeight(CARD_MIN)
 ns.Sheen(card, 0.03, 40)
 local edge = card:CreateTexture(nil, "ARTWORK"); edge:SetTexture("Interface\\Buttons\\WHITE8x8")
-edge:SetPoint("TOPLEFT", 1, -1); edge:SetPoint("BOTTOMLEFT", 1, 1); edge:SetWidth(3); edge:SetVertexColor(unpack(C.teal))
-local kicker = ns.Text(card, 8, { 0.18, 0.83, 0.77, 0.9 }); kicker:SetPoint("TOPLEFT", 14, -10); kicker:SetPoint("RIGHT", -12, 0)
+edge:SetPoint("TOPLEFT", 1, -1); edge:SetPoint("BOTTOMLEFT", 1, 1); edge:SetWidth(3); edge:SetVertexColor(unpack(C.accent))
+local kicker = ns.Text(card, 8, { 0.651, 0.420, 1, 0.95 }); kicker:SetPoint("TOPLEFT", 14, -10); kicker:SetPoint("RIGHT", -12, 0)
 kicker:SetWordWrap(false)
 local big = ns.Text(card, 14); big:SetPoint("TOPLEFT", 14, -26); big:SetPoint("RIGHT", -12, 0); big:SetSpacing(3)
 local where = ns.Text(card, 10, C.dim); where:SetPoint("TOPLEFT", big, "BOTTOMLEFT", 0, -5); where:SetPoint("RIGHT", -12, 0)
@@ -81,7 +81,7 @@ for i = 1, MAX_ROWS do
     r:SetPoint("RIGHT", f, "RIGHT", -12, 0)
     r.hl = r:CreateTexture(nil, "BACKGROUND"); r.hl:SetTexture("Interface\\Buttons\\WHITE8x8")
     r.hl:SetPoint("TOPLEFT", -4, 2); r.hl:SetPoint("BOTTOMRIGHT", 4, -2); r.hl:SetVertexColor(1, 1, 1, 0)
-    r.num = ns.Panel(r, nil, 24, 18, C.raised, { 0.15, 0.18, 0.24, 1 }); r.num:SetPoint("TOPLEFT", 0, -2)
+    r.num = ns.Panel(r, nil, 24, 18, C.raised, { 0.20, 0.14, 0.30, 1 }); r.num:SetPoint("TOPLEFT", 0, -2)
     r.n = ns.Text(r.num, 8, C.faint); r.n:SetPoint("CENTER")
     r.t = ns.Text(r, 11); r.t:SetPoint("TOPLEFT", 32, -2); r.t:SetSpacing(2)
     r.s = ns.Text(r, 9, C.faint); r.s:SetPoint("TOPLEFT", r.t, "BOTTOMLEFT", 0, -2)
@@ -96,7 +96,7 @@ for i = 1, MAX_ROWS do
         if type(p) == "function" then p() elseif ns.Guide() then ns.JumpTo(ns.Guide(), p[1]) end
     end)
     r:SetScript("OnEnter", function(self)
-        self.hl:SetVertexColor(1, 1, 1, 0.04); self.n:SetTextColor(unpack(C.teal))
+        self.hl:SetVertexColor(1, 1, 1, 0.04); self.n:SetTextColor(unpack(C.accent))
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(choice[self] and "Click to follow this guide" or "Click to jump to this step", 1, 1, 1, 1, true); GameTooltip:Show()
     end)
@@ -111,7 +111,7 @@ local sb = CreateFrame("Slider", nil, f)
 sb:SetOrientation("VERTICAL"); sb:SetWidth(5)
 sb:SetPoint("TOP", card, "BOTTOM", 0, -10); sb:SetPoint("RIGHT", f, "RIGHT", -4, 0); sb:SetPoint("BOTTOM", f, "BOTTOM", 0, 30)
 local track = sb:CreateTexture(nil, "BACKGROUND"); track:SetAllPoints(); track:SetColorTexture(1, 1, 1, 0.05)
-local thumb = sb:CreateTexture(nil, "OVERLAY"); thumb:SetColorTexture(0.18, 0.83, 0.77, 0.55); thumb:SetSize(5, 30)
+local thumb = sb:CreateTexture(nil, "OVERLAY"); thumb:SetColorTexture(0.651, 0.420, 1, 0.6); thumb:SetSize(5, 30)
 sb:SetThumbTexture(thumb)
 sb:SetValueStep(1); if sb.SetObeyStepOnDrag then sb:SetObeyStepOnDrag(true) end
 sb:SetMinMaxValues(0, 1); sb:SetValue(0); sb:Hide()
@@ -199,8 +199,8 @@ function ns.ObjectiveLines(s, brief)
         local names = {}
         for _, o in ipairs(ns.Objectives(s) or {}) do if o.name ~= "" then names[#names + 1] = o.name end end
         if #names == 0 then return "" end
-        return brief and ("|cff8a96a8%s|r"):format(table.concat(names, ", "))
-            or ("|cff8a96a8- %s|r"):format(table.concat(names, "|r\n|cff8a96a8- "))
+        return brief and ("|cff9e94b8%s|r"):format(table.concat(names, ", "))
+            or ("|cff9e94b8- %s|r"):format(table.concat(names, "|r\n|cff9e94b8- "))
     end
     if brief then return "" end -- progress lines only on the current step's card
     local lines = {}
@@ -226,7 +226,7 @@ local function welcome(reason)
     where:SetText(reason)
     local lines = { ("|cffffffffRecommended for level %d:|r"):format(lvl) }
     for _, r in ipairs(recs.dungeons) do
-        lines[#lines + 1] = ("  %s |cff8a96a8— quests around level %d%s|r"):format(r.d.name, r.level, r.d.new and ", new in Forever" or "")
+        lines[#lines + 1] = ("  %s |cff9e94b8— quests around level %d%s|r"):format(r.d.name, r.level, r.d.new and ", new in Forever" or "")
     end
     if #recs.dungeons == 0 then lines[#lines + 1] = "  No dungeon quests near your level." end
     lines[#lines + 1] = ("  %d class quest%s you can do now"):format(recs.class, recs.class == 1 and "" or "s")
@@ -261,7 +261,7 @@ local function goalLine(g, j, withObjectives)
     local st = g.steps[j]
     local isDone = behind(g, j)
     local text = ns.StepTitle(st) .. (st.new and (" " .. ns.NEW) or "")
-    if isDone then text = "|cff6b7688" .. text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r" end
+    if isDone then text = "|cff6b6185" .. text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r" end
     local line = ("|T%s:14:14|t %s"):format(isDone and ICON.done or ICON[st[1]] or ICON.other, text)
     local obj = not isDone and ns.ObjectiveLines(st, not withObjectives) or ""
     if obj ~= "" then line = line .. "\n" .. obj:gsub("([^\n]+)", "      %1") end
@@ -371,7 +371,7 @@ function ns.UpdateGuide()
         local sticky = ns.StickyLines(g, i, grp)
         local talent = ns.TalentLine and ns.TalentLine()
         meta:SetText((talent and (talent .. "\n") or "") .. (q and ("Quest level |cffffffff%d|r%s"):format(q[2], s.new and " · new in Forever" or "") or "")
-            .. (sticky ~= "" and ("\n\n|cff2fd3c4ALSO WHILE YOU'RE HERE|r\n" .. sticky) or ""))
+            .. (sticky ~= "" and ("\n\n|cffa66bffALSO WHILE YOU'RE HERE|r\n" .. sticky) or ""))
         local left = (g.estimate or 0) - (s.t or 0)
         eta:SetText(left > 0 and ("Level %d in ~%s"):format(ns.RouteEnd(g), fmtTime(left)) or "")
     end
@@ -421,7 +421,7 @@ function ns.UpdateGuide()
 end
 
 f:SetScript("OnSizeChanged", function() ns.UpdateGuide() end)
-f:SetScript("OnShow", function() ns.UpdateGuide() end)
+f:HookScript("OnShow", function() ns.UpdateGuide() end) -- Hook: keeps ns.Panel's raise-on-show
 local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_LOGIN")
 login:SetScript("OnEvent", function()
@@ -443,7 +443,7 @@ ns.OnChange(ns.UpdateGuide)
 -- Guide picker -------------------------------------------------------------------------
 -- Zygor-style guide menu dropped from the title: your route's parts by zone (done / here / suggested for your level),
 -- zones with quests left, profession guides. Picking a route part jumps the route there; the rest follow that guide.
-local menu = ns.Panel(f, nil, nil, 300, { 0.05, 0.06, 0.085, 0.99 }, { 0.18, 0.83, 0.77, 0.45 })
+local menu = ns.Panel(f, nil, nil, 300, { 0.055, 0.035, 0.095, 0.99 }, { 0.651, 0.420, 1, 0.45 })
 menu:SetPoint("TOPLEFT", 6, -42); menu:SetPoint("TOPRIGHT", -6, -42)
 menu:SetFrameLevel(f:GetFrameLevel() + 20); menu:EnableMouse(true); menu:Hide()
 ns.Shadow(menu)
@@ -464,8 +464,8 @@ local function item(n)
     if not b then
         b = CreateFrame("Button", nil, list)
         b:SetHeight(ROW_H)
-        b.hl = b:CreateTexture(nil, "BACKGROUND"); b.hl:SetAllPoints(); b.hl:SetColorTexture(0.18, 0.83, 0.77, 0.10); b.hl:Hide()
-        b.mark = b:CreateTexture(nil, "ARTWORK"); b.mark:SetColorTexture(unpack(C.teal)); b.mark:SetWidth(2)
+        b.hl = b:CreateTexture(nil, "BACKGROUND"); b.hl:SetAllPoints(); b.hl:SetColorTexture(0.651, 0.420, 1, 0.12); b.hl:Hide()
+        b.mark = b:CreateTexture(nil, "ARTWORK"); b.mark:SetColorTexture(unpack(C.accent)); b.mark:SetWidth(2)
         b.mark:SetPoint("TOPLEFT"); b.mark:SetPoint("BOTTOMLEFT"); b.mark:Hide()
         b.l = ns.Text(b, 11); b.l:SetPoint("LEFT", 10, 0); b.l:SetWordWrap(false)
         b.r = ns.Text(b, 10, C.dim); b.r:SetPoint("RIGHT", -8, 0); b.r:SetJustifyH("RIGHT")
@@ -500,10 +500,10 @@ function ns.GuideMenuEntries()
     local function category(key, title, holdsCurrent)
         if closedCat[key] == nil then closedCat[key] = not holdsCurrent and key ~= "leveling" end
         local open = not closedCat[key]
-        add(("|cff8a96a8%s|r"):format(title), open and "hide" or "show", function() closedCat[key] = open end, nil, true)
+        add(("|cff9e94b8%s|r"):format(title), open and "hide" or "show", function() closedCat[key] = open end, nil, true)
         return open
     end
-    local function following(g) return cur == g and "|cff2fd3c4following|r" or nil end
+    local function following(g) return cur == g and "|cffa66bfffollowing|r" or nil end
 
     local route = ns.LevelingGuide()
     local zones = ns.OpenZones()
@@ -522,7 +522,7 @@ function ns.GuideMenuEntries()
                 local sugg = not suggested and not done and b >= lvl
                 if sugg then suggested = sec end
                 add(("   %s (%d-%d)"):format(ns.SectionName(sec), a, b),
-                    here and "|cff2fd3c4here|r" or done and "|cff5ee38adone|r" or sugg and "|cffffd166suggested|r" or "",
+                    here and "|cffa66bffhere|r" or done and "|cff5ee38adone|r" or sugg and "|cffffd166suggested|r" or "",
                     function() ns.JumpTo(route, sec.from) end, done and C.dim or nil)
             end
         end
@@ -530,12 +530,12 @@ function ns.GuideMenuEntries()
             if g.kind == "starter" then add(g.name, following(g) or "start zone", function() ns.Follow(g) end) end
         end
         if #log.steps > 0 then
-            add("Everything in my log, nearest first", cur and cur.id == "log" and "|cff2fd3c4following|r" or ("%d steps"):format(#log.steps),
+            add("Everything in my log, nearest first", cur and cur.id == "log" and "|cffa66bfffollowing|r" or ("%d steps"):format(#log.steps),
                 function() ns.ResetProgress(log); ns.Follow(log) end)
         end
         for _, z in ipairs(zones) do
             local on = cur and cur.id == "zone:" .. z.map
-            add(("%s (%d-%d)"):format(z.name, z.lo, z.hi), on and "|cff2fd3c4following|r" or ("%d open quests"):format(z.quests),
+            add(("%s (%d-%d)"):format(z.name, z.lo, z.hi), on and "|cffa66bfffollowing|r" or ("%d open quests"):format(z.quests),
                 function() local zg = ns.ZoneGuide(z.map); ns.ResetProgress(zg); ns.Follow(zg) end)
         end
     end
@@ -559,11 +559,11 @@ function ns.GuideMenuEntries()
         local on, why = ns.TalentBuild()
         if why == "chosen" then add("Automatic (follow my points)", "", function() ns.TalentChoose("auto") end) end
         for _, b in ipairs(builds) do
-            add(b.spec, b == on and ("|cff2fd3c4following|r" .. (why ~= "chosen" and (" (" .. why .. ")") or "")) or "",
+            add(b.spec, b == on and ("|cffa66bfffollowing|r" .. (why ~= "chosen" and (" (" .. why .. ")") or "")) or "",
                 function() ns.TalentChoose(b.spec); ns.TalentList() end)
         end
     end
-    add("|cff8a96a8MORE|r")
+    add("|cff9e94b8MORE|r")
     add("Open options", "class quests, party, settings", function() ns.ShowHub() end)
     return out
 end
@@ -576,7 +576,7 @@ function drawMenu()
         local b = item(n)
         b.l:SetText(e[1]); b.r:SetText(e[2]); b.fn = e[3]; b.keep = e[5]
         b.l:SetTextColor(unpack(e[4] or C.txt))
-        local header = e[1]:find("^|cff8a96a8") ~= nil -- section titles: small, with a rule under them
+        local header = e[1]:find("^|cff9e94b8") ~= nil -- section titles: small, with a rule under them
         b.l:SetFont(ns.FONT, header and 10 or 12, ""); b.rule:SetShown(header)
     end
     listH = #entries * ROW_H

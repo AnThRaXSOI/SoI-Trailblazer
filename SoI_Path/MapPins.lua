@@ -1,5 +1,5 @@
 local _, ns = ...
--- World map dots where the current step's objectives spawn: teal while needed, grey once that objective is done.
+-- World map dots where the current step's objectives spawn: violet while needed, grey once that objective is done.
 -- Drawn only while the world map shows the step's own map; nothing runs while the map is closed.
 local canvas = WorldMapFrame and WorldMapFrame.ScrollContainer and WorldMapFrame.ScrollContainer.Child
 if not canvas then return end
@@ -24,7 +24,7 @@ function ns.UpdateMapPins()
             for _, pt in ipairs(o.pts) do
                 n = n + 1
                 local t = dot(n)
-                if done[o] then t:SetColorTexture(0.54, 0.59, 0.66, 0.7) else t:SetColorTexture(0.18, 0.83, 0.77, 0.9) end
+                if done[o] then t:SetColorTexture(0.60, 0.56, 0.70, 0.7) else t:SetColorTexture(0.788, 0.659, 1, 0.95) end
                 t:SetSize(w / 80, w / 80)
                 t:ClearAllPoints(); t:SetPoint("CENTER", layer, "TOPLEFT", pt[1] / 100 * w, -pt[2] / 100 * h)
                 t:Show()

@@ -65,6 +65,10 @@ GLYPHS = {
                   box(32, 40, 15, 11, 1.5), box(32, 25, 15, 2.5)),
     "reputations": union(circle(23, 25, 11), circle(41, 25, 11), poly((13, 30), (51, 30), (32, 52))),  # heart
     "settings": gear(),
+    # on/off switch (Hub.lua Toggle): a 2:1 track in the middle half (tex coords y 0.25-0.75), its edge, the knob
+    "pill": capsule(16, 32, 48, 32, 15.5),
+    "pillring": cut(capsule(16, 32, 48, 32, 15.5), capsule(16, 32, 48, 32, 13.2)),
+    "knob": circle(32, 32, 30),
 }
 
 def render(f):

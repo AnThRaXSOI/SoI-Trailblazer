@@ -71,7 +71,7 @@ function ns.RecipeLine(s)
     if k then return "|cff5ee38aRecipe known|r" end
     local how = s.how or (s.learn == "trainer" and "Taught by your trainer") or (s.learn and s.learn ~= "npc" and ("From " .. s.learn)) or nil
     if k == false then return "|cffff6b6bRecipe not learned yet|r" .. (how and (" · " .. how) or "") end
-    return how and ("Recipe: " .. how .. " |cff8a96a8(open your profession window once so the guide can check)|r") or nil
+    return how and ("Recipe: " .. how .. " |cff9e94b8(open your profession window once so the guide can check)|r") or nil
 end
 
 local f = CreateFrame("Frame")

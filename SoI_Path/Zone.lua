@@ -207,7 +207,7 @@ function ns.ZoneGate(g)
     if q then
         for _, pre in ipairs(q[7]) do
             local p = ns.Q[pre] and ns.Q[pre][8]
-            if p and p[3] == from then lines[#lines + 1] = ("|cff2fd3c4Continues the chain from %s.|r"):format(ns.QuestName(pre)) end
+            if p and p[3] == from then lines[#lines + 1] = ("|cffa66bffContinues the chain from %s.|r"):format(ns.QuestName(pre)) end
         end
     end
     lines[#lines + 1] = ""
@@ -216,11 +216,11 @@ function ns.ZoneGate(g)
         local id = left[n]
         local lead = ns.LeadsTo(id, from)
         lines[#lines + 1] = ("  Lv %d  %s%s%s%s"):format(ns.Q[id][2], ns.QuestName(id), ns.Q[id][9] and (" " .. ns.NEW) or "",
-            lead and (" |cff8a96a8-> leads to %s|r"):format(ns.QuestName(lead)) or "",
-            later[id] and " |cff8a96a8(route comes back for it)|r" or "")
+            lead and (" |cff9e94b8-> leads to %s|r"):format(ns.QuestName(lead)) or "",
+            later[id] and " |cff9e94b8(route comes back for it)|r" or "")
     end
-    if #left > 4 then lines[#lines + 1] = ("  |cff8a96a8and %d more|r"):format(#left - 4) end
-    if next(later) then lines[#lines + 1] = ("\n|cff2fd3c4Your route comes back to %s later.|r"):format(zoneName(from)) end
+    if #left > 4 then lines[#lines + 1] = ("  |cff9e94b8and %d more|r"):format(#left - 4) end
+    if next(later) then lines[#lines + 1] = ("\n|cffa66bffYour route comes back to %s later.|r"):format(zoneName(from)) end
     title:SetText(("The route leaves %s"):format(zoneName(from)))
     body:SetText(table.concat(lines, "\n"))
     go.label:SetText("Go to " .. zoneName(s.map))

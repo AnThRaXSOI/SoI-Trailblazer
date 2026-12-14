@@ -9,6 +9,7 @@ local _, ns = ...
 local RUN, MOUNT, FLY = 7.0, 11.2, 32.0
 local BOARD = 30        -- seconds to talk to a flight master, take off and land
 local AT = 30           -- yards: standing at a flight master / dock
+local CORRIDOR = 40     -- yards either side of a crossing's line that count as inside it (a gate, a pass, a tunnel)
 local MIN_SAVE = 60     -- seconds a flight must save over not flying
 local HEARTH_TRIP, HEARTH_SAVE, CAST = 180, 120, 10 -- hearth on a 3+ min trip when it saves 2+ min (Polestar's rule)
 local HEARTHSTONE = 6948
@@ -231,6 +232,25 @@ local function solve(s, t, opt)
             end
         end
         for _, v in ipairs(n.cross[u] or {}) do relax(v, dist(u.w, v.w) / sp, "cross") end
+        if u == s then -- partway through a crossing: on to its far end. Your map can still be the zone behind you there
+            -- (just past Orgrimmar's gate it says Orgrimmar), which sent the arrow back to the near end. Partway = past
+            -- the near end along the line between the ends, and within CORRIDOR yards of it.
+            -- shortcut: a straight corridor; a crossing that bends sharply could miss, then it walks to the near end as before
+            for _, a in ipairs(pts) do
+                for _, b in ipairs(n.cross[a] or {}) do
+                    if a.w[1] == s.w[1] and b.w[1] == s.w[1] then
+                        local dx, dy = b.w[2] - a.w[2], b.w[3] - a.w[3]
+                        local len2 = dx * dx + dy * dy
+                        local t = len2 > 0 and ((s.w[2] - a.w[2]) * dx + (s.w[3] - a.w[3]) * dy) / len2 or 0
+                        local off = math.abs((s.w[2] - a.w[2]) * dy - (s.w[3] - a.w[3]) * dx) / math.sqrt(math.max(len2, 1))
+                        if t > 0 and off <= CORRIDOR and dist(s.w, a.w) > AT then
+                            if t < 1 then relax(b, dist(s.w, b.w) / sp, "cross")
+                            elseif dist(s.w, b.w) <= 3 * CORRIDOR then relax(b, dist(s.w, b.w) / sp, "walk") end -- just past it
+                        end
+                    end
+                end
+            end
+        end
         if u == s and opt.inn then relax(opt.inn, CAST, "hearth") end
         if u.node and not opt.noFlight and (opt.maybe or known(u)) then
             for to, yards in pairs(n.flights[u.node] or {}) do
@@ -259,6 +279,7 @@ local function legOf(s, path)
     local first, second = path[1], path[2]
     if not first or (first[2] == "walk" and not second) then return nil end
     if first[2] == "hearth" then return { map = first[1].map, x = first[1].x, y = first[1].y, text = "Hearth to " .. first[1].name, hearth = true } end
+    if first[2] == "cross" then return { map = first[1].map, x = first[1].x, y = first[1].y, text = "Go through to " .. zoneName(first[1].map) } end
     if first[2] ~= "walk" or not second then return nil end
     local at, here = first[1], dist(s.w, first[1].w) <= AT
     if second[2] == "cross" then -- the pass or road into the next zone, then through it

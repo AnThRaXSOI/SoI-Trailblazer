@@ -307,6 +307,10 @@ local missing = { lod = true, variant = "none" }; ns.UnpackRoute(missing)
 assert(#missing.steps == 0, "a guide whose steps never arrive is empty, not an error")
 assert(ns.Step()[1] == "train" and ns.Step().text == "Apprentice Alchemy", tostring(ns.Step().text))
 skills[2] = { name = "Alchemy", rank = 1, maxRank = 75 }; fire("SKILL_LINES_CHANGED")
+-- Overview: a primary profession you've learned is listed, before the three secondary ones; one you haven't isn't
+local ov = table.concat(ns.OverviewSkills(), ",")
+assert(ov:find("^Alchemy,") and ov:find("First Aid,Cooking,Fishing$") and not ov:find("Mining"), "Overview professions: " .. ov)
+ns.ShowHub("Overview")
 local buy = ns.Step()
 assert(buy[1] == "buy" and buy.count and buy.count > 1 and ns.StepTitle(buy):find("Buy", 1, true), ns.StepTitle(buy))
 bags[buy.item] = 1; fire("BAG_UPDATE_DELAYED"); assert(ns.Step() == buy, "one vial isn't enough")
@@ -369,13 +373,14 @@ end
 L.execute(r'''
 local clicked = 0
 local c = ns.Char()
-local saved = { c.autoQuest, c.keepInZone, c.trainPrompt, c.lockGuide, c.talentSpec } -- clicking everything flips toggles
+local KEYS = { "autoQuest", "autoAccept", "autoTurnIn", "autoReward", "rewardUpgrade", "rewardVendor", "rewardAlways", "keepInZone", "trainPrompt", "lockGuide", "talentSpec" }
+local saved = {}; for i, k in ipairs(KEYS) do saved[i] = c[k] end -- clicking everything flips toggles
 for _, f in ipairs(frames) do
   local h = rawget(f, "_OnMouseUp")
   if h then local ok, err = pcall(h, f, "LeftButton"); if not ok then error("click handler failed: " .. tostring(err)) end; clicked = clicked + 1 end
 end
 assert(clicked > 5)
-c.autoQuest, c.keepInZone, c.trainPrompt, c.lockGuide, c.talentSpec = saved[1], saved[2], saved[3], saved[4], saved[5]
+for i, k in ipairs(KEYS) do c[k] = saved[i] end
 ''')
 L.execute(r'''
 local function texts(f) return { rawget(f, "t"), rawget(f, "title"), rawget(f, "label") } end
@@ -791,7 +796,7 @@ end
 did = {}
 npc.gossipAvail = { { questID = 999999 }, { questID = accId } }; npc.gossipActive = { { questID = tinId, isComplete = true } }
 fire("GOSSIP_SHOW"); assert(did[1] == "handin " .. tinId, "gossip: hands in the guide's finished quest first: " .. tostring(did[1])
-  .. " auto=" .. tostring(ns.AutoQuestOn()) .. " tin=" .. tostring(tinId) .. " guide=" .. tostring(ns.Guide() and ns.Guide().id))
+  .. " auto=" .. tostring(ns.QuestOpt("autoAccept")) .. " tin=" .. tostring(tinId) .. " guide=" .. tostring(ns.Guide() and ns.Guide().id))
 npc.gossipActive = {}; fire("GOSSIP_SHOW"); assert(did[2] == "pick " .. accId, "then picks up the guide's quest")
 npc.gossipAvail = { { questID = 999999 } }; fire("GOSSIP_SHOW"); assert(#did == 2, "a quest the guide doesn't ask for is left alone")
 npc.avail = { "Not ours", ns.QuestName(accId) }; fire("QUEST_GREETING"); assert(did[3] == "pick#2", "greeting window: matched by title")
@@ -801,7 +806,11 @@ npc.questID, npc.completable = tinId, true; fire("QUEST_PROGRESS"); assert(did[5
 npc.choices = 1; fire("QUEST_COMPLETE"); assert(did[6] == "reward 1", "the only reward is taken")
 npc.choices = 3; fire("QUEST_COMPLETE"); assert(#did == 6, "a reward choice whose items aren't loaded yet waits for you")
 shift = true; npc.questID = accId; fire("QUEST_DETAIL"); assert(#did == 6, "Shift: hands off"); shift = false
-ns.Char().autoQuest = false; fire("QUEST_DETAIL"); assert(#did == 6, "turned off in Settings"); ns.Char().autoQuest = nil
+ns.Char().autoQuest = false; fire("QUEST_DETAIL"); assert(#did == 6, "a save from before the split, turned off: still off"); ns.Char().autoQuest = nil
+ns.Char().autoAccept = false; fire("QUEST_DETAIL"); assert(#did == 6, "auto accept off")
+npc.questID = tinId; fire("QUEST_PROGRESS"); assert(did[7] == "complete " .. tinId, "turn-in still on with accept off"); table.remove(did)
+ns.Char().autoAccept, ns.Char().autoTurnIn = nil, false; fire("QUEST_PROGRESS"); assert(#did == 6, "auto turn-in off"); ns.Char().autoTurnIn = nil
+npc.questID = accId
 fire("QUEST_DETAIL"); assert(did[7] == "accept " .. accId, "on by default")
 
 -- reward choice (warrior): the biggest upgrade your class can use, else what sells best
@@ -829,6 +838,27 @@ assert(ns.BestReward(2) == nil, "an item not loaded yet: let the player choose")
 npc.rewards = { "robe", "mail", "plate" }; state.level = 20
 npc.questID, npc.choices = tinId, 3; fire("QUEST_COMPLETE")
 assert(did[#did] == "reward 2", "auto turn-in takes the upgrade: " .. tostring(did[#did]))
+-- reward settings: choice off = you pick; no upgrade = the most valuable (fallback on) or you pick (off); "always the
+-- most valuable" takes the priciest even with an upgrade there, whatever the other two say
+local nd = #did
+ns.Char().autoReward = false; fire("QUEST_COMPLETE"); assert(#did == nd, "reward choice off: you pick"); ns.Char().autoReward = nil
+equipped[5] = "worn"
+fire("QUEST_COMPLETE"); assert(did[#did] == "reward 3", "no upgrade: the most valuable: " .. tostring(did[#did])); nd = #did
+ns.Char().rewardVendor = false; fire("QUEST_COMPLETE"); assert(#did == nd, "no upgrade, fallback off: you pick"); ns.Char().rewardVendor = nil
+equipped[5] = nil
+ns.Char().rewardUpgrade = false; fire("QUEST_COMPLETE"); assert(#did == nd, "upgrades off, always off: you pick")
+ns.Char().rewardAlways = true; fire("QUEST_COMPLETE"); assert(did[#did] == "reward 3", "always: the most valuable")
+ns.Char().rewardUpgrade = nil; fire("QUEST_COMPLETE"); assert(did[#did] == "reward 3" and #did == nd + 2, "always beats an upgrade (2)")
+ns.Char().rewardAlways = nil
+-- weights follow the spec: Arms takes Strength, Protection Stamina; crit rating counts per 1% (14 = 1% = 10 Strength)
+items.strItem = { price = 1, loc = "INVTYPE_LEGS", class = 4, sub = 3, stats = { ITEM_MOD_STRENGTH_SHORT = 6 } }
+items.staItem = { price = 1, loc = "INVTYPE_LEGS", class = 4, sub = 3, stats = { ITEM_MOD_STAMINA_SHORT = 8 } }
+items.critItem = { price = 1, loc = "INVTYPE_LEGS", class = 4, sub = 3, stats = { ITEM_MOD_CRIT_RATING_SHORT = 14 } }
+npc.rewards = { "strItem", "staItem" }
+ns.TalentChoose("arms"); assert(ns.RewardSpec("WARRIOR") == "arms" and ns.BestReward(2) == 1, "Arms: Strength")
+ns.TalentChoose("protection"); assert(ns.RewardSpec("WARRIOR") == "protection" and ns.BestReward(2) == 2, "Protection: Stamina")
+ns.TalentChoose("auto")
+npc.rewards = { "strItem", "critItem" }; assert(ns.BestReward(2) == 2, "1% crit (14 rating) beats 6 Strength")
 npc.rewards, npc.choices, equipped[11] = {}, 0, nil; state.level = 1
 
 -- quest item button: Lazy Peons (5441) gives you the Foreman's Blackjack (16114) to use on sleeping peons
@@ -1150,6 +1180,20 @@ for _, x in ipairs(ns.NET.crossings) do if x[1][1] == 1432 and x[2][1] == 1426 t
 mapPos = { c[2][2] / 100, c[2][3] / 100 }
 leg = ns.TravelLeg(1432, c[1][2], c[1][3])
 assert(leg and leg.map == 1432 and leg.text == "Go through to Map1432", leg and leg.text)
+-- partway through, past the near end, while the game still says the zone behind you (Orgrimmar's gate: your map is
+-- Orgrimmar a while after the gate): on to the far end, not back to the near one
+local _, A = C_Map.GetWorldPosFromMapPos(1426, { x = c[2][2] / 100, y = c[2][3] / 100 })
+local _, B = C_Map.GetWorldPosFromMapPos(1432, { x = c[1][2] / 100, y = c[1][3] / 100 })
+local P = { x = A.x + 0.4 * (B.x - A.x), y = A.y + 0.4 * (B.y - A.y) }
+mapPos = { -P.x / 1000, -P.y / 1000 } -- back into map 1426's coordinates
+leg = ns.TravelLeg(1432, c[1][2], c[1][3])
+assert(leg and leg.map == 1432 and leg.text == "Go through to Map1432", "partway through: " .. tostring(leg and leg.text))
+-- just past the far end, the game still saying the zone behind you: on from there, not back through it
+local len = math.sqrt((B.x - A.x) ^ 2 + (B.y - A.y) ^ 2)
+local Q = { x = B.x + (B.x - A.x) * 60 / len, y = B.y + (B.y - A.y) * 60 / len }
+mapPos = { -Q.x / 1000, -Q.y / 1000 }
+leg = ns.TravelLeg(1432, 50, 50)
+assert(not (leg and leg.text:find("Walk to the way into", 1, true)), "just past it: " .. tostring(leg and leg.text))
 assert(ns.TravelLeg(1417, 50, 50) == nil, "no crossing to Arathi in this little world: walk straight")
 C_Map.GetWorldPosFromMapPos, bestMap, mapPos, state.level = realWorld, realBest, realPos, 1
 ns.TravelReset()
@@ -1207,6 +1251,22 @@ have[900] = b.picks[1][3]
 p = ns.TalentNext()
 assert(p ~= b.picks[1], "taken on the renumbered node: not offered again")
 ns.TalentList()
+-- the spec you play (options title bar): no tree from the client = no spec; then the spec column with most points
+assert(ns.LiveSpec() == nil, "the tree id isn't the client's: no spec")
+C_Traits.GetConfigInfo = function() return { treeIDs = { 1117 } } end
+C_Traits.GetGroupDisplayInfoByTreeID = function() return { { groupID = 31, displayName = "Arms", orderIndex = 1 },
+  { groupID = 32, displayName = "Fury", orderIndex = 2 }, { groupID = 33, displayName = "Protection", orderIndex = 3 } } end
+local spentBy = {}
+C_Traits.GetGroupCurrencyInfo = function(cfg, ids)
+  local out = {}
+  for _, id in ipairs(ids) do out[#out + 1] = { traitNodeGroupID = id, currencyInfos = { { spent = spentBy[id] or 0 } } } end
+  return out
+end
+assert(ns.LiveSpec() == nil, "no points spent: no spec")
+spentBy = { [31] = 4, [33] = 21 }; assert(ns.LiveSpec() == "Protection", "most points: Protection")
+ns.ShowHub("Overview")
+local chip; for _, f in ipairs(fonts) do if tostring(rawget(f, "_text") or ""):find("Protection", 1, true) then chip = true end end
+assert(chip, "the options title bar shows the spec")
 C_ClassTalents, C_Traits = nil, nil; state.level = 1
 -- several builds per class: the default, a chosen spec, or the one your spent points match
 local builds = ns.TalentBuilds()
@@ -1478,4 +1538,12 @@ assert not refused([one["name"]]), "a plain first pick is fine"
 # /soi verify checks every icon in Media/ui
 glyphs = set(re.findall(r'"(\w+)"', re.search(r"GLYPHS = \{(.*?)\}", (root / "Verify.lua").read_text(encoding="utf-8"), re.S).group(1)))
 assert glyphs == {p.stem for p in (root / "Media" / "ui").glob("*.tga")}, glyphs
+# one version everywhere: both .toc files and the newest CHANGES.md section (CLAUDE.md "Versions")
+tocv = {re.search(r"^## Version: (.*)$", p.read_text(encoding="utf-8"), re.M).group(1).strip()
+        for p in (root / "SoI_Path.toc", root.parent / "SoI_Path_Professions" / "SoI_Path_Professions.toc")}
+assert len(tocv) == 1, tocv
+ver = tocv.pop()
+assert re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", ver), ver
+top = re.search(r"^## (\S+)", (root.parent / "CHANGES.md").read_text(encoding="utf-8"), re.M).group(1)
+assert top == ver, ("newest CHANGES.md section", top, "but the .toc files say", ver)
 print("files loaded:", len(files), "| all SoI_Path checks passed")

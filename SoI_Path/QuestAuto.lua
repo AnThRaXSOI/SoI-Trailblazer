@@ -1,11 +1,18 @@
 local _, ns = ...
--- Auto accept and turn in, like RestedXP: only quests your current guide asks for, never while Shift is held, and a
--- reward choice takes the biggest upgrade for your class, else the best sale (Rewards.lua). Settings >
--- "Auto accept and turn in quests" (on unless turned off).
+-- Auto accept and auto turn-in, like RestedXP: only quests your current guide asks for, never while Shift is held.
+-- A reward choice (Settings, under turn-in) takes the biggest upgrade for your spec and/or the item that sells best
+-- (Rewards.lua). Every option is on unless turned off.
 
-function ns.AutoQuestOn()
+-- autoAccept, autoTurnIn, autoReward, rewardUpgrade, rewardVendor (if no upgrade, the one that sells best): on unless
+-- turned off. rewardAlways (always the one that sells best, over the other two): off unless turned on. Saves from
+-- before the split had one switch, autoQuest: turned off, it keeps accept and turn-in off.
+function ns.QuestOpt(key)
     local c = ns.Char()
-    return c ~= nil and c.autoQuest ~= false
+    if not c then return false end
+    local v = c[key]
+    if key == "rewardAlways" then return v == true end
+    if v == nil and (key == "autoAccept" or key == "autoTurnIn") then v = c.autoQuest end
+    return v ~= false
 end
 
 -- The current guide's accepts or turn-ins: { [questID] = true }, { [title] = questID } (greeting windows only give
@@ -25,9 +32,10 @@ local function wants(kind)
 end
 
 function ns.AutoQuest(event)
-    if not ns.AutoQuestOn() or IsShiftKeyDown() then return end
-    local acc, accName = wants("accept")
-    local tin, tinName = wants("turnin")
+    if IsShiftKeyDown() then return end
+    local acc, accName, tin, tinName = {}, {}, {}, {}
+    if ns.QuestOpt("autoAccept") then acc, accName = wants("accept") end
+    if ns.QuestOpt("autoTurnIn") then tin, tinName = wants("turnin") end
     if event == "GOSSIP_SHOW" and C_GossipInfo then -- hand in first, then pick up
         for _, q in ipairs(C_GossipInfo.GetActiveQuests() or {}) do
             if q.isComplete and tin[q.questID] then return C_GossipInfo.SelectActiveQuest(q.questID) end
@@ -51,11 +59,14 @@ function ns.AutoQuest(event)
         if tin[GetQuestID()] then
             local n = GetNumQuestChoices()
             if n <= 1 then return GetQuestReward(n) end
-            local pick, why = ns.BestReward(n)
+            if not ns.QuestOpt("autoReward") then return end -- a choice of items: yours
+            local always = ns.QuestOpt("rewardAlways")
+            local upgrades = not always and ns.QuestOpt("rewardUpgrade")
+            local pick, why = ns.BestReward(n, upgrades, always or (upgrades and ns.QuestOpt("rewardVendor")))
             if pick then
-                print(("|cff2fd3c4SoI|r: took %s (%s). Hold Shift at the NPC to choose yourself."):format(GetQuestItemLink("choice", pick) or "", why))
+                print(("|cffa66bffSoI|r: took %s (%s). Hold Shift at the NPC to choose yourself."):format(GetQuestItemLink("choice", pick) or "", why))
                 GetQuestReward(pick)
-            else print("|cff2fd3c4SoI|r: pick your reward.") end
+            else print("|cffa66bffSoI|r: pick your reward.") end
         end
     end
 end

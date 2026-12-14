@@ -10,8 +10,8 @@ It has no dependencies and bundles no libraries. Its data was generated offline 
   no Questie code is included.
 - **Polestar** (GPL-3.0), https://github.com/fitzforge/polestar
   Profession guides (converted to our step format), the travel network (flight masters, flights, boats,
-  zeppelins, the tram, portals, dock positions and ride times), inns, and the reading of talent trees
-  from the client.
+  zeppelins, the tram, portals, dock positions and ride times), inns, the reading of talent trees
+  from the client, and the leveling stat weights per class and spec used to pick quest rewards.
 - **Carbonite** (GPL-3.0), https://github.com/IrcDirk/Carbonite-Classic
   The walking crossings between zones (`ZoneConnections.lua`), as included in Polestar's travel data.
 

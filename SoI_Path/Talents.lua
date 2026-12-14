@@ -27,6 +27,37 @@ local function configTree(fallback)
     return config, type(tree) == "number" and tree or fallback, type(tree) == "number"
 end
 
+-- The spec you play, by name ("Protection"), or nil before any point is spent / when the client won't say: the chosen
+-- specialization on clients with spec selection, else the talent group (spec column) with the most points spent,
+-- read the way Polestar and Gear Advisor read it.
+function ns.LiveSpec()
+    local S, T = C_SpecializationInfo, C_Traits
+    local classID = select(3, UnitClass("player"))
+    if S and S.IsSpecSelectionEnabled and call(S.IsSpecSelectionEnabled, classID) then
+        local i = call(S.GetSpecialization)
+        if type(i) == "number" and i > 0 and S.GetSpecializationInfo then
+            local ok, _, name = pcall(S.GetSpecializationInfo, i)
+            if ok and type(name) == "string" and name ~= "" then return name end
+        end
+    end
+    local config, tree, fromClient = configTree(nil)
+    if not (config and fromClient and T.GetGroupDisplayInfoByTreeID and T.GetGroupCurrencyInfo) then return nil end
+    local groups = call(T.GetGroupDisplayInfoByTreeID, tree)
+    if type(groups) ~= "table" or not groups[1] then return nil end
+    local ids = {}
+    for i, g in ipairs(groups) do ids[i] = g.groupID end
+    local spent = {}
+    for _, c in ipairs(call(T.GetGroupCurrencyInfo, config, ids) or {}) do
+        local ci = type(c) == "table" and c.currencyInfos and c.currencyInfos[1]
+        if ci and c.traitNodeGroupID then spent[c.traitNodeGroupID] = tonumber(ci.spent) or 0 end
+    end
+    local best, most = nil, 0
+    for _, g in ipairs(groups) do
+        if (spent[g.groupID] or 0) > most then best, most = g.displayName, spent[g.groupID] end
+    end
+    return best
+end
+
 -- Your live tree's talents by name -> node id. The build's node ids come from an older copy of the trees (some talents
 -- were added or renamed since), so the name in your own client wins; the stored id is the fallback.
 local byName, byNameConfig, nodes
@@ -180,7 +211,7 @@ function ns.TalentList()
         local j = i
         while b.picks[j + 1] and b.picks[j + 1][2] == b.picks[i][2] do j = j + 1 end
         local lv = i == j and tostring(9 + i) or ("%d-%d"):format(9 + i, 9 + j)
-        local mark = at and at >= i and at <= j and " |cff2fd3c4<- next|r" or ""
+        local mark = at and at >= i and at <= j and " |cffa66bff<- next|r" or ""
         print(("  %s  %s%s%s"):format(lv, b.picks[i][2], j > i and (" x" .. (j - i + 1)) or "", mark))
         i = j + 1
     end
