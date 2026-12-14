@@ -1552,5 +1552,5 @@ pkg = (root.parent / ".pkgmeta").read_text(encoding="utf-8")
 ignored = set(re.findall(r"^  - (\S+)$", pkg.split("ignore:")[1].split("\n\n")[0], re.M))
 tracked = {l.split("/")[0] for l in subprocess.run(["git", "ls-files"], cwd=root.parent, capture_output=True, text=True, check=True).stdout.splitlines()}
 assert {t for t in tracked if not t.startswith(".")} - ignored == {"SoI_Path", "SoI_Path_Professions"}, tracked - ignored
-assert "SoI-Trailblazer/SoI_Path: SoI_Path" in pkg and "SoI-Trailblazer/SoI_Path_Professions: SoI_Path_Professions" in pkg
+assert re.search(r"^package-as: SoI_Path$", pkg, re.M) and "SoI_Path/SoI_Path: SoI_Path" in pkg and "SoI_Path/SoI_Path_Professions: SoI_Path_Professions" in pkg
 print("files loaded:", len(files), "| all SoI_Path checks passed")

@@ -1,10 +1,11 @@
 # CurseForge's packager (project > Source > Automatic Packaging): ship only the two addon folders, as README's zip does.
-# The package folder is not called SoI_Path, so no folder is moved onto itself.
-package-as: SoI-Trailblazer
+# CurseForge needs the package folder named after the main .toc (SoI_Path/SoI_Path.toc), so SoI_Path's own files
+# move up into it; SoI_Path_Professions moves out first.
+package-as: SoI_Path
 
 move-folders:
-  SoI-Trailblazer/SoI_Path: SoI_Path
-  SoI-Trailblazer/SoI_Path_Professions: SoI_Path_Professions
+  SoI_Path/SoI_Path_Professions: SoI_Path_Professions
+  SoI_Path/SoI_Path: SoI_Path
 
 ignore:
   - CHANGES.md
