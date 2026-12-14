@@ -62,15 +62,18 @@ changes that reset what players have.
    python -I tests/test_soi.py SoI_Path
    git tag -a v0.9.0 -m 0.9.0
    ```
-3. Build the zip from the tag (committed files only, the two addon folders inside):
-   ```powershell
-   git archive -9 --format=zip -o SoI_Path-0.9.0.zip v0.9.0 SoI_Path SoI_Path_Professions
-   ```
-4. On CurseForge: the project's Files tab > Upload file, pick the zip, game version WoW Forever 1.60.1,
-   release type Release (or Beta), and paste the version's `CHANGES.md` section as the changelog.
+3. Push the commit and the tag to GitHub. CurseForge's packager (project 1865967, Source > Automatic Packaging)
+   builds the zip from `.pkgmeta`, the two addon folders only, with `CHANGES.md` as the changelog. A tag without
+   "alpha" or "beta" in its name becomes a Release file; with "Package all commits" on, every other push is an Alpha.
    Friends with the CurseForge app get the update by themselves.
 
-Once the CurseForge project exists, add its id under `## Version` in the .toc: `## X-Curse-Project-ID: <id>`.
+   This needs a GitHub webhook (repository Settings > Webhooks) with the payload URL
+   `https://www.curseforge.com/api/projects/1865967/package?token=<CurseForge API token>`.
+
+To build the same zip by hand (committed files only), for example to upload it yourself:
+```powershell
+git archive -9 --format=zip -o SoI_Path-0.9.0.zip v0.9.0 SoI_Path SoI_Path_Professions
+```
 
 ## Addon files
 

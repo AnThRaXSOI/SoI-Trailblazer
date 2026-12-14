@@ -1,0 +1,23 @@
+# CurseForge's packager (project > Source > Automatic Packaging): ship only the two addon folders, as README's zip does.
+# The package folder is not called SoI_Path, so no folder is moved onto itself.
+package-as: SoI-Trailblazer
+
+move-folders:
+  SoI-Trailblazer/SoI_Path: SoI_Path
+  SoI-Trailblazer/SoI_Path_Professions: SoI_Path_Professions
+
+ignore:
+  - CHANGES.md
+  - CLAUDE.md
+  - COMPARISON.md
+  - HANDOFF.md
+  - LICENSE.md
+  - README.md
+  - mock
+  - planner
+  - tests
+  - tools
+
+manual-changelog:
+  filename: CHANGES.md
+  markup-type: markdown
