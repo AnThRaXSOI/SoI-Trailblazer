@@ -173,12 +173,82 @@ local function departures()
     SoIPathDB.departs[realm] = SoIPathDB.departs[realm] or {}
     return SoIPathDB.departs[realm]
 end
+-- How long a sighting is trusted: an hour on the data's loop length (a few seconds off a loop adds up), 6 hours once
+-- two sightings have measured the real loop on this realm.
+local function trustFor(d) return d.loop and SEEN_FOR or 3600 end
 -- Seconds from server time `at` until edge e leaves its dock, or nil while untimed.
+ns.TravelTimed = true
 local function nextDeparture(e, at)
+    if not ns.TravelTimed then return nil end
     local now, d = serverNow(), e.id and departures()[e.id]
-    if not (now and d and at and now - d.seen <= SEEN_FOR) then return nil end
-    return (d.epoch + e.offset - at) % e[4]
+    if not (now and d and at and now - d.seen <= trustFor(d)) then return nil end
+    local loop = d.loop or e[4]
+    local offset = e.offset * loop / e[4] -- the other end's wait scales with the measured loop
+    return (d.epoch + offset - at) % loop
 end
+
+-- Sharing sightings, like ForeverTransport: every Trailblazer user in your party, raid, guild or the addon's hidden
+-- channel gets each new sighting, and asks for them at login. Server time is the realm's, so a sighting is the same
+-- for everyone. Off in Settings ("Share boat and zeppelin times").
+local SHARE, CHANNEL = "SoIPathT", "SoITrailblazer"
+C_ChatInfo.RegisterAddonMessagePrefix(SHARE)
+function ns.ShareTravelOn() local c = ns.Char(); return not (c and c.shareTravel == false) end
+local function channelIndex()
+    local id = GetChannelName and GetChannelName(CHANNEL)
+    return type(id) == "number" and id > 0 and id or nil
+end
+local function joinChannel()
+    if not ns.ShareTravelOn() or channelIndex() or not JoinTemporaryChannel then return end
+    pcall(JoinTemporaryChannel, CHANNEL)
+    -- keep it out of the chat windows: it only carries addon messages
+    if ChatFrame_RemoveChannel then for i = 1, (NUM_CHAT_WINDOWS or 10) do local cf = _G["ChatFrame" .. i]; if cf then pcall(ChatFrame_RemoveChannel, cf, CHANNEL) end end end
+end
+local function broadcast(msg)
+    if not ns.ShareTravelOn() then return end
+    if IsInGroup() then C_ChatInfo.SendAddonMessage(SHARE, msg, IsInRaid() and "RAID" or "PARTY") end
+    if IsInGuild and IsInGuild() then C_ChatInfo.SendAddonMessage(SHARE, msg, "GUILD") end
+    local ch = channelIndex()
+    if ch then C_ChatInfo.SendAddonMessage(SHARE, msg, "CHANNEL", ch) end
+end
+local function sightingMsg(id, d)
+    return table.concat({ "D", id, math.floor(d.epoch), math.floor(d.seen), d.loop and ("%.1f"):format(d.loop) or "" }, "\t")
+end
+-- Keep a sighting if it's newer than ours and believable (not from the future, not stale, a sane loop).
+local function take(id, epoch, seen, loop)
+    local now = serverNow()
+    if not (now and epoch and seen) or seen > now + 60 or now - seen > SEEN_FOR or (loop and (loop < 60 or loop > 3600)) then return false end
+    local mine = departures()[id]
+    if mine and mine.seen >= seen then return false end
+    departures()[id] = { epoch = epoch, seen = seen, loop = loop or (mine and mine.loop), shared = true }
+    return true
+end
+ns.TravelTake = take
+local lastAnswer = 0
+function ns.HandleTravelMessage(msg)
+    local kind, id, a, b, c = strsplit("\t", msg or "")
+    if kind == "D" and id then take(id, tonumber(a), tonumber(b), tonumber(c))
+    elseif kind == "R" then -- someone asked: send ours, once a minute at most, a moment later so not everyone answers at once
+        local now = serverNow()
+        if not now or now - lastAnswer < 60 then return end
+        lastAnswer = now
+        C_Timer.After(math.random(2, 8), function()
+            for sid, d in pairs(departures()) do
+                if now - d.seen <= trustFor(d) then broadcast(sightingMsg(sid, d)) end
+            end
+        end)
+    end
+end
+local share = CreateFrame("Frame")
+share:RegisterEvent("CHAT_MSG_ADDON"); share:RegisterEvent("PLAYER_ENTERING_WORLD")
+share:SetScript("OnEvent", function(_, event, prefix, msg)
+    if event == "CHAT_MSG_ADDON" then
+        if prefix == SHARE then ns.HandleTravelMessage(msg) end
+    else
+        share:UnregisterEvent("PLAYER_ENTERING_WORLD")
+        C_Timer.After(10, function() joinChannel(); C_Timer.After(5, function() broadcast("R") end) end)
+    end
+end)
+
 local atDock = {} -- [edge] = server time you were last at its dock
 local function watch()
     local n, now = network(), serverNow()
@@ -193,7 +263,16 @@ local function watch()
                 elseif to[1] == pc and dist(to, here) <= DOCK and atDock[e] then
                     local took = now - atDock[e]
                     if took >= e.ride * 0.6 and took <= e.ride + 60 then -- the ride, not a hearth or a portal
-                        departures()[e.id] = { epoch = atDock[e] - e.offset, seen = now }
+                        local old, epoch = departures()[e.id], atDock[e] - e.offset
+                        local d = { epoch = epoch, seen = now, loop = old and old.loop }
+                        -- two of your own sightings a whole number of loops apart measure the real loop length
+                        if old and not old.shared and now - old.seen <= SEEN_FOR then
+                            local n_ = math.floor((epoch - old.epoch) / e[4] + 0.5)
+                            local per = n_ >= 1 and (epoch - old.epoch) / n_
+                            if per and math.abs(per - e[4]) <= e[4] * 0.1 then d.loop = per end
+                        end
+                        departures()[e.id] = d
+                        broadcast(sightingMsg(e.id, d))
                     end
                     atDock[e] = nil
                 end

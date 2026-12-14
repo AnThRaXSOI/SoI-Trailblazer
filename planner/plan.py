@@ -361,11 +361,13 @@ def mob_xp(lvl): return 5 * lvl + 45
 def grind_rate(lvl): return mob_xp(lvl) / GRIND_KILL
 
 # ---- simulation --------------------------------------------------------------
-def simulate(pool, grind_when_worse):
+def simulate(pool, grind_when_worse, everything=False):
     UNLOCKS = {}  # quest -> the quests in this pool it is a prerequisite of
     for q2 in pool.values():
         for p in set(q2["single"]) | set(q2["group"]): UNLOCKS.setdefault(p, []).append(q2)
-    """Greedy route over `pool` (qid -> quest). Returns steps, total seconds, final level, per-quest cost/xp."""
+    """Greedy route over `pool` (qid -> quest). Returns steps, total seconds, final level, per-quest cost/xp.
+    everything (completionist): every quest in the pool that opens up, grey ones and those after level 60 included,
+    each scored at its full XP so a zone is cleared while you're there rather than left for a trip back."""
     S = dict(lvl=1, xp=0, t=0.0)
     log, done_obj, done, steps = set(), set(), set(), []
     cost, got = {}, {}
@@ -411,13 +413,15 @@ def simulate(pool, grind_when_worse):
     def actions():
         lvl = S["lvl"]
         for q in pool.values():
-            if q["qlvl"] < lvl - 9 and q["id"] not in log: continue  # gray: not worth starting
+            if not everything and q["qlvl"] < lvl - 9 and q["id"] not in log: continue  # gray: not worth starting
             if available(q) and len(log) < 20 and q["qlvl"] <= lvl + ACCEPT_AHEAD: yield ("accept", q, q["start"])
             if q["id"] in log:
                 if q["target"] and q["id"] not in done_obj and q["qlvl"] <= lvl + 2: yield ("complete", q, q["target"])
                 if not q["target"] or q["id"] in done_obj: yield ("turnin", q, q["finish"])
 
-    def value(kind, q): return mod_xp(q["xp"], q["qlvl"], S["lvl"]) + (q["kills"] * mob_xp(S["lvl"]) if kind != "turnin" else 0)
+    def value(kind, q):
+        xp = q["xp"] if everything else mod_xp(q["xp"], q["qlvl"], S["lvl"])
+        return xp + (q["kills"] * mob_xp(S["lvl"]) if kind != "turnin" else 0)
     def remaining(kind, q):
         tgt, lvl = q["target"] or q["finish"], S["lvl"]
         if kind == "accept": return 1 + travel(q["start"], tgt, lvl) + (q["work"] if q["target"] else 0) + travel(tgt, q["finish"], lvl)
@@ -425,7 +429,7 @@ def simulate(pool, grind_when_worse):
         return 1.0
 
     guard = 0
-    while S["lvl"] < A.to and guard < 20000:
+    while (S["lvl"] < A.to or everything) and guard < 50000:
         guard += 1
         lvl, best = S["lvl"], None
         NAV["t"] = S["t"]
@@ -445,6 +449,7 @@ def simulate(pool, grind_when_worse):
                        for k2, q2, at2 in later), default=s1)
             if not best or nxt > best[0]: best = (nxt, kind, q, at)
         if best: best = (cands[0][0],) + best[1:]  # the grind check below compares one move's rate
+        if not best and S["lvl"] >= A.to: break  # everything: nothing left that opens up
         if not best or (grind_when_worse and best[0] < grind_rate(lvl)):
             # Grind in short bursts, then look at quests again: one more level often unlocks better ones.
             need = XP_TO_LEVEL[lvl] - S["xp"]
@@ -491,7 +496,19 @@ def simulate(pool, grind_when_worse):
                 lvl_at = S["lvl"]; gain(mod_xp(q2["xp"], q2["qlvl"], S["lvl"]), q2["id"]); got.setdefault("lvl", {})[q2["id"]] = lvl_at
     return steps, S["t"], S["lvl"], cost, got
 
-steps, t, lvl, cost, got = simulate(quests, False)
+GRIND_WORSE = _env("SOI_GRIND_WORSE", "0") == "1"
+steps, t, lvl, cost, got = simulate(quests, False, everything=A.mode == "completionist")
+if A.debug and A.mode == "completionist":  # what the route leaves out, and why
+    did = {s["id"] for s in steps if s["kind"] == "turnin"}
+    why = {}
+    for qid, q in quests.items():
+        if qid in did: continue
+        pre = set(q["group"]) | set(q["single"])
+        r = ("needs a quest outside the pool" if pre - set(quests) else "needs a quest the route skipped" if pre - did
+             else "alternative done instead" if set(q["excl"]) & did else "never picked")
+        why.setdefault(r, []).append(qid)
+    print(f"  pool {len(quests)}, done {len(did)}; left out: " + ", ".join(f"{k} {len(v)}" for k, v in why.items()))
+    for k, v in why.items(): print(f"    {k}: " + " ".join(f"{i}:{quests[i]['name']}" for i in v[:12]))
 if A.mode == "speed":
     # Drop quests whose real cost in the full route was poor XP/second, route again, keep the fastest result.
     full = (steps, t, lvl, cost, got)
@@ -502,17 +519,19 @@ if A.mode == "speed":
     for factor in [i / 20 for i in range(1, 31)]:
         _, _, _, c0, g0 = full
         slow = {qid for qid in quests if qid in c0 and g0.get(qid, 0) / max(c0[qid], 1) < factor * grind_rate(g0.get("lvl", {}).get(qid, 30))}
-        trial = simulate({k: v for k, v in quests.items() if k in c0 and k not in slow}, False)
+        trial = simulate({k: v for k, v in quests.items() if k in c0 and k not in slow}, GRIND_WORSE)
         if A.debug: print(f"  factor {factor}: dropped {len(slow)}, {trial[1] / 3600:.1f} h")
         if trial[2] >= A.to and trial[1] < best[1]: best = trial
     steps, t, lvl, cost, got = best
 
 # ---- output ------------------------------------------------------------------
+# the estimate is the time to A.to; completionist carries on past it (the addon's "Level 60 in ~" reads it)
+t_to = next((s["t"] for s in steps if s.get("lvl", 0) >= A.to), t)
 turnins = [s for s in steps if s["kind"] == "turnin"]
 # zone changes between quest steps (fly/hearth/bind steps are how you change zones, not extra changes)
 qsteps = [s for s in steps if s.get("id") and s.get("map")]
 switches = sum(1 for a, b in zip(qsteps, qsteps[1:]) if a["map"] != b["map"])
-print(f"{A.race} {A.mode}: {switches} zone changes, level {lvl} in ~{t / 3600:.1f} h, {len(turnins)} quests ({sum(s['new'] for s in turnins)} new), "
+print(f"{A.race} {A.mode}: {switches} zone changes, level {lvl} in ~{t_to / 3600:.1f} h (all done ~{t / 3600:.1f} h), {len(turnins)} quests ({sum(s['new'] for s in turnins)} new), "
       f"{sum(1 for s in steps if s['kind'] == 'level')} grind stops, {len(steps)} steps")
 
 def lua_str(s): return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -551,4 +570,4 @@ if out_dir.name == "Routes":
 with open(A.out, "w") as f:
     f.write("local _, ns = ...\n-- Calculated by planner/plan.py from QuestieDB data (GPLv3). Do not hand-edit; re-run the planner.\n")
     f.write(f'ns.RegisterRoute({{ name = {lua_str(f"Leveling 1-{A.to}")}, mode = {lua_str(A.mode)}, race = {lua_str(A.race)}, '
-            f'estimate = {int(t)}, data = [[\n' + "\n".join(lines) + "\n]] })\n")
+            f'estimate = {int(t_to)}, data = [[\n' + "\n".join(lines) + "\n]] })\n")

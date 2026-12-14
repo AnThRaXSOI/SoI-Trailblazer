@@ -9,7 +9,7 @@ local hub = ns.Panel(UIParent, "SoIPathHub", 1060, 680)
 hub:SetPoint("CENTER"); hub:SetFrameStrata("HIGH"); hub:Hide()
 ns.Movable(hub)
 hub:SetResizable(true)
-if hub.SetResizeBounds then hub:SetResizeBounds(860, 480, 1600, 1100) else hub:SetMinResize(860, 480); hub:SetMaxResize(1600, 1100) end
+if hub.SetResizeBounds then hub:SetResizeBounds(860, 540, 1600, 1100) else hub:SetMinResize(860, 540); hub:SetMaxResize(1600, 1100) end
 tinsert(UISpecialFrames, "SoIPathHub") -- Escape closes it
 ns.Shadow(hub)
 
@@ -51,14 +51,14 @@ end
 -- Navigation ----------------------------------------------------------------------
 local nav = ns.Panel(hub, nil, 200, nil, { 0.04, 0.025, 0.07, 1 }, C.line)
 nav:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, 1); nav:SetPoint("BOTTOMLEFT", 1, 1)
-local PAGES = { "Overview", "Leveling", "Class quests", "Dungeons", "Events", "Reputations", "Professions", "Party", "Settings" }
+local PAGES = { "Overview", "Leveling", "Class quests", "Dungeons", "Events", "Reputations", "Professions", "Party", "Settings", "Info" }
 local PAGE_GLYPH = { Overview = "overview", Leveling = "leveling", ["Class quests"] = "class", Dungeons = "dungeons",
-    Events = "events", Reputations = "reputations", Professions = "professions", Party = "party", Settings = "settings" }
+    Events = "events", Reputations = "reputations", Professions = "professions", Party = "party", Settings = "settings", Info = "info" }
 local current = "Overview"
 local navButtons = {}
 for i, name in ipairs(PAGES) do
     local b = ns.Panel(nav, nil, 180, 34, { 0, 0, 0, 0 }, { 0, 0, 0, 0 })
-    b:SetPoint("TOPLEFT", 10, -14 - (i - 1) * 38 - (name == "Settings" and 22 or 0)); b:EnableMouse(true)
+    b:SetPoint("TOPLEFT", 10, -14 - (i - 1) * 38 - ((name == "Settings" or name == "Info") and 22 or 0)); b:EnableMouse(true)
     b.icon = ns.Glyph(b, PAGE_GLYPH[name], 16, C.faint, "ARTWORK"); b.icon:SetPoint("LEFT", 12, 0)
     b.t = ns.Text(b, 12); b.t:SetPoint("LEFT", 38, 0); b.t:SetText(name)
     b.badge = ns.Panel(b, nil, 22, 16, { 1, 1, 1, 0.06 }, { 0, 0, 0, 0 }); b.badge:SetPoint("RIGHT", -8, 0)
@@ -455,6 +455,36 @@ draw.Overview = function()
     Title("Overview", "Where you are and what's worth doing next.")
     local g = ns.Guide()
     local s = ns.Step()
+    -- At a glance: your level, the route so far, this zone, and the route's time to your next level.
+    local route = ns.LevelingGuide()
+    if route and route.steps and #route.steps > 0 then
+        local at = math.min(ns.GuideStep(route), #route.steps)
+        local done, total = 0, 0
+        for _, st in ipairs(route.steps) do
+            if st[1] == "turnin" then total = total + 1; if ns.QuestDone(st[2]) then done = done + 1 end end
+        end
+        local sec = ns.SectionAt(route, at)
+        local qd, qt, sd, sn = 0, 0, 0, 0
+        if sec then qd, qt, sd, sn = ns.SectionProgress(route, sec) end
+        local here, nextLvl = route.steps[at], nil
+        for j = at, #route.steps do if (route.steps[j].lvl or 0) > lvl then nextLvl = route.steps[j]; break end end
+        local xp, max = UnitXP("player"), math.max(1, UnitXPMax("player"))
+        Tiles({ { ("%d"):format(lvl), ("level · %d%% to %d"):format(math.floor(xp / max * 100), lvl + 1) },
+            { ("%d / %d"):format(done, total), "route quests done", C.accent },
+            { ("%d / %d"):format(qd, qt), sec and ("quests in " .. ns.SectionName(sec)) or "quests here" },
+            { nextLvl and here and ("~" .. fmtTime(math.max(0, (nextLvl.t or 0) - (here.t or 0)))) or "-", "to the next level on the route" } })
+        if sec then
+            local secs = ns.Sections(route)
+            local _, n = ns.SectionAt(route, at)
+            local nxt = secs[(n or 0) + 1]
+            local a, b = route.steps[sec.from].lvl or 1, route.steps[sec.to].lvl or 1
+            Section("THIS PART OF YOUR ROUTE")
+            Row({ caret = "here", title = ("%s (%d-%d)"):format(ns.SectionName(sec), a, b), titleW = 230,
+                sub = ("%d of %d steps done here%s"):format(sd, sn, nxt and (" · next: " .. ns.SectionName(nxt)) or " · the last part"),
+                meter = qt > 0 and qd / qt or 0, meterLabel = ("%d / %d quests"):format(qd, qt),
+                onClick = function() ns.Follow(route); ns.ShowGuideWindow() end, tip = "Follow your route here in the guide window" })
+        end
+    end
     if g and s then
         Row({ title = ("Following: %s"):format(g.kind == "profession" and g.name or (g.name .. " · " .. ns.Mode())),
             sub = ns.StepTitle(s) .. "  ·  " .. ns.StepWhere(s), caret = "here", right = ("step %d of %d"):format(ns.StepIndex(), #g.steps),
@@ -475,9 +505,17 @@ draw.Overview = function()
         onClick = function() current = "Class quests"; ns.UpdateHub() end })
     Section("PROFESSIONS")
     for _, skill in ipairs(ns.OverviewSkills()) do
-        local rank = ns.Skill(skill)
-        Row({ title = skill, meter = rank / 300, meterLabel = ("%d / 300"):format(rank), titleW = 160,
+        local rank, max = ns.Skill(skill)
+        local following = g and g.kind == "profession" and g.skill == skill
+        local hint = max == 0 and "Not learned yet"
+            or (max < 300 and rank >= max - 10) and ("Near your cap of %d: train the next rank"):format(max)
+            or following and "Following its guide" or ""
+        Row({ title = skill, sub = hint, meter = rank / 300, meterLabel = ("%d / 300"):format(rank), titleW = 160,
             onClick = function() current = "Professions"; ns.UpdateHub() end })
+    end
+    if IsInGroup() and ns.PartySummary then
+        Section("PARTY")
+        Text(ns.PartySummary(), 11, C.dim, 0, 6)
     end
 end
 
@@ -722,6 +760,7 @@ local function levels(g, skill)
 end
 
 local cookingVariant, cookingPicked
+local profOpen = {} -- [skill] = true/false once clicked
 draw.Professions = function()
     if not cookingPicked then
         cookingPicked = true
@@ -729,29 +768,72 @@ draw.Professions = function()
         if g and g.skill == "Cooking" then cookingVariant = g.variant end
     end
     Title("Profession guides", "Follow one in the guide window. Your leveling route keeps its place.")
-    -- every skill with a guide: the ones you have first, then A-Z (pairs like Herbalism + Alchemy sit under the first)
+    -- every guide but First Aid, Cooking and Fishing lives in the second addon: say so when the game won't load it
+    local info = C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded or function() return false end)("SoI_Path_Professions")
+    if info and not loaded then
+        local _, _, _, loadable, reason = info("SoI_Path_Professions")
+        if not loadable then
+            Text(("The profession guides from Polestar need the \"SoI - Trailblazer: Professions\" addon, and the game won't load it (%s). "
+                .. "Turn it on in the AddOns list on the character screen, or reinstall Trailblazer if it's missing."):format(
+                (_G["ADDON_" .. tostring(reason)] or tostring(reason or "not found")):lower()), 11, GOLD, 0, 8)
+        end
+    end
+    -- every skill with a guide, A-Z (pairs like Herbalism + Alchemy sit under the first), each one folding open
     local skills, seen = {}, {}
     for _, g in ipairs(ns.guides) do
         if g.kind == "profession" and not seen[g.skill] then seen[g.skill] = true; skills[#skills + 1] = g.skill end
     end
-    table.sort(skills, function(a, b)
-        local ha, hb = select(2, ns.Skill(a)) > 0, select(2, ns.Skill(b)) > 0
-        if ha ~= hb then return ha end
-        return a < b
-    end)
+    table.sort(skills)
+    local followed = ns.Guide() and ns.Guide().kind == "profession" and ns.Guide().skill
     for _, skill in ipairs(skills) do
         local shown = matches(skill) -- or one of its guides matches the search (no goto: the game's Lua is 5.1)
         for _, g in ipairs(ns.guides) do if g.kind == "profession" and levels(g, skill) and matches(g.name) then shown = true end end
         if shown then
             local rank, max = ns.Skill(skill)
-            Row({ title = skill, sub = max > 0 and ("Skill %d of %d"):format(rank, max) or "Not learned yet", meter = rank / 300,
-                meterLabel = ("%d / 300"):format(rank), titleW = 200, gap = 4 })
-            if skill == "Cooking" then
+            -- closed until clicked, except the one you follow and any while searching
+            local open = profOpen[skill]
+            if open == nil then open = skill == followed or query() ~= "" end
+            Row({ caret = open and "open" or "closed", title = skill, sub = max > 0 and ("Skill %d of %d"):format(rank, max) or "Not learned yet",
+                meter = rank / 300, meterLabel = ("%d / 300"):format(rank), titleW = 200, gap = 4,
+                onClick = function() profOpen[skill] = not open; ns.UpdateHub() end })
+            if open and skill == "Cooking" then
                 local saved = y
                 Pills({ { "Regular", cookingVariant == nil, function() cookingVariant, cookingPicked = nil, true; ns.UpdateHub() end },
                     { "Level with Fishing", cookingVariant == "fishing", function() cookingVariant, cookingPicked = "fishing", true; ns.UpdateHub() end } })
             end
-            for _, g in ipairs(ns.guides) do
+            -- its specialisations (from the guide index): pick one, and the guide follows that one's quests
+            local groups, order = {}, {}
+            for _, g in ipairs(open and ns.guides or {}) do
+                for _, sp in ipairs(g.kind == "profession" and g.specs or {}) do
+                    if sp[4] == skill then
+                        local key = sp[5]
+                        if not groups[key] then groups[key] = { ids = {}, names = {}, seen = {}, after = sp[6] }; order[#order + 1] = key end
+                        local grp = groups[key]
+                        if not grp.seen[sp[1]] then grp.seen[sp[1]] = true; grp.ids[#grp.ids + 1] = sp[1]; grp.names[#grp.names + 1] = { sp[1], sp[2], sp[3] } end
+                    end
+                end
+            end
+            local picked = {} -- spell -> true for each group's choice, so a follow-up choice (a Weaponsmith's master) shows after it
+            for _, key in ipairs(order) do local c = ns.ProfSpec(groups[key].ids); if c then picked[c] = true end end
+            for _, key in ipairs(order) do
+                local grp = groups[key]
+                local chosen, learned = ns.ProfSpec(grp.ids)
+                if grp.after and not picked[grp.after] then grp = nil end
+                if grp then
+                local pills, notes = {}, {}
+                for _, o in ipairs(grp.names) do
+                    pills[#pills + 1] = { o[2], o[1] == chosen, function()
+                        if not learned then ns.SetProfSpec(grp.ids, chosen ~= o[1] and o[1] or nil); ns.UpdateHub() end
+                    end }
+                    notes[#notes + 1] = ("|cffffffff%s|r: %s"):format(o[2], o[3])
+                end
+                Text(learned and "Specialization (learned)" or "Specialization: pick one, and the guide takes you through its quests", 10, C.dim, 24, 2)
+                Pills(pills)
+                Text(table.concat(notes, "   ·   "), 10, C.dim, 24, 6)
+                end
+            end
+            for _, g in ipairs(open and ns.guides or {}) do
                 if g.kind == "profession" and levels(g, skill) and (skill ~= "Cooking" or g.source or g.variant == cookingVariant) then
                     -- Polestar's guides: the index's step count, so listing them doesn't load SoI_Path_Professions
                     local n = g.steps and #g.steps or g.n or 0
@@ -762,10 +844,56 @@ draw.Professions = function()
                         onClick = function() ns.Follow(g); ns.ShowGuideWindow() end })
                 end
             end
-            Gap(10)
+            Gap(open and 10 or 2)
         end
     end
     Text("First Aid, Cooking and Fishing are ours; the other guides are Polestar's (GPL), with its recipes and stop points.", 10, C.dim)
+end
+
+-- Info: every slash command and the mouse shortcuts, in one place.
+ns.COMMANDS = {
+    { "/soi", "Open or close this window (also /soi options)." },
+    { "/soi guide", "Show or hide the guide window." },
+    { "/soi next  ·  /soi prev", "Go to the next or previous step." },
+    { "/soi skip", "Skip the step you're on." },
+    { "/soi mode speed  ·  /soi mode completionist", "Switch your leveling route: the quick way to 60, or every quest." },
+    { "/soi way 45.2 33.1 Name", "Add a waypoint on the map you're on. The arrow goes to your waypoints first, in order." },
+    { "/soi way", "List your waypoints." },
+    { "/soi way clear", "Remove all your waypoints." },
+    { "/soi size 90-200", "Size of every window and its text, in percent." },
+    { "/soi talents  ·  /soi talents <spec>  ·  /soi talents auto", "List the leveling talent builds, pick one, or follow your spent points." },
+    { "/soi check", "What the game reports for the current step (for bug reports)." },
+    { "/soi where", "Your position read three ways, and the arrow's target (for bug reports)." },
+    { "/soi verify", "Check the talent and travel data against the game; saved for bug reports." },
+    { "/path", "Same as /soi." },
+}
+ns.SHORTCUTS = {
+    { "Ctrl + right-click the world map", "Add a waypoint there." },
+    { "Right-click the arrow", "Skip your current waypoint." },
+    { "Guide window tabs", "Every guide you follow gets a tab. Click: follow it (each keeps its place). Right-click: close. Shift+click: a second arrow for it." },
+    { "Fold / hide buttons on the guide window", "Fold it to its title bar, or hide it (/soi guide brings it back)." },
+    { "Click the guide window's title", "Pick a guide: a part of your route, a zone, a profession." },
+    { "Mouse wheel over the step list", "Look further ahead without moving your step." },
+    { "Hold Shift at a quest giver", "Accept, hand in and choose rewards yourself this time." },
+    { "Drag a window's edge or its corner", "Move the windows; the guide window resizes from its corner." },
+    { "Key Bindings > SoI - Trailblazer", "A key for the quest item button." },
+}
+draw.Info = function()
+    Title("Info", "Slash commands and shortcuts. Type the commands in the chat box.")
+    Section("Slash commands")
+    for _, c in ipairs(ns.COMMANDS) do
+        Text("|cffffffff" .. c[1] .. "|r", 12, C.txt, 0, 1)
+        Text(c[2], 11, C.dim, 16, 7)
+    end
+    Section("Mouse and keys")
+    for _, c in ipairs(ns.SHORTCUTS) do
+        Text("|cffffffff" .. c[1] .. "|r", 12, C.txt, 0, 1)
+        Text(c[2], 11, C.dim, 16, 7)
+    end
+    Section("Version")
+    local meta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+    Text(("SoI - Trailblazer %s, from Seeds of Insanity. What changed: the changelog on the addon's CurseForge page."):format(
+        meta and ("v" .. (meta("SoI_Path", "Version") or "?")) or ""), 11, C.dim, 0, 6)
 end
 
 draw.Party = function()
@@ -820,6 +948,9 @@ draw.Settings = function()
     Toggle(ns.TrainPromptOn(), "Ask me to train class spells",
         "When you have new spells to learn, ask whether to go to the nearest class trainer now.",
         function() char.trainPrompt = not ns.TrainPromptOn(); ns.UpdateHub() end)
+    Toggle(ns.ShareTravelOn(), "Share boat and zeppelin times",
+        "With other Trailblazer users in your party, guild and the addon's hidden channel, so everyone's countdowns stay right. Takes effect after /reload.",
+        function() char.shareTravel = not ns.ShareTravelOn(); ns.UpdateHub() end)
     Section("Guide window")
     -- Size: every window of the addon (guide, hub, arrow, item button, questions); for anyone who finds text small
     Text("Size of the addon's windows and text", 12, C.txt, 0, 4)
@@ -828,6 +959,18 @@ draw.Settings = function()
         pills[#pills + 1] = { ("%d%%"):format(math.floor(s * 100 + 0.5)), math.abs(ns.UIScale() - s) < 0.01, function() ns.SetUIScale(s); ns.UpdateHub() end }
     end
     Pills(pills)
+    Text("Arrow style", 12, C.txt, 0, 4)
+    local styles = {}
+    for _, st in ipairs(ns.ARROW_STYLES) do
+        styles[#styles + 1] = { st[2], ns.ArrowStyle() == st[1], function() ns.SetArrowStyle(st[1]); ns.UpdateHub() end }
+    end
+    Pills(styles)
+    Text("Path line on the map and minimap", 12, C.txt, 0, 4)
+    local paths = {}
+    for _, st in ipairs(ns.PATH_STYLES) do
+        paths[#paths + 1] = { st[2], ns.PathStyle() == st[1], function() ns.SetPathStyle(st[1]); ns.UpdateHub() end }
+    end
+    Pills(paths)
     Toggle(ns.GuideWindowShown(), "Show the guide window", "The step-by-step window. /soi guide also toggles it.",
         function() ns.ToggleGuide(); ns.UpdateHub() end)
     Toggle(char.lockGuide, "Lock the guide window", "Stops it from being dragged by accident.",

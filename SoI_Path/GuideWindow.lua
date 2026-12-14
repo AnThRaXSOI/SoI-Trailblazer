@@ -3,6 +3,7 @@ local _, ns = ...
 -- Resizable from the bottom-right corner; the next-steps list grows with the window.
 local C = ns.C
 local MAX_ROWS, CARD_TOP, CARD_MIN, ROW_GAP = 14, 80, 170, 2
+local tabsH = 0 -- the tab strip's height while two or more guides are open (pushes the body down)
 local peek, peekGroup = 0, nil -- mouse wheel looks further down the step list without moving your step
 
 local f = ns.Panel(UIParent, "SoIPathGuide", 340, 470)
@@ -29,7 +30,13 @@ local logo = ns.Logo(f, 22); logo:SetPoint("TOPLEFT", 11, -9)
 local gear = ns.IconButton(f, "gear", 22, "Options and more\n|cff9e94b8Settings, talents, dungeons, class quests, party|r",
     function() ns.ToggleHub() end)
 gear:SetPoint("TOPRIGHT", -8, -9)
-local pill = ns.Pill(f, "SPEED"); pill:SetPoint("RIGHT", gear, "LEFT", -6, 0)
+-- Fold to the header bar (the arrow keeps going) and hide; /soi guide brings it back.
+local hideBtn = ns.IconButton(f, "close", 22, "Hide the guide window\n|cff9e94b8The arrow keeps going. /soi guide shows it again.|r",
+    function() f:Hide() end)
+hideBtn:SetPoint("RIGHT", gear, "LEFT", -2, 0)
+local foldBtn = ns.IconButton(f, "chevdown", 22, nil, function() ns.FoldGuide(not ns.GuideFolded()) end)
+foldBtn:SetPoint("RIGHT", hideBtn, "LEFT", -2, 0)
+local pill = ns.Pill(f, "SPEED"); pill:SetPoint("RIGHT", foldBtn, "LEFT", -6, 0)
 pill:SetScript("OnMouseUp", function() ns.SetMode(ns.Mode() == "speed" and "completionist" or "speed") end)
 local title = ns.Text(f, 12, C.txt, nil, true); title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 8, 0); title:SetPoint("RIGHT", pill, "LEFT", -6, 0)
 title:SetWordWrap(false); title:SetText("Leveling Path")
@@ -159,7 +166,21 @@ function ns.ProfessionDetail(g, s)
             lines[#lines + 1] = have >= need and ("|cff5ee38a%s  %d / %d|r"):format(m[3], have, need)
                 or ("|cffff6b6b%s  %d / %d — need %d|r"):format(m[3], have, need, need - have)
         end
-    elseif s.note then lines[#lines + 1] = s.note end
+    end
+    if s[1] == "spec" then -- each option for your faction: its trainer and what it's for
+        local chosen, learned = ns.ProfSpec(ns.SpecIds(s))
+        local fac, seen = ns.Faction(), {}
+        for _, o in ipairs(s.opts or {}) do
+            if o[9]:find(fac, 1, true) and not seen[o[1]] then
+                seen[o[1]] = true
+                lines[#lines + 1] = ("%s|cffffffff%s|r  ·  %s, %s%s"):format(o[1] == chosen and "|cff5ee38a> |r" or "", o[2], o[3], o[4],
+                    o[8] ~= "" and ("\n    |cff9e94b8%s|r"):format(o[8]) or "")
+            end
+        end
+        lines[#lines + 1] = learned and "|cff5ee38aLearned.|r"
+            or "Pick one on the Professions page (/soi options), then talk to its trainer. Skip if you'd rather not choose yet."
+    end
+    if s.note then lines[#lines + 1] = "|cffffd166" .. s.note .. "|r" end
     if (s[1] == "craft" or s[1] == "learn") and ns.RecipeLine then
         local r = ns.RecipeLine(s)
         if r then lines[#lines + 1] = r end
@@ -256,13 +277,20 @@ end
 -- One goal line (Zygor's "accept X" / RestedXP's checkbox line): icon, verb and quest; done lines are checked and grey.
 -- Objective steps you're on list the quest log's objective lines under them.
 local ICON = { accept = "Interface\\GossipFrame\\AvailableQuestIcon", turnin = "Interface\\GossipFrame\\ActiveQuestIcon",
+    unfinished = "Interface\\GossipFrame\\IncompleteQuestIcon", -- the game's grey ?: a hand-in that isn't ready yet
     done = "Interface\\RaidFrame\\ReadyCheck-Ready", other = "Interface\\RaidFrame\\ReadyCheck-Waiting" }
+local function goalIcon(st, isDone)
+    if isDone then return ICON.done end
+    if st[1] == "turnin" and not ns.QuestComplete(st[2]) then return ICON.unfinished end
+    return ICON[st[1]] or ICON.other
+end
+ns.GoalIcon = goalIcon
 local function goalLine(g, j, withObjectives)
     local st = g.steps[j]
     local isDone = behind(g, j)
     local text = ns.StepTitle(st) .. (st.new and (" " .. ns.NEW) or "")
     if isDone then text = "|cff6b6185" .. text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r" end
-    local line = ("|T%s:14:14|t %s"):format(isDone and ICON.done or ICON[st[1]] or ICON.other, text)
+    local line = ("|T%s:14:14|t %s"):format(goalIcon(st, isDone), text)
     local obj = not isDone and ns.ObjectiveLines(st, not withObjectives) or ""
     if obj ~= "" then line = line .. "\n" .. obj:gsub("([^\n]+)", "      %1") end
     return line
@@ -334,7 +362,8 @@ function ns.UpdateGuide()
     if sec then
         local a, b = g.steps[sec.from].lvl or 1, g.steps[sec.to].lvl or 1
         title:SetText(("%s (%d-%d)"):format(ns.SectionName(sec), a, b) .. CHEVRON)
-        sub:SetText(("Leveling · part %d of %d · click to pick a guide"):format(secN, #ns.Sections(g)))
+        local qd, qt = ns.SectionProgress(g, sec)
+        sub:SetText(("Part %d of %d · |cffffffff%d of %d|r quests done here · click to pick a guide"):format(secN, #ns.Sections(g), qd, qt))
     else
         title:SetText((g.kind == "profession" and g.skill or ns.GuideTitle(g)) .. CHEVRON)
         sub:SetText(g.kind == "profession" and g.name or g.kind == "list" and (g.category .. " · click to pick a guide")
@@ -383,7 +412,7 @@ function ns.UpdateGuide()
     local cardH = math.max(CARD_MIN, 26 + big:GetStringHeight() + 4 + where:GetStringHeight() + 6 + meta:GetStringHeight() + 44)
     card:SetHeight(cardH)
     -- Upcoming steps, one row per group; goals already done (out of order) are left out, and so are groups with none left.
-    local room, textW, full = f:GetHeight() - CARD_TOP - cardH - 10 - 30, f:GetWidth() - 24 - 28, false
+    local room, textW, full = f:GetHeight() - CARD_TOP - tabsH - cardH - 10 - 30, f:GetWidth() - 24 - 28, false
     -- only this guide's steps: the list ends where the guide does
     local last = sec and sec.to or #g.steps
     local function grp(n) return groups[n] and groups[n].from <= last and groups[n] or nil end
@@ -427,6 +456,7 @@ login:RegisterEvent("PLAYER_LOGIN")
 login:SetScript("OnEvent", function()
     SoIPathDB = SoIPathDB or {}
     if SoIPathDB.guideW then f:SetSize(SoIPathDB.guideW, SoIPathDB.guideH) end
+    ns.FoldGuide(ns.GuideFolded()) -- the saved fold, and the fold button's icon and tip
     C_Timer.After(0, function() if ns.Char() then ns.ApplyGuideLock() end end)
 end)
 
@@ -436,7 +466,124 @@ function ns.GuideWindowShown() return f:IsShown() end
 function ns.ApplyGuideLock()
     local locked = ns.Char() and ns.Char().lockGuide
     f:RegisterForDrag(locked and "" or "LeftButton")
-    grip:SetShown(not locked)
+    grip:SetShown(not locked and not ns.GuideFolded())
+end
+
+-- Folded: only the header bar (title, mode, buttons), saved across reloads. Drawing still runs, then the body hides.
+local HEADER_H = 41
+function ns.GuideFolded() return SoIPathDB and SoIPathDB.guideFolded or false end
+
+-- Tabs (Zygor's): the guides you have open, under the header. Click one to follow it (each keeps its own place),
+-- right-click to close it, Shift+click to give it the second arrow. Shown while two or more are open.
+local MAX_TABS = 5
+local tabs = {}
+local function guideById(id) for _, g in ipairs(ns.guides) do if g.id == id then return g end end end
+function ns.OpenGuides()
+    local c = ns.Char()
+    if not c then return {} end
+    c.tabs = c.tabs or {}
+    local out, keep = {}, {}
+    for _, id in ipairs(c.tabs) do local g = guideById(id); if g then out[#out + 1] = g; keep[#keep + 1] = id end end
+    c.tabs = keep
+    return out
+end
+function ns.OpenTab(g)
+    local c = ns.Char()
+    if not (c and g and g.id) then return end
+    c.tabs = c.tabs or {}
+    for _, id in ipairs(c.tabs) do if id == g.id then return end end
+    table.insert(c.tabs, g.id)
+    while #c.tabs > MAX_TABS do -- the oldest that isn't the one you follow
+        for i, id in ipairs(c.tabs) do if not (ns.Guide() and ns.Guide().id == id) then table.remove(c.tabs, i); break end end
+    end
+end
+function ns.CloseTab(g)
+    local c = ns.Char()
+    if not (c and c.tabs) then return end
+    for i, id in ipairs(c.tabs) do if id == g.id then table.remove(c.tabs, i); break end end
+    if c.arrow2 == g.id then c.arrow2 = nil end
+    if ns.Guide() == g then -- closed the one you follow: the next tab, else your route
+        local rest = ns.OpenGuides()
+        ns.Follow(rest[1] or (ns.RouteFor and ns.RouteFor()))
+    else ns.UpdateGuide() end
+end
+local function tabName(g)
+    if g.kind == "leveling" then return "Leveling" end
+    if g.kind == "profession" then return g.skill end
+    return ns.GuideTitle(g)
+end
+local function tab(i)
+    if tabs[i] then return tabs[i] end
+    local b = CreateFrame("Button", nil, f, "BackdropTemplate")
+    b:SetHeight(18)
+    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    b.t = ns.Text(b, 9, C.dim); b.t:SetPoint("LEFT", 6, 0); b.t:SetPoint("RIGHT", -6, 0); b.t:SetWordWrap(false)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:SetScript("OnClick", function(self, button)
+        local g = self.guide
+        if not g then return end
+        if button == "RightButton" then ns.CloseTab(g)
+        elseif IsShiftKeyDown() then ns.SetSecondArrow(ns.Char().arrow2 ~= g.id and g or nil); ns.UpdateGuide()
+        elseif ns.Guide() ~= g then ns.Follow(g) end
+    end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(self.guide and ns.GuideTitle(self.guide) or "", 1, 1, 1)
+        GameTooltip:AddLine("Click: follow  ·  Right-click: close  ·  Shift+click: second arrow", 0.62, 0.58, 0.72, true)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip_Hide() end)
+    tabs[i] = b
+    return b
+end
+local function layoutTabs(folded)
+    if ns.Guide() then ns.OpenTab(ns.Guide()) end
+    local open = folded and {} or ns.OpenGuides()
+    local show = #open >= 2
+    local newH = show and 22 or 0
+    if newH ~= tabsH then
+        tabsH = newH
+        lvlText:SetPoint("TOPLEFT", 12, -48 - tabsH); eta:SetPoint("TOPRIGHT", -12, -49 - tabsH)
+        bar:ClearAllPoints(); bar:SetPoint("TOPLEFT", 12, -66 - tabsH); bar:SetPoint("TOPRIGHT", -12, -66 - tabsH)
+        card:ClearAllPoints(); card:SetPoint("TOPLEFT", 10, -CARD_TOP - tabsH); card:SetPoint("TOPRIGHT", -10, -CARD_TOP - tabsH)
+    end
+    local n = show and #open or 0
+    local w = n > 0 and math.floor((f:GetWidth() - 20 - (n - 1) * 3) / n) or 0
+    local second = ns.Char() and ns.Char().arrow2
+    for i = 1, math.max(n, #tabs) do
+        local b = tab(i)
+        local g = i <= n and open[i]
+        b.guide = g or nil
+        if g then
+            local on = ns.Guide() == g
+            b:SetWidth(w); b:ClearAllPoints(); b:SetPoint("TOPLEFT", 10 + (i - 1) * (w + 3), -44)
+            b.t:SetText((second == g.id and "|cffffd166>|r " or "") .. tabName(g))
+            b.t:SetTextColor(unpack(on and C.txt or C.dim))
+            b:SetBackdropColor(on and 0.16 or 0.07, on and 0.10 or 0.05, on and 0.28 or 0.11, 1)
+            b:SetBackdropBorderColor(unpack(on and C.accent or C.line))
+            b:Show()
+        else b:Hide() end
+    end
+end
+ns.LayoutTabs = layoutTabs
+
+local update = ns.UpdateGuide
+function ns.UpdateGuide()
+    update()
+    layoutTabs(ns.GuideFolded())
+    local folded = ns.GuideFolded()
+    for _, r in ipairs({ lvlText, eta, card, foot, rule }) do r:SetShown(not folded) end
+    bar:SetBarShown(not folded)
+    if folded then sb:Hide(); for _, r in ipairs(rows) do r:Hide() end end
+end
+function ns.FoldGuide(on)
+    SoIPathDB = SoIPathDB or {}
+    SoIPathDB.guideFolded = on or nil
+    foldBtn.icon:SetTexture("Interface\\AddOns\\SoI_Path\\Media\\ui\\" .. (on and "chevron" or "chevdown"))
+    foldBtn.tip = on and "Unfold the guide window" or "Fold the guide window to its title bar"
+    f:SetHeight(on and HEADER_H or SoIPathDB.guideH or 470)
+    ns.ApplyGuideLock()
+    ns.UpdateGuide()
 end
 ns.OnChange(ns.UpdateGuide)
 

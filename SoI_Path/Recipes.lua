@@ -65,6 +65,35 @@ function ns.KnowsRecipe(s)
     return nil
 end
 
+-- Specialisations (Armorsmith / Weaponsmith, Gnomish / Goblin...): one choice per set of options (a Weaponsmith's master
+-- smith is another). The one you've learned, else the one you picked on the Professions page, else nil.
+local function groupKey(specs)
+    local t = {}
+    for i, sp in ipairs(specs or {}) do t[i] = sp end
+    table.sort(t)
+    return table.concat(t, ",")
+end
+function ns.ProfSpec(specs)
+    for _, sp in ipairs(specs or {}) do
+        if IsPlayerSpell and IsPlayerSpell(sp) then return sp, true end
+    end
+    local c = ns.Char()
+    return c and c.profSpec and c.profSpec[groupKey(specs)] or nil, false
+end
+function ns.SetProfSpec(specs, spell)
+    local c = ns.Char()
+    if not c then return end
+    c.profSpec = c.profSpec or {}
+    c.profSpec[groupKey(specs)] = spell
+    if ns.Refresh then ns.Refresh(true) end
+end
+-- The spell ids a spec step chooses between.
+function ns.SpecIds(s)
+    local ids, seen = {}, {}
+    for _, o in ipairs(s.opts or {}) do if not seen[o[1]] then seen[o[1]] = true; ids[#ids + 1] = o[1] end end
+    return ids
+end
+
 -- One line for a craft or learn step's card: known, or how to get it.
 function ns.RecipeLine(s)
     local k = ns.KnowsRecipe(s)
@@ -74,10 +103,31 @@ function ns.RecipeLine(s)
     return how and ("Recipe: " .. how .. " |cff9e94b8(open your profession window once so the guide can check)|r") or nil
 end
 
+-- Learned with the profession window shut (a trainer, a recipe item): the game's "You have learned how to create a new
+-- item: X." names it, else the saved list said "not learned" until the window opened again.
+local LEARNED = {}
+for _, fmt in ipairs({ ERR_LEARN_RECIPE_S or false, ERR_LEARN_SPELL_S or false }) do
+    if type(fmt) == "string" then
+        LEARNED[#LEARNED + 1] = "^" .. fmt:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$"
+    end
+end
+local function learned(msg)
+    for _, p in ipairs(LEARNED) do
+        local name = type(msg) == "string" and msg:match(p)
+        if name then save(nil, { (name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%[(.*)%]$", "%1")) }); return true end
+    end
+end
+ns.RecipeLearnedMessage = learned
+
 local f = CreateFrame("Frame")
 for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE",
-    "LEARNED_SPELL_IN_TAB", "NEW_RECIPE_LEARNED" }) do pcall(f.RegisterEvent, f, e) end
-f:SetScript("OnEvent", function(_, event)
+    "LEARNED_SPELL_IN_TAB", "NEW_RECIPE_LEARNED", "CHAT_MSG_SYSTEM" }) do pcall(f.RegisterEvent, f, e) end
+f:SetScript("OnEvent", function(_, event, arg)
+    if event == "CHAT_MSG_SYSTEM" and not learned(arg) then return end
+    if event == "LEARNED_SPELL_IN_TAB" and GetSpellInfo then
+        local name = GetSpellInfo(arg)
+        if name then save(nil, { name }) end
+    end
     if event:find("^CRAFT") then readCrafts() elseif event:find("^TRADE_SKILL") then readTradeSkills() end
     if ns.Refresh and ns.Guide() and ns.Guide().kind == "profession" then ns.Refresh(true) end
 end)

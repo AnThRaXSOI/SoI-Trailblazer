@@ -105,19 +105,160 @@ f:SetScript("OnUpdate", function(_, e)
     end
 end)
 
--- map = uiMap id, x/y in percent. Returns true when the arrow could place the point.
-function ns.SetArrow(map, x, y, text, inArea)
-    local cont, pos
-    if map and x and C_Map.GetWorldPosFromMapPos and CreateVector2D then
-        cont, pos = C_Map.GetWorldPosFromMapPos(map, CreateVector2D(x / 100, y / 100))
-    end
-    if not (cont and pos) then target = nil; f:Hide(); return false end
-    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(map)
-    target, hunting = { cont = cont, wx = pos.x, wy = pos.y, zone = info and info.name }, inArea
-    start, lastYards, closing = nil, nil, nil -- a new target: new "far" and pace
-    label:SetText(text or ""); goal:SetText(goalText()); f:Show()
-    return true
+-- Arrow styles (tools/make_arrow.py), saved for all your characters.
+ns.ARROW_STYLES = { { "arrow", "Chevron" }, { "arrow_needle", "Needle" }, { "arrow_classic", "Arrow" }, { "arrow_dart", "Dart" } }
+function ns.ArrowStyle() return SoIPathDB and SoIPathDB.arrowStyle or "arrow" end
+function ns.SetArrowStyle(key)
+    SoIPathDB = SoIPathDB or {}
+    SoIPathDB.arrowStyle = key ~= "arrow" and key or nil
+    arrow:SetTexture("Interface\\AddOns\\SoI_Path\\Media\\" .. ns.ArrowStyle())
 end
 
-function ns.ClearArrow() target = nil; f:Hide() end
+-- Two targets: the guide's (set by Core every time the step changes) and your own waypoints, which come first, in the
+-- order you made them; reaching one (or /soi way clear) goes on to the next, then back to the guide.
+local guide -- { map, x, y, text, inArea }
+local function place(map, x, y)
+    if not (map and x and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
+    local cont, pos = C_Map.GetWorldPosFromMapPos(map, CreateVector2D(x / 100, y / 100))
+    if not (cont and pos) then return nil end
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+    return { cont = cont, wx = pos.x, wy = pos.y, zone = info and info.name }
+end
+function ns.Waypoints()
+    local c = ns.Char()
+    if not c then return {} end
+    c.waypoints = c.waypoints or {}
+    return c.waypoints
+end
+local custom -- the waypoint being shown, so a new step doesn't reset its "far" and pace
+local function show()
+    local w = ns.Waypoints()[1]
+    local t, text, inArea = nil, nil, nil
+    if w then
+        t = place(w.map, w.x, w.y)
+        local n = #ns.Waypoints()
+        text = ("|cffc9a8ffWaypoint|r %s%s"):format(w.name or "", n > 1 and (" |cff9e94b8(1 of %d)|r"):format(n) or "")
+    end
+    if not t and guide then t = place(guide.map, guide.x, guide.y); text, inArea = guide.text, guide.inArea; w = nil end
+    if not t then target = nil; f:Hide(); return false end
+    if w ~= custom or not target or t.wx ~= target.wx or t.wy ~= target.wy then start, lastYards, closing = nil, nil, nil end
+    custom, target, hunting = w, t, inArea
+    label:SetText(text or ""); goal:SetText(goalText()); f:Show()
+    if ns.UpdateWaypointPins then ns.UpdateWaypointPins() end
+    return true
+end
+-- The goal over the arrow: your waypoint's name while one is up, else the step's.
+local stepGoal = goalText
+goalText = function() return custom and ("|cffc9a8ff%s|r"):format(custom.name or "Your waypoint") or stepGoal() end
+
+-- map = uiMap id, x/y in percent. Returns true when the arrow could place the point.
+function ns.SetArrow(map, x, y, text, inArea)
+    guide = place(map, x, y) and { map = map, x = x, y = y, text = text, inArea = inArea } or nil
+    return show() and guide ~= nil
+end
+function ns.ClearArrow() guide = nil; show() end
 function ns.ArrowTarget() return target, label:GetText() end
+function ns.GuideTarget() return guide end
+
+function ns.AddWaypoint(map, x, y, name)
+    if not place(map, x, y) then return false end
+    local list = ns.Waypoints()
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+    list[#list + 1] = { map = map, x = x, y = y, name = name or ("%s %.1f, %.1f"):format(info and info.name or "", x, y) }
+    show()
+    return true
+end
+function ns.RemoveWaypoint(i)
+    table.remove(ns.Waypoints(), i or 1)
+    show()
+end
+function ns.ClearWaypoints()
+    local c = ns.Char()
+    if c then c.waypoints = {} end
+    show()
+end
+
+-- Reached your waypoint: on to the next one (or back to the guide).
+local reach = CreateFrame("Frame")
+reach.wait = 0
+reach:SetScript("OnUpdate", function(self, e)
+    self.wait = self.wait + e
+    if self.wait < 0.5 then return end
+    self.wait = 0
+    if not custom then return end
+    local px, py, pcont = ns.PlayerWorld()
+    local _, yards = ns.ArrowSolve(px, py, pcont, 0, target)
+    if yards and yards < ARRIVED * 1.5 then
+        print(("SoI: reached %s."):format(custom.name or "your waypoint"))
+        ns.RemoveWaypoint(1)
+    end
+end)
+ns.ArrowReachCheck = function() reach:GetScript("OnUpdate")(reach, 1) end
+
+-- Right-click the arrow: skip your current waypoint.
+f:SetScript("OnMouseUp", function(_, button)
+    if button == "RightButton" and custom then ns.RemoveWaypoint(1) end
+end)
+
+local login = CreateFrame("Frame")
+login:RegisterEvent("PLAYER_LOGIN")
+login:SetScript("OnEvent", function() ns.SetArrowStyle(ns.ArrowStyle()); show() end)
+
+-- A second arrow for another open guide (Shift+click its tab): your route while you follow a profession, say.
+-- Straight to that guide's next step (no travel planning), smaller, with the guide's name and step under it.
+local f2 = ns.Scaled(CreateFrame("Frame", "SoIPathArrow2", UIParent))
+f2:SetSize(200, 120); f2:SetPoint("TOP", f, "BOTTOM", 0, -6); f2:Hide()
+ns.Movable(f2); f2:SetUserPlaced(true)
+local arrow2 = f2:CreateTexture(nil, "ARTWORK"); arrow2:SetSize(70, 70); arrow2:SetPoint("TOP", 0, 0)
+local dist2 = shadow(ns.Text(f2, 13, C.txt, "OUTLINE")); dist2:SetPoint("TOP", arrow2, "BOTTOM", 0, 10); dist2:SetJustifyH("CENTER")
+local label2 = shadow(ns.Text(f2, 10, C.dim)); label2:SetPoint("TOP", dist2, "BOTTOM", 0, -2); label2:SetWidth(240)
+label2:SetJustifyH("CENTER"); label2:SetSpacing(2)
+function ns.SetSecondArrow(g)
+    local c = ns.Char()
+    if c then c.arrow2 = g and g.id or nil end
+end
+-- That guide's next step not done yet, and where it is: map, x, y, step.
+function ns.NextStepPlace(g)
+    if not (g and g.steps) then return nil end
+    local i = ns.GuideStep(g)
+    for j = i, math.min(#g.steps, i + 60) do
+        local s = g.steps[j]
+        if not ns.IsDone(s, g) then
+            local m, x, y = s.map, s.x, s.y
+            if not m and s.at and ns.StepPlace then local p = ns.StepPlace(s); if p then m, x, y = p[3], p[4], p[5] end end
+            if m then return m, x, y, s end
+        end
+    end
+end
+local t2 = 0
+f2:SetScript("OnUpdate", function(_, e)
+    t2 = t2 + e
+    if t2 < 0.1 then return end
+    t2 = 0
+    ns.UpdateSecondArrow()
+end)
+local tick2 = CreateFrame("Frame") -- shows it again when it's hidden (its own OnUpdate stops then)
+local w2 = 0
+tick2:SetScript("OnUpdate", function(_, e) w2 = w2 + e; if w2 >= 1 then w2 = 0; if not f2:IsShown() then ns.UpdateSecondArrow() end end end)
+function ns.UpdateSecondArrow()
+    local c = ns.Char()
+    local g
+    if c and c.arrow2 then for _, o in ipairs(ns.OpenGuides and ns.OpenGuides() or {}) do if o.id == c.arrow2 then g = o end end end
+    if not g or g == ns.Guide() then f2:Hide(); return nil end
+    local m, x, y, s = ns.NextStepPlace(g)
+    local t = m and place(m, x, y)
+    if not t then f2:Hide(); return nil end
+    arrow2:SetTexture("Interface\\AddOns\\SoI_Path\\Media\\" .. ns.ArrowStyle())
+    local px, py, pcont = ns.PlayerWorld()
+    local rot, yards = ns.ArrowSolve(px, py, pcont, GetPlayerFacing(), t)
+    arrow2:SetDesaturated(true)
+    if rot then
+        local col = ns.ArrowColor(rot)
+        arrow2:SetVertexColor(col[1], col[2], col[3]); arrow2:SetRotation(rot); dist2:SetText(("%d yd"):format(math.floor(yards + 0.5)))
+    else
+        arrow2:SetVertexColor(0.6, 0.6, 0.6); arrow2:SetRotation(0); dist2:SetText(t.zone or "")
+    end
+    label2:SetText(("|cffffd166%s|r\n%s"):format(g.kind == "leveling" and "Leveling route" or ns.GuideTitle(g), ns.StepTitle(s)))
+    f2:Show()
+    return s
+end

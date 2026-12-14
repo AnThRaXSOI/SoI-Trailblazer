@@ -75,3 +75,29 @@ f:SetScript("OnUpdate", function(_, e)
     local s = ns.Step()
     if (s and s.spots) or shown > 0 then ns.UpdateMinimapPins() end
 end)
+
+-- The arrow's target on the minimap (your waypoint or the step's place): a violet diamond, held at the rim while it's
+-- out of range, so the minimap shows the way too.
+local pin = Minimap:CreateTexture(nil, "OVERLAY", nil, 7)
+pin:SetTexture("Interface\\Buttons\\WHITE8x8"); pin:SetSize(9, 9); pin:SetRotation(math.pi / 4)
+pin:SetVertexColor(0.788, 0.659, 1, 1); pin:Hide()
+function ns.UpdateMinimapTarget()
+    local t = ns.ArrowTarget and ns.ArrowTarget()
+    local px, py, cont = ns.PlayerWorld()
+    if not (t and px and t.cont == cont) then pin:Hide(); return nil end
+    local zoom = Minimap:GetZoom()
+    local indoors = tonumber(GetCVar("minimapInsideZoom")) == zoom and tonumber(GetCVar("minimapZoom")) ~= zoom
+    local radius, half = SIZE[indoors and "indoor" or "outdoor"][zoom] / 2, Minimap:GetWidth() / 2
+    local x, y = ns.MinimapOffset(px, py, t.wx, t.wy, 1e9, half * 1e9 / radius, GetPlayerFacing() or 0, GetCVar("rotateMinimap") == "1")
+    local r = math.sqrt(x * x + y * y)
+    if r > half - 6 then x, y = x * (half - 6) / r, y * (half - 6) / r end -- at the rim
+    pin:ClearAllPoints(); pin:SetPoint("CENTER", Minimap, "CENTER", x, y); pin:Show()
+    return x, y
+end
+local tf, te = CreateFrame("Frame"), 0
+tf:SetScript("OnUpdate", function(_, e)
+    te = te + e
+    if te < 0.1 then return end
+    te = 0
+    ns.UpdateMinimapTarget()
+end)

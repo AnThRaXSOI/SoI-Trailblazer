@@ -7,7 +7,7 @@ local _, ns = ...
 
 local OFF = 40 -- yards a flight master may sit from our copy before it counts as moved
 local GLYPHS = { "check", "chevdown", "chevron", "class", "close", "dungeons", "events", "gear", "leveling", "overview", "party",
-    "professions", "reputations", "search", "settings", "talents", "pill", "pillring", "knob" } -- Media/ui (tools/make_glyphs.py)
+    "professions", "reputations", "search", "settings", "talents", "pill", "pillring", "knob", "info" } -- Media/ui (tools/make_glyphs.py)
 
 local function db()
     SoIPathDB = SoIPathDB or {}

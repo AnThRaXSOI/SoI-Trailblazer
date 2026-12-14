@@ -340,6 +340,12 @@ end
 
 -- The nearest of a step's trainers/vendors for your faction: same continent first, then straight-line distance.
 function ns.StepPlace(s)
+    if s[1] == "spec" and ns.ProfSpec then -- picked: that specialisation's trainer
+        local chosen, fac = ns.ProfSpec(ns.SpecIds(s)), ns.Faction()
+        for _, o in ipairs(s.opts or {}) do
+            if o[1] == chosen and o[9]:find(fac, 1, true) then return { o[3], o[4], o[5], o[6], o[7] } end
+        end
+    end
     local list = s.at and s.at[ns.Faction()]
     if not list or #list < 2 then return list and list[1] end
     local px, py, cont = ns.PlayerWorld()
@@ -356,6 +362,14 @@ function ns.IsDone(s, g)
     local t, id = s[1], s[2]
     g = g or ns.current
     if g and g.kind == "profession" then
+        -- Polestar's conditions: the other faction's step, another specialisation's steps, or a spell you already know
+        -- (that specialisation learned) count as done, so the guide passes them and the step list leaves them out
+        if s.fac and s.fac ~= ns.Faction() then return true end
+        if s.unless and IsPlayerSpell then
+            for _, sp in ipairs(s.unless) do if IsPlayerSpell(sp) then return true end end
+        end
+        if s.spec and ns.ProfSpec and ns.ProfSpec(s.specs) ~= s.spec then return true end
+        if t == "spec" then return ns.ProfSpec ~= nil and ns.ProfSpec(ns.SpecIds(s)) ~= nil end
         -- a pair guide (Herbalism + Alchemy) names each step's own skill
         local rank, max = ns.Skill(s.skill or g.skill)
         -- a step missing its number waits for Done rather than erroring (an error here stopped switching guides)
@@ -390,9 +404,9 @@ function ns.IsDone(s, g)
 end
 
 ns.VERB = { classtrain = "Train", accept = "Accept", complete = "In progress:", turnin = "Turn in", level = "Reach level", ["goto"] = "Go to", note = "",
-    train = "Train", craft = "Craft", fish = "Fish", buy = "Buy", collect = "Get", learn = "Learn", use = "Use", skill = "" }
+    train = "Train", craft = "Craft", fish = "Fish", buy = "Buy", collect = "Get", learn = "Learn", use = "Use", skill = "", spec = "" }
 ns.VERB_COLOR = { classtrain = "9ab4ff", accept = "ffd166", complete = "ff9e5e", turnin = "5ee38a", level = "9ab4ff", ["goto"] = "9ab4ff", note = "ffffff",
-    train = "9ab4ff", craft = "ff9e5e", fish = "c9a8ff", buy = "ffd166", collect = "ffd166", learn = "9ab4ff", use = "9ab4ff", skill = "c9a8ff" }
+    train = "9ab4ff", craft = "ff9e5e", fish = "c9a8ff", buy = "ffd166", collect = "ffd166", learn = "9ab4ff", use = "9ab4ff", skill = "c9a8ff", spec = "c9a8ff" }
 
 -- A step inside a dungeon says so after its title (Accept X (inside Blackrock Depths)); see ns.StepTitle.
 local function insideTag(s) return s.inside and (" |cff9e94b8(inside %s)|r"):format(s.inside) or "" end
@@ -432,8 +446,12 @@ function ns.StepWhere(s)
         local zone = s.map and C_Map.GetMapInfo(s.map)
         return ("Inside %s · entrance: %s %.1f, %.1f"):format(s.inside, zone and zone.name or "", s.x, s.y)
     end
-    if s[1] == "fish" then return s.text end
-    if s[1] == "note" then return "" end
+    if s[1] == "fish" or s[1] == "note" then -- the nearest spot (a fish school, Nat Pagle), when the step has one
+        local p = s.at and ns.StepPlace(s)
+        local spot = p and ("%s, %s · %.1f, %.1f"):format(p[1], p[2], p[4], p[5])
+        if s[1] == "note" then return spot or "" end
+        return spot and (s.text .. "\n" .. spot) or s.text
+    end
     if (s[1] == "learn" or s[1] == "use") and not s.at then return s.how or "" end
     if s.at then
         local p = ns.StepPlace(s)
@@ -523,6 +541,20 @@ end
 
 function ns.SectionAt(g, i)
     for n, sec in ipairs(ns.Sections(g)) do if i <= sec.to then return sec, n end end
+end
+
+-- How far you are in a part of the route: quests handed in of its quests, and steps behind you of its steps.
+function ns.SectionProgress(g, sec)
+    local done, total, at = 0, 0, ns.GuideStep(g)
+    for j = sec.from, sec.to do
+        local s = g.steps[j]
+        if s[1] == "turnin" then
+            total = total + 1
+            if ns.QuestDone(s[2]) then done = done + 1 end
+        end
+    end
+    local steps = sec.to - sec.from + 1
+    return done, total, math.max(0, math.min(steps, at - sec.from)), steps
 end
 
 -- "Durotar", or the zones a touring guide holds: "Un'Goro Crater, Silithus & Felwood" (at most 3).
@@ -635,7 +667,8 @@ function ns.RouteEnd(g) return g.to or g.steps[#g.steps].lvl or 60 end
 -- The route to follow right now: yours for this mode, unless you've outleveled it.
 function ns.RouteFor(mode)
     local g = ns.LevelingGuide(mode)
-    if g and UnitLevel("player") < ns.RouteEnd(g) then return g end
+    -- completionist keeps going at 60 while it has quests left (it does them all, not only those to 60)
+    if g and (UnitLevel("player") < ns.RouteEnd(g) or (g.mode == "completionist" and ns.GuideStep(g) <= #(g.steps or {}))) then return g end
 end
 
 -- What to do when no route fits: dungeons whose quests sit near your level, and class quests open now.
@@ -1000,5 +1033,25 @@ SlashCmdList.SOIPATH = function(msg)
     elseif cmd == "where" then ns.Where()
     elseif cmd == "size" then ns.SetUIScale(arg); print(("SoI: size %d%%"):format(math.floor(ns.UIScale() * 100 + 0.5)))
     elseif cmd == "talents" and ns.TalentList then if arg ~= "" then ns.TalentChoose(arg) end; ns.TalentList()
-    else print("/soi [options|guide|next|prev|skip|size 90-200|talents [spec|auto]|mode speed|completionist]") end -- check, verify, where, mapsize: diagnostics, not needed in play
+    elseif cmd == "way" then ns.WayCommand(arg)
+    else print("/soi [options|guide|next|prev|skip|way x y [name]|way clear|size 90-200|talents [spec|auto]|mode speed|completionist]") end -- check, verify, where, mapsize: diagnostics, not needed in play
+end
+
+-- /soi way 45.2 33.1 Name: a waypoint on the map you're on (like TomTom); /soi way clear; /soi way (the list).
+-- Ctrl+right-click on the world map puts one there.
+function ns.WayCommand(arg)
+    arg = arg or ""
+    if arg == "clear" then ns.ClearWaypoints(); print("SoI: waypoints cleared."); return end
+    local x, y, name = arg:gsub(",", " "):match("^%s*([%d%.]+)%s+([%d%.]+)%s*(.-)%s*$")
+    x, y = tonumber(x), tonumber(y)
+    if x and y then
+        local map = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+        if map and x >= 0 and x <= 100 and y >= 0 and y <= 100 and ns.AddWaypoint(map, x, y, name ~= "" and name or nil) then
+            print(("SoI: waypoint %d added."):format(#ns.Waypoints()))
+        else print("SoI: can't place a waypoint here (x and y are 0-100 on the map you're on).") end
+        return
+    end
+    local list = ns.Waypoints()
+    if #list == 0 then print("SoI: no waypoints. /soi way 45.2 33.1 Name, or Ctrl+right-click the world map.") end
+    for i, w in ipairs(list) do print(("  %d. %s"):format(i, w.name)) end
 end

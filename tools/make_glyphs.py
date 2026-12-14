@@ -69,6 +69,7 @@ GLYPHS = {
     "pill": capsule(16, 32, 48, 32, 15.5),
     "pillring": cut(capsule(16, 32, 48, 32, 15.5), capsule(16, 32, 48, 32, 13.2)),
     "knob": circle(32, 32, 30),
+    "info": union(ring(32, 32, 24, 4.5), circle(32, 20, 3.6), capsule(32, 29, 32, 44, 3.4)),  # an "i" in a ring
 }
 
 def render(f):

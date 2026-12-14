@@ -40,6 +40,29 @@ def by_faction(npc_ids):
 
 def vendors(item_name): return by_faction(rows((I[str(item(item_name))]).get(str(IK["vendors"]))))
 
+def npcs(name): return by_faction([k for k, n in N.items() if n.get("1") == name])
+
+# Fishing spots: where the data has fish schools (the pools you cast into), a few spread over each zone, for both
+# factions; the addon points at the nearest. shortcut: only the zones the data has schools for; add more with them.
+O, OK = D["object"], D["keys"]["object"]
+SCHOOLS = ("School of", "Sagefish School", "Oily Blackmouth School", "Firefin Snapper School", "Floating Wreckage",
+           "Floating Debris", "Shipwreck Debris")
+def schools(areas, k=6):
+    pts = []
+    for o in O.values():
+        name = o.get("1") or ""
+        if not any(name.startswith(s) or name == s for s in SCHOOLS): continue
+        for zone, sp in (o.get(str(OK["spawns"])) or {}).items():
+            if str(zone).isdigit() and int(zone) in areas:
+                pts += [[name, ZONE_NAME.get(int(zone), ""), UIMAP.get(int(zone), 0), round(q["1"], 1), round(q["2"], 1)]
+                        for q in rows(sp) if isinstance(q, dict)]
+    pts.sort(key=lambda q: (q[2], q[3], q[4]))
+    pick = [pts[round(i * (len(pts) - 1) / max(1, k - 1))] for i in range(min(k, len(pts)))] if pts else []
+    assert pick, f"no fish schools in {areas}"
+    return {"H": pick, "A": pick}
+
+LURES = "Fish getting away? A lure helps: Shiny Bauble (+25), Nightcrawlers (+50), Bright Baubles (+75), from fishing supply vendors."
+
 # Capital-city trainers teach every rank and recipe these guides use; village trainers may not, so they're left out.
 CAPITALS = {1519, 1537, 1657, 1637, 1497, 1638}  # Stormwind, Ironforge, Darnassus, Orgrimmar, Undercity, Thunder Bluff
 def trainers(skill):
@@ -76,13 +99,16 @@ GUIDES = [
     ("Fishing", "Fishing 1-300", None, [
         ("train", "Apprentice Fishing", 75),
         ("buy", "Fishing Pole", "Fishing supplies vendor next to the trainer.", None),
-        ("fish", 75, "Any starting-zone water or your capital city"),
+        ("fish", 75, "The water by your capital's fishing trainer, or any starting-zone lake", "trainer", None),
         ("train", "Journeyman Fishing", 150),
-        ("fish", 125, "The Barrens coast near Ratchet / Westfall / Darkshore"),
-        ("buy", "Expert Fishing - The Bass and You", "Needs Fishing 125. Raises the cap to 225.", 225),
-        ("fish", 225, "Stranglethorn Vale coast or Desolace"),
-        ("note", "Artisan: quest Nat Pagle, Angler Extreme (Nat Pagle, Dustwallow Marsh). Needs Fishing 225.", 300),
-        ("fish", 300, "Tanaris, Feralas or Azshara coast"),
+        ("fish", 150, "The Barrens: the fish schools around the Wailing Caverns oasis and the coast by Ratchet", [17], LURES),
+        ("buy", "Expert Fishing - The Bass and You", "Needs Fishing 125. Raises the cap to 225. Sold in Booty Bay.", 225),
+        ("fish", 205, "Sagefish and Tastyfish schools: Ashenvale's rivers, Hillsbrad Foothills or inland Stranglethorn", [331, 267, 33], LURES),
+        ("fish", 225, "Dustwallow Marsh: the wreckage off the coast, by Nat Pagle's island", [15], LURES),
+        ("note", "Artisan: quest Nat Pagle, Angler Extreme (Nat Pagle, Dustwallow Marsh). Needs Fishing 225. Catch one of each, "
+                 "standing in its spot: Feralas Ahi (Verdantis River, Feralas), Misty Reed Mahi Mahi (Misty Reed Strand, Swamp of Sorrows), "
+                 "Sar'theris Striker (Sar'theris Strand, Desolace), Savage Coast Blue Sailfin (Savage Coast, Stranglethorn).", 300, "Nat Pagle"),
+        ("fish", 300, "By Nat Pagle, or the coasts of Tanaris, Feralas and Azshara (better fish, slower)", "Nat Pagle", LURES),
     ]),
     ("Cooking", "Cooking 1-300", None, [
         ("train", "Apprentice Cooking", 75),
@@ -137,9 +163,12 @@ for skill, name, variant, steps in GUIDES:
                 s["learn"] = "npc"; s["at"] = by_faction([k for k, n in N.items() if n.get("1") in learn[1:]])
             else: s["learn"] = learn; s["learnItem"] = item(learn); s["at"] = vendors(learn)
             out_steps.append(s)
-        elif kind == "fish": out_steps.append({"1": "fish", "to": st[1], "text": st[2]})
+        elif kind == "fish":
+            spot = st[3] if len(st) > 3 else None
+            at = at_trainer if spot == "trainer" else npcs(spot) if isinstance(spot, str) else schools(spot) if spot else None
+            out_steps.append({"1": "fish", "to": st[1], "text": st[2], "at": at, "note": st[4] if len(st) > 4 else None})
         elif kind == "buy": out_steps.append({"1": "buy", "item": item(st[1]), "text": st[1], "note": st[2], "cap": st[3], "at": vendors(st[1])})
-        else: out_steps.append({"1": "note", "text": st[1], "cap": st[2]})
+        else: out_steps.append({"1": "note", "text": st[1], "cap": st[2], "at": npcs(st[3]) if len(st) > 3 else None})
     body = ",\n        ".join("{" + ",".join(f'"{s["1"]}"' if k == "1" else f"{k}={lua(v)}" for k, v in s.items() if v is not None) + "}" for s in out_steps)
     lines.append(f'ns.RegisterGuide({{ kind = "profession", skill = {lua(skill)}, name = {lua(name)}, variant = {lua(variant)}, perPoint = {lua(PER_POINT.get(skill))}, steps = {{\n        {body},\n}} }})')
     missing = [s.get("text") for s in out_steps if s["1"] in ("buy",) and not s["at"]] + \

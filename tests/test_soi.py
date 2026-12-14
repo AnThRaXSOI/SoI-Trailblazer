@@ -114,6 +114,7 @@ inGroup = false
 function IsInGroup() return inGroup end; function IsInRaid() return false end; function GetNumGroupMembers() return inGroup and 2 or 0 end
 function GetTime() return 100 end
 print = function() end
+ERR_LEARN_RECIPE_S = "You have learned how to create a new item: %s."
 ns = {}
 ''')
 files = [l.strip().replace("\\", "/") for l in (root / "SoI_Path.toc").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
@@ -333,6 +334,10 @@ assert(ns.RecipeLine(craft1):find("Recipe known", 1, true), "known after the win
 assert(learn1 and ns.KnowsRecipe(learn1) == false and ns.RecipeLine(learn1):find("not learned yet", 1, true)
   and ns.RecipeLine(learn1):find(learn1.how, 1, true), "not learned, with how to get it: " .. tostring(learn1 and ns.RecipeLine(learn1)))
 assert(not ns.IsDone(learn1, alch) or (learn1.need and skills[2].rank >= learn1.need), "a learn step waits for the recipe")
+-- learned at the trainer with the window shut: the game's chat line is enough (it said "not learned yet" until reopened)
+fire("CHAT_MSG_SYSTEM", "You have joined the channel."); assert(ns.KnowsRecipe(learn1) == false, "other system lines change nothing")
+fire("CHAT_MSG_SYSTEM", "You have learned how to create a new item: " .. learn1.text .. ".")
+assert(ns.KnowsRecipe(learn1) == true and ns.RecipeLine(learn1):find("Recipe known", 1, true), "learned from the chat line: " .. tostring(ns.RecipeLine(learn1)))
 trade[2] = learn1.text; fire("TRADE_SKILL_SHOW")
 assert(ns.IsDone(learn1, alch), "learn step done once the recipe is known")
 -- a client without GetTradeSkillLine: the window lists one of the followed guide's recipes, so it's that profession
@@ -373,7 +378,7 @@ end
 L.execute(r'''
 local clicked = 0
 local c = ns.Char()
-local KEYS = { "autoQuest", "autoAccept", "autoTurnIn", "autoReward", "rewardUpgrade", "rewardVendor", "rewardAlways", "keepInZone", "trainPrompt", "lockGuide", "talentSpec" }
+local KEYS = { "autoQuest", "autoAccept", "autoTurnIn", "autoReward", "rewardUpgrade", "rewardVendor", "rewardAlways", "keepInZone", "trainPrompt", "lockGuide", "talentSpec", "shareTravel" }
 local saved = {}; for i, k in ipairs(KEYS) do saved[i] = c[k] end -- clicking everything flips toggles
 for _, f in ipairs(frames) do
   local h = rawget(f, "_OnMouseUp")
@@ -442,13 +447,20 @@ assert(ns.Guide().kind == "leveling" and ns.StepIndex() > #ns.Guide().steps * 0.
 ns.ResetProgress(ns.Guide()); ns.Follow(ns.Guide())
 assert(click("Leveling"), "Leveling nav again")
 assert(click("Professions"), "Professions nav")
+assert(not shown("Follow Cooking 1%-300$") and shown("^Alchemy$") and shown("^Cooking$"), "professions start folded")
+assert(click("Cooking"), "unfold Cooking")
 assert(shown("Follow Cooking 1%-300$"), "regular cooking offered by default")
 assert(click("Level with Fishing"), "pick fishing variant")
 assert(shown("Follow Cooking 1%-300 with Fishing"), "fishing variant offered")
 assert(click("Follow Cooking 1-300 with Fishing")); assert(ns.Guide().variant == "fishing")
+assert(click("Fishing"), "unfold Fishing")
 assert(click("Follow Fishing 1-300")); assert(ns.Guide().skill == "Fishing")
+-- the guide window folds to its title bar and back
+ns.FoldGuide(true); ns.UpdateGuide(); assert(ns.GuideFolded() and SoIPathDB.guideFolded, "folded, and saved")
+ns.FoldGuide(false); ns.UpdateGuide(); assert(not ns.GuideFolded() and SoIPathDB.guideFolded == nil, "unfolded")
 assert(click("Settings"), "Settings nav"); assert(shown("Lock the guide window"))
-assert(click("Overview"), "Overview nav"); assert(shown("RECOMMENDED FOR YOUR LEVEL"))
+assert(click("Info"), "Info nav"); assert(shown("/soi way clear") and shown("Ctrl %+ right%-click the world map"), "Info lists commands and shortcuts")
+assert(click("Overview"), "Overview nav"); assert(shown("RECOMMENDED FOR YOUR LEVEL") and shown("THIS PART OF YOUR ROUTE"), "Overview shows this part of the route")
 state.level = 1
 ''')
 L.execute(r'''
@@ -1135,6 +1147,7 @@ leg = ns.TravelLeg(1411, 45, 10)
 assert(leg and leg.text == "Take the zeppelin to Orgrimmar (wait here; one about every 10 min)", leg and leg.text)
 -- riding it dates the loop: last seen at the Undercity tower, at Orgrimmar's a ride (105 s) later; then the countdown
 local clock = 100000
+IsInGuild = function() return true end -- sightings go to the guild
 GetServerTime = function() return clock end
 ns.TravelWatch(); clock = clock + 10
 bestMap, mapPos = 1411, { 0.5082, 0.1354 }; ns.TravelWatch()
@@ -1147,6 +1160,9 @@ bestMap, mapPos = 1420, { 0.6074, 0.5887 }
 clock = left + 612 * 3 - 300
 leg = ns.TravelLeg(1411, 45, 10)
 assert(leg and leg.text == "Take the zeppelin to Orgrimmar (next one leaves in 5:00)", leg and leg.text)
+local sightingSent = false
+for _, m in ipairs(sent) do if m:find("^D\tzeppelin%-orgrimmar%-undercity\t") then sightingSent = true end end
+assert(sightingSent, "a new sighting is shared: share=" .. tostring(ns.ShareTravelOn()) .. " guild=" .. tostring(IsInGuild and IsInGuild()) .. " sent=" .. #sent)
 clock = left + 612 * 3 - 100
 leg = ns.TravelLeg(1411, 45, 10)
 assert(leg and leg.text == "Take the zeppelin to Orgrimmar (it's in, leaves in 1:40)", leg and leg.text)
@@ -1155,10 +1171,34 @@ bestMap, mapPos = 1411, { 0.5082, 0.1354 }
 clock = left + 612 * 3 + 105 + 188 - 30
 leg = ns.TravelLeg(1420, 60, 60)
 assert(leg and leg.text == "Take the zeppelin to Undercity (it's in, leaves in 0:30)", leg and leg.text)
+clock = left + 2 * 3600 -- one sighting on the data's loop is trusted for an hour
+leg = ns.TravelLeg(1420, 60, 60)
+assert(leg and leg.text:find("one about every", 1, true), "an unmeasured sighting expires after an hour: " .. (leg and leg.text or "nil"))
+-- shared sightings: a newer one is taken, a future or older one isn't
+local key = "zeppelin-orgrimmar-undercity"
+local d0 = SoIPathDB.departs["?"][key]
+ns.HandleTravelMessage(("D\t%s\t%d\t%d\t"):format(key, d0.epoch + 612, clock - 60))
+assert(SoIPathDB.departs["?"][key].seen == clock - 60 and SoIPathDB.departs["?"][key].shared, "newer shared sighting taken")
+ns.HandleTravelMessage(("D\t%s\t%d\t%d\t"):format(key, 1, clock + 3600))
+assert(SoIPathDB.departs["?"][key].seen == clock - 60, "a sighting from the future is ignored")
+ns.HandleTravelMessage(("D\t%s\t%d\t%d\t30"):format(key, 1, clock))
+assert(SoIPathDB.departs["?"][key].seen == clock - 60, "an impossible loop length is ignored")
+leg = ns.TravelLeg(1420, 60, 60)
+assert(leg and leg.text:find("leaves in", 1, true), "timed again from the shared sighting: " .. (leg and leg.text or "nil"))
 clock = left + 7 * 3600 -- old sightings expire (a restart resets the loops)
 leg = ns.TravelLeg(1420, 60, 60)
 assert(leg and leg.text:find("one about every", 1, true), leg and leg.text)
-GetServerTime, SoIPathDB.departs = nil, nil
+-- two of your own rides three loops apart measure the real loop (615 s here, the data says 612)
+SoIPathDB.departs = nil; clock = 200000
+local function ride()
+  bestMap, mapPos = 1420, { 0.6074, 0.5887 }; ns.TravelWatch(); local l = clock
+  clock = clock + 105; bestMap, mapPos = 1411, { 0.5082, 0.1354 }; ns.TravelWatch()
+  return l
+end
+ride(); clock = 200000 + 615 * 3; ride()
+local m = SoIPathDB.departs["?"][key]
+assert(m.loop and math.abs(m.loop - 615) < 0.01, "loop measured: " .. tostring(m.loop))
+GetServerTime, SoIPathDB.departs, IsInGuild = nil, nil, nil
 bestMap, mapPos = 1420, { 0.6074, 0.5887 }
 -- the window and arrow follow along on the tick
 ns.Tick(); ns.UpdateGuide()
@@ -1302,6 +1342,19 @@ local cur0 = ns.Guide(); ns.Follow(tm); assert(ns.Guide() == tm and ns.Step(), "
 -- pair guides are offered under both of their skills (Herbalism + Alchemy under Herbalism and Alchemy; ours,
 -- Cooking with Fishing, under Cooking and Fishing)
 ns.ShowHub("Professions")
+-- every profession starts folded (but the followed one): unfold each by its exact name
+local function unfold(name)
+  for _, f in ipairs(frames) do
+    local h = rawget(f, "_OnMouseUp")
+    if h and f._shown ~= false and rawget(f, "caretKind") == "closed" then
+      for _, k in ipairs({ "t", "title" }) do
+        local t = rawget(f, k)
+        if t and rawget(t, "_text") == name then h(f, "LeftButton"); return true end
+      end
+    end
+  end
+end
+for _, s in ipairs({ "Alchemy", "Herbalism", "Cooking", "Fishing" }) do unfold(s) end
 local pairRows, fishRows = 0, 0
 for _, f in ipairs(fonts) do
   local t = tostring(rawget(f, "_text") or "")
@@ -1538,6 +1591,9 @@ assert not refused([one["name"]]), "a plain first pick is fine"
 # /soi verify checks every icon in Media/ui
 glyphs = set(re.findall(r'"(\w+)"', re.search(r"GLYPHS = \{(.*?)\}", (root / "Verify.lua").read_text(encoding="utf-8"), re.S).group(1)))
 assert glyphs == {p.stem for p in (root / "Media" / "ui").glob("*.tga")}, glyphs
+# every arrow style has its texture (tools/make_arrow.py)
+for style in re.findall(r'\{ "(arrow\w*)", "', (root / "Arrow.lua").read_text(encoding="utf-8")):
+    assert (root / "Media" / f"{style}.tga").exists(), style
 # one version everywhere: both .toc files and the newest CHANGES.md section (CLAUDE.md "Versions")
 tocv = {re.search(r"^## Version: (.*)$", p.read_text(encoding="utf-8"), re.M).group(1).strip()
         for p in (root / "SoI_Path.toc", root.parent / "SoI_Path_Professions" / "SoI_Path_Professions.toc")}
@@ -1555,4 +1611,102 @@ assert {t for t in tracked if not t.startswith(".")} - ignored == {"SoI_Path", "
 # the top-level LICENSE.md lands in SoI_Path/ in the package, so it must be the same file
 assert (root.parent / "LICENSE.md").read_bytes() == (root / "LICENSE.md").read_bytes()
 assert re.search(r"^package-as: SoI_Path$", pkg, re.M) and "SoI_Path/SoI_Path: SoI_Path" in pkg and "SoI_Path/SoI_Path_Professions: SoI_Path_Professions" in pkg
+L.execute('''
+-- a hand-in shows the game's yellow ? only once the quest is ready; before that the grey one
+state.complete[99001] = false
+assert(ns.GoalIcon({ "turnin", 99001 }, false):find("IncompleteQuestIcon", 1, true), "not ready: grey ?")
+state.complete[99001] = true
+assert(ns.GoalIcon({ "turnin", 99001 }, false):find("ActiveQuestIcon", 1, true), "ready: yellow ?")
+assert(ns.GoalIcon({ "turnin", 99001 }, true):find("ReadyCheck-Ready", 1, true), "done: tick")
+state.complete[99001] = nil
+-- specialisations: a Horde blacksmith gets no Alliance steps; the choice is a step; only the chosen one's quests remain
+local bs; for _, g in ipairs(ns.guides) do if g.variant == "blacksmithing" then bs = ns.UnpackRoute(g) end end
+assert(bs and #bs.steps > 100, "blacksmithing guide loads")
+local choose, armorQ, weaponQ, allianceStep
+for _, s in ipairs(bs.steps) do
+  if s[1] == "spec" and not choose then choose = s end
+  if s.fac == "A" and not allianceStep then allianceStep = s end
+  if s.spec == 9788 and s.fac ~= "A" and s[1] == "accept" and not armorQ then armorQ = s end
+  if s.spec == 9787 and s.fac ~= "A" and s[1] == "accept" and not weaponQ then weaponQ = s end
+end
+assert(choose and armorQ and weaponQ and allianceStep, "spec step, both branches and Alliance-only steps")
+assert(ns.IsDone(allianceStep, bs), "Alliance steps are passed for the Horde")
+assert(not ns.IsDone(choose, bs) and ns.IsDone(armorQ, bs) and ns.IsDone(weaponQ, bs), "nothing chosen: the choice waits, both branches hidden")
+assert(ns.ProfessionDetail(bs, choose):find("Okothos Ironrager", 1, true) and not ns.ProfessionDetail(bs, choose):find("Grumnus", 1, true),
+  "the choice lists the Horde trainers only: " .. ns.ProfessionDetail(bs, choose))
+ns.SetProfSpec(ns.SpecIds(choose), 9788)
+assert(ns.IsDone(choose, bs) and not ns.IsDone(armorQ, bs) and ns.IsDone(weaponQ, bs), "Armorsmith picked: its quests, not Weaponsmith's")
+assert(ns.StepPlace(choose)[1] == "Okothos Ironrager", "the arrow goes to the picked trainer")
+local realIPS = IsPlayerSpell
+IsPlayerSpell = function(id) return id == 9787 end -- learned Weaponsmith in game: that wins over the pick
+assert(ns.ProfSpec(ns.SpecIds(choose)) == 9787 and ns.IsDone(armorQ, bs), "learned beats picked")
+IsPlayerSpell = realIPS; ns.SetProfSpec(ns.SpecIds(choose), nil)
+-- fishing steps say where to cast (a fish school or Nat Pagle), with a lure tip
+local fg; for _, g in ipairs(ns.guides) do if g.name == "Fishing 1-300" then fg = ns.UnpackRoute(g) end end
+local barrens; for _, s in ipairs(fg.steps) do if s[1] == "fish" and s.to == 150 then barrens = s end end
+assert(barrens and barrens.at and ns.StepWhere(barrens):find("The Barrens", 1, true) and barrens.note:find("Nightcrawlers", 1, true),
+  "Barrens fishing step has a spot and a lure tip: " .. tostring(barrens and ns.StepWhere(barrens)))
+-- the second addon switched off in the AddOns list: the Professions page says so
+local realInfo = GetAddOnInfo
+GetAddOnInfo = function(name) return name, name, "", false, "DISABLED" end
+ns.ShowHub("Professions")
+local warned = false
+for _, f in ipairs(fonts) do if tostring(rawget(f, "_text") or ""):find("Trailblazer: Professions", 1, true) then warned = true end end
+assert(warned, "disabled Professions addon is reported")
+GetAddOnInfo = realInfo
+ns.ShowHub("Professions")
+-- your own waypoints come before the guide's target, in order; /soi way adds one on the map you're on
+local rwp, rbest = C_Map.GetWorldPosFromMapPos, C_Map.GetBestMapForUnit
+C_Map.GetWorldPosFromMapPos = function(map, v) return 1, { x = v.x * 1000, y = v.y * 1000 } end
+C_Map.GetBestMapForUnit = function() return 1411 end
+ns.ClearWaypoints()
+ns.SetArrow(1411, 50, 50, "the guide's place")
+assert(select(2, ns.ArrowTarget()) == "the guide's place", "guide target")
+assert(ns.AddWaypoint(1411, 10, 10, "Mailbox"))
+ns.WayCommand("45.2, 33.1 The inn")
+assert(#ns.Waypoints() == 2 and ns.Waypoints()[2].name == "The inn" and ns.Waypoints()[2].x == 45.2, "/soi way x y name")
+assert(select(2, ns.ArrowTarget()):find("Mailbox", 1, true) and select(2, ns.ArrowTarget()):find("1 of 2", 1, true), "first waypoint shown")
+ns.SetArrow(1411, 60, 60, "next step") -- a new step doesn't take the arrow from your waypoint
+assert(select(2, ns.ArrowTarget()):find("Mailbox", 1, true), "waypoint keeps the arrow")
+ns.RemoveWaypoint(1); assert(select(2, ns.ArrowTarget()):find("The inn", 1, true), "on to the next")
+ns.WayCommand("clear"); assert(#ns.Waypoints() == 0 and select(2, ns.ArrowTarget()) == "next step", "cleared: back to the guide")
+ns.WayCommand("500 1"); assert(#ns.Waypoints() == 0, "off-map coordinates are refused")
+ns.SetArrowStyle("arrow_dart"); assert(ns.ArrowStyle() == "arrow_dart"); ns.SetArrowStyle("arrow"); assert(SoIPathDB.arrowStyle == nil)
+-- the path line: your waypoints, then the guide's target, then the next steps on that map; marks per style
+ns.AddWaypoint(1411, 10, 10, "A"); ns.AddWaypoint(1412, 20, 20, "elsewhere")
+local pp = ns.PathPoints(1411)
+assert(pp[1][1] == 10 and pp[2][1] == 60, "waypoint first, then the guide's target: " .. #pp)
+for _, p in ipairs(pp) do assert(not (p[1] == 20 and p[2] == 20), "other maps' points are left out") end
+assert(#ns.PathMarks(0, 0, 140, 0, "dots") == 10 and #ns.PathMarks(0, 0, 160, 0, "dashes") == 10, "dots every 14 px, dashes every 16")
+assert(#ns.PathMarks(0, 0, 100, 0, "line") == 1 and #ns.PathMarks(0, 0, 100, 0, "off") == 0)
+local dm = ns.PathMarks(0, 0, 160, 0, "dashes")[1]; assert(dm[3] - dm[1] == 9, "a dash is 9 px")
+ns.UpdatePath()
+ns.SetPathStyle("off"); assert(ns.PathStyle() == "off"); ns.SetPathStyle("dots"); assert(SoIPathDB.pathStyle == nil)
+ns.ClearWaypoints()
+-- tabs: every guide you follow opens one; each keeps its place; closing the followed one goes back to the next
+ns.Char().tabs, ns.Char().arrow2 = nil, nil
+local route = ns.LevelingGuide(); ns.ResetProgress(route); ns.Follow(route); ns.UpdateGuide()
+local fish; for _, g in ipairs(ns.guides) do if g.name == "Fishing 1-300" then fish = g end end
+ns.Follow(fish); ns.UpdateGuide()
+local open = ns.OpenGuides()
+assert(#open == 2 and open[1] == route and open[2] == fish, "two tabs: the route and Fishing")
+-- the second arrow: the route's next step while you follow Fishing
+ns.SetSecondArrow(route)
+local s2 = ns.UpdateSecondArrow()
+assert(s2 and not ns.IsDone(s2, route), "second arrow on the route's next step: following " .. tostring(ns.Guide() and ns.Guide().name) .. " at " .. ns.GuideStep(route) .. "/" .. #route.steps .. " lvl " .. tostring(route.steps[ns.GuideStep(route)] and route.steps[ns.GuideStep(route)][1]))
+ns.Follow(route); assert(ns.UpdateSecondArrow() == nil, "no second arrow for the guide you already follow")
+ns.Follow(fish)
+ns.CloseTab(fish)
+assert(ns.Guide() == route and #ns.OpenGuides() == 1, "closing the followed tab goes back to the route")
+ns.Char().tabs, ns.Char().arrow2 = nil, nil
+C_Map.GetWorldPosFromMapPos, C_Map.GetBestMapForUnit = rwp, rbest
+-- at 60 the speed route is over; completionist goes on while it has quests left
+local lvl0 = state.level; state.level = 60
+assert(ns.RouteFor("speed") == nil, "speed ends at 60")
+assert(ns.RouteFor("completionist"), "completionist keeps going at 60")
+local cg = ns.LevelingGuide("completionist"); local after = 0
+for _, s in ipairs(cg.steps) do if s[1] == "turnin" and (s.lvl or 0) >= 60 then after = after + 1 end end
+assert(after > 0 and #cg.steps > #ns.LevelingGuide("speed").steps, "completionist has quests after 60, and more steps than speed")
+state.level = lvl0
+''')
 print("files loaded:", len(files), "| all SoI_Path checks passed")

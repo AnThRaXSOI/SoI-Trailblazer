@@ -111,15 +111,31 @@ def recipe_source(item):
     return "Look on the Auction House", None
 
 
+def side(only):
+    """Polestar's only = { factions = { "Horde" } }: "H" / "A" for one faction, else None."""
+    f = [str(x) for x in lst(only.factions)] if only and only.factions else []
+    return {"Horde": "H", "Alliance": "A"}.get(f[0]) if len(f) == 1 else None
+
+
 def convert(g):
     names = {k: v for k, v in g.names.items()} if g.names else {}
     steps = L.execute(g.stepsSrc)
     out = []
     for st in lst(steps):
+        start = len(out)
         goals = lst(st.goals)
         title = text(st.title, names)
         either = [x for x in goals if x.either]
-        if either and not any(x.t in ("collect", "auction") for x in either):  # a choice: one note listing the options
+        if any(x.t == "spec" for x in either):  # the specialisation choice: each option's trainer, place and what it's for
+            opts, cands = [], []
+            for x in either:
+                if x.t != "spec": continue
+                xx, yy = place_xy(x.map, x.x, x.y, x.f)
+                opts.append([x.spell, x.spellName, x.npcName, ZONE.get(int(x.map), ""), int(x.map), xx, yy, text(x.note, names), side(x.only) or "AH"])
+                cands.append(L.table_from({"npcName": x.npcName, "map": x.map, "x": x.x, "y": x.y, "f": x.f, "faction": side(x.only) or "AH"}))
+            out.append({"1": "spec", "text": "Choose a specialization", "opts": opts, "at": at(L.table_from(cands))})
+            goals = [x for x in goals if not x.either]
+        elif either and not any(x.t in ("collect", "auction") for x in either):  # a choice: one note listing the options
             opts = [text(x.text or x.spellName or x.itemName or "", names) for x in either]
             out.append({"1": "note", "text": f"{title}: " + " / ".join(o for o in opts if o) if any(opts) else title})
             goals = [x for x in goals if not x.either]
@@ -172,6 +188,21 @@ def convert(g):
                 out.append(s)
             elif t in ("note", "task", "spec", "cast", "buff", "equip", "way") and not x.either:
                 out.append({"1": "note", "text": text(x.text, names) or title})
+        # Polestar's step conditions: one faction only; a specialisation's own steps (the one you chose); done once you
+        # know a spell (its specialisation learned). And its step note ("needs 6 of these for the quest") on the first.
+        fac = side(st.only)
+        conds = lst(st.when)
+        spec = next((c for c in conds if c.k == "spec" and c.spell), None)
+        unless = [c.spell for c in conds if c.k == "knows" and c.neg and c.spell]
+        for s in out[start:]:
+            if fac and not s.get("fac"): s["fac"] = fac
+            if spec: s["spec"], s["specs"] = spec.spell, lst(spec.specs)
+            if unless: s["unless"] = unless
+        if st.note and len(out) > start and not out[start].get("note"): out[start]["note"] = text(st.note, names)
+    # a specialisation choice is for the skill of the steps around it (pair guides: Blacksmithing in Mining + Blacksmithing)
+    for i, s in enumerate(out):
+        if s["1"] == "spec" and not s.get("skill"):
+            s["skill"] = next((p["skill"] for p in reversed(out[:i]) if p.get("skill")), None)
     # each craft says how its recipe is learned (the learn step for it, if any)
     for i, c in enumerate(out):
         if c["1"] == "craft":
@@ -234,8 +265,15 @@ for g in guides:
     src = "local AT = ...\nreturn {\n    " + ",\n    ".join(step_lua(s) for s in steps) + "\n}"
     assert "]==]" not in src
     variant = lua(str(g.id).rsplit("/", 1)[1])
+    # its specialisations, in the index so the Professions page can offer the choice without loading the guide
+    specs, seen_spec = [], set()
+    for s in steps:
+        group = ",".join(str(x) for x in sorted({o[0] for o in s.get("opts") or []}))  # one choice (Weaponsmith's master is another)
+        for o in s.get("opts") or []:
+            if o[0] not in seen_spec: seen_spec.add(o[0]); specs.append([o[0], o[1], o[7], s.get("skill"), group, s.get("spec")])
     index.append(f'ns.RegisterGuide({{ kind = "profession", skill = {lua(skills[0])}, name = {lua(name)}, '
-                 f'variant = {variant}, source = "Polestar", lod = true, n = {len(steps)} }})')
+                 f'variant = {variant}, source = "Polestar", lod = true, n = {len(steps)}'
+                 + (f', specs = {lua(specs)}' if specs else '') + ' })')
     body.append(f'ns.ProfessionSource({{ variant = {variant}, AT = AT, src = [==[\n{src}\n]==] }})')
     count += 1
     print(f"{name}: {len(steps)} steps")

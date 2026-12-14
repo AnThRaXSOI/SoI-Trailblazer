@@ -153,7 +153,8 @@ function ns.IconButton(parent, glyph, size, tip, onClick)
     b.icon = ns.Glyph(b, glyph, math.floor((size or 22) * 0.66), ns.C.dim, "ARTWORK"); b.icon:SetPoint("CENTER")
     b:SetScript("OnEnter", function(self)
         self.icon:SetVertexColor(unpack(ns.C.accent)); self.bg:SetVertexColor(1, 1, 1, 0.06)
-        if tip then GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText(tip, 1, 1, 1, 1, true); GameTooltip:Show() end
+        local t = self.tip or tip -- self.tip: a button whose tip changes (fold / unfold)
+        if t then GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText(t, 1, 1, 1, 1, true); GameTooltip:Show() end
     end)
     b:SetScript("OnLeave", function(self) self.icon:SetVertexColor(unpack(ns.C.dim)); self.bg:SetVertexColor(1, 1, 1, 0); GameTooltip_Hide() end)
     b:SetScript("OnMouseDown", function(self) self.icon:SetPoint("CENTER", 1, -1) end)
@@ -180,6 +181,7 @@ function ns.Bar(parent, h)
     gloss:SetTexture(WHITE); gloss:SetPoint("TOPLEFT", fill, "TOPLEFT"); gloss:SetPoint("TOPRIGHT", fill, "TOPRIGHT")
     gloss:SetHeight(math.max(1, math.floor((h or 7) / 2))); gloss:SetVertexColor(1, 1, 1, 0.12)
     function bg:SetValue(v) fill:SetWidth(math.max(1, bg:GetWidth() * math.max(0, math.min(1, v)))) end
+    function bg:SetBarShown(on) bg:SetShown(on); fill:SetShown(on); gloss:SetShown(on) end
     return bg
 end
 
