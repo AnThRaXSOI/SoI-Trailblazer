@@ -3,6 +3,19 @@
 Every change you'd notice in SoI - Trailblazer, newest first. Versions are MAJOR.MINOR.PATCH: a fix bumps the last
 number, anything new the middle one.
 
+## 0.12.0 (2026-12-15)
+
+### Changed
+
+- The search box at the top of the options window works on every page: typing shows the matching quests (by name,
+  quest giver or turn-in NPC), dungeons, guides and zones. Clear it with Esc, or pick a page, to go back.
+
+### Fixed
+
+- A profession step's crafts and materials needed ("Raw Brilliant Smallfish 0 / 8 — need 8") didn't go down when you
+  gained skill from other recipes.
+- Dragging a scrollbar moved the page the opposite way.
+
 ## 0.11.0 (2026-12-14)
 
 ### Added

@@ -227,16 +227,40 @@ function ns.ClassIcon(parent, class, size)
 end
 
 -- A thin violet scrollbar (a track and a thumb, no arrow buttons): drag it, click the track, or use the wheel.
+-- The Slider keeps the value; the bar draws its own thumb (min at the top) and reads the mouse itself, because
+-- Forever's client dragged the Slider's own thumb upside down.
 function ns.ScrollBar(parent, w)
     local sb = CreateFrame("Slider", nil, parent)
     sb:SetOrientation("VERTICAL"); sb:SetWidth(w or 6)
     sb.track = sb:CreateTexture(nil, "BACKGROUND"); sb.track:SetAllPoints(); sb.track:SetColorTexture(1, 1, 1, 0.05)
     sb.thumb = sb:CreateTexture(nil, "OVERLAY"); sb.thumb:SetColorTexture(0.651, 0.420, 1, 0.6); sb.thumb:SetSize(w or 6, 30)
-    sb:SetThumbTexture(sb.thumb)
+    sb.thumb:SetPoint("TOP")
     sb:SetMinMaxValues(0, 1); sb:SetValue(0)
-    sb:EnableMouseWheel(true)
-    sb:SetScript("OnEnter", function(self) self.thumb:SetColorTexture(0.651, 0.420, 1, 0.95) end)
-    sb:SetScript("OnLeave", function(self) self.thumb:SetColorTexture(0.651, 0.420, 1, 0.6) end)
+    sb:EnableMouse(false); sb:EnableMouseWheel(true) -- the wheel still reaches the Slider; clicks go to `hit`
+    local hit = CreateFrame("Frame", nil, sb); hit:SetAllPoints(); hit:EnableMouse(true)
+    local function cursorY() local _, cy = GetCursorPosition(); return cy / sb:GetEffectiveScale() end
+    hit:SetScript("OnUpdate", function(self)
+        local top, travel = sb:GetTop(), (sb:GetHeight() or 0) - (sb.thumb:GetHeight() or 0)
+        if not top or travel <= 0 then return end
+        local lo, hi = sb:GetMinMaxValues()
+        if self.grab and IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then self.grab = nil end -- released off the bar
+        if self.grab and hi > lo then
+            local f = math.max(0, math.min(1, (top - cursorY() - self.grab) / travel))
+            sb:SetValue(lo + f * (hi - lo))
+        end
+        local frac = hi > lo and (sb:GetValue() - lo) / (hi - lo) or 0
+        sb.thumb:SetPoint("TOP", sb, "TOP", 0, -frac * travel)
+    end)
+    hit:SetScript("OnMouseDown", function(self)
+        local t, h = sb.thumb:GetTop(), sb.thumb:GetHeight() or 0
+        local off = t and (t - cursorY())
+        if not off or off < 0 or off > h then off = h / 2 end -- on the track: the thumb jumps to centre on the cursor, then drags
+        self.grab = off
+    end)
+    hit:SetScript("OnMouseUp", function(self) self.grab = nil end)
+    hit:SetScript("OnHide", function(self) self.grab = nil end)
+    hit:SetScript("OnEnter", function() sb.thumb:SetColorTexture(0.651, 0.420, 1, 0.95) end)
+    hit:SetScript("OnLeave", function() sb.thumb:SetColorTexture(0.651, 0.420, 1, 0.6) end)
     return sb
 end
 

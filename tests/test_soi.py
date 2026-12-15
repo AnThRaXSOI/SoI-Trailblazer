@@ -8,6 +8,8 @@ local mt = {}
 mt.__index = function(t, k)
   if k == "GetWidth" or k == "GetHeight" then return function() return 100 end end
   if k == "GetFrameLevel" then return function() return 1 end end
+  if k == "GetEffectiveScale" then return function() return 1 end end
+  if k == "GetTop" then return function() return 100 end end
   if k == "GetSize" then return function() return 1000, 700 end end
   if k == "GetStringWidth" or k == "GetStringHeight" then return function() return 40 end end
   -- the real client errors on a nil size (Hub.lua failed to load in game because of this)
@@ -77,6 +79,7 @@ function GetQuestID() return npc.questID end; function AcceptQuest() did[#did + 
 function IsQuestCompletable() return npc.completable end; function CompleteQuest() did[#did + 1] = "complete " .. npc.questID end
 function GetNumQuestChoices() return npc.choices end; function GetQuestReward(i) did[#did + 1] = "reward " .. i end
 shift = false; function IsShiftKeyDown() return shift end
+function GetCursorPosition() return 0, 0 end
 combat = false; function InCombatLockdown() return combat end
 usable = {}; function GetItemSpell(id) return usable[id] end
 -- items by link: { price, loc, class, sub, stats }; quest reward links; what's equipped per slot
@@ -289,8 +292,9 @@ assert(ns.Step().text == "Linen Bandage", "after training: " .. tostring(ns.Step
 bags[2589] = 10
 local detail = ns.ProfessionDetail(fa, ns.Step())
 assert(detail:find("Linen Cloth  10 / 63"), detail)  -- (40 - 1) * 1.6 (First Aid perPoint) -> 63 crafts, 1 cloth each
-skills[1].rank = 40; fire("SKILL_LINES_CHANGED")
-assert(ns.Step().text == "Heavy Linen Bandage")
+-- a skill-up the events missed (skill data updated after them): the once-a-second tick catches it
+ns.Tick(); skills[1].rank = 40; ns.Tick()
+assert(ns.Step().text == "Heavy Linen Bandage", "tick follows the skill without an event")
 assert(ns.MyLevelingStep() == levelStep, "party still reports the leveling step")
 ns.Follow(ns.LevelingGuide()); assert(ns.StepIndex() == levelStep, "leveling progress kept")
 local cook = 0; for _, g in ipairs(ns.guides) do if g.skill == "Cooking" and not g.source then cook = cook + 1 end end -- ours (Polestar's Camping also trains Cooking)
@@ -1341,6 +1345,14 @@ end
 local texts = function() local t = {} for _, f in ipairs(fonts) do t[#t + 1] = tostring(rawget(f, "_text") or "") end return table.concat(t, " | ") end
 ns.ShowHub("Events"); assert(texts():find("Lunar Festival", 1, true), "Events page lists Lunar Festival")
 ns.ShowHub("Reputations"); assert(texts():find("Timbermaw Hold", 1, true), "Reputations page lists Timbermaw Hold")
+-- the search box works from any page: typing shows the search results, a nav page clears it
+do
+  local box; for _, f in ipairs(frames) do if rawget(f, "_OnTextChanged") and rawget(f, "_OnEscapePressed") then box = f end end
+  ns.ShowHub("Settings")
+  box:SetText("lunar"); box._OnTextChanged(box)
+  assert(texts():find("Search: \"lunar\"", 1, true) and texts():find("Lunar Festival", 1, true), "search from Settings finds Lunar Festival: " .. texts():sub(1, 600))
+  ns.ShowHub("Overview"); assert(box:GetText() == "" and ns.HubPage() == "Overview", "opening a page clears the search")
+end
 local tm; for _, g in ipairs(ns.ListGuides("Reputations")) do if g.name == "Timbermaw Hold" then tm = g end end
 local cur0 = ns.Guide(); ns.Follow(tm); assert(ns.Guide() == tm and ns.Step(), "following a reputation guide"); ns.Follow(cur0)
 -- pair guides are offered under both of their skills (Herbalism + Alchemy under Herbalism and Alchemy; ours,

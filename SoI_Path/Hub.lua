@@ -64,7 +64,7 @@ for i, name in ipairs(PAGES) do
     b.badge = ns.Panel(b, nil, 22, 16, { 1, 1, 1, 0.06 }, { 0, 0, 0, 0 }); b.badge:SetPoint("RIGHT", -8, 0)
     b.count = ns.Text(b.badge, 9, C.dim); b.count:SetPoint("CENTER")
     b.bar = b:CreateTexture(nil, "OVERLAY"); b.bar:SetTexture(WHITE); b.bar:SetSize(3, 34); b.bar:SetPoint("LEFT")
-    b:SetScript("OnMouseUp", function() current = name; ns.UpdateHub() end)
+    b:SetScript("OnMouseUp", function() current = name; search:SetText(""); search:ClearFocus(); ns.UpdateHub() end)
     b:SetScript("OnEnter", function(self) if current ~= name then self:SetBackdropColor(1, 1, 1, 0.035); self.t:SetTextColor(unpack(C.txt)) end end)
     b:SetScript("OnLeave", function(self) if current ~= name then self:SetBackdropColor(0, 0, 0, 0); self.t:SetTextColor(unpack(C.dim)) end end)
     navButtons[name] = b
@@ -995,6 +995,62 @@ draw.Settings = function()
     Pills({ { "Show the talent order in chat", false, function() ns.TalentList() end } })
 end
 
+-- Search: whatever page you're on, typing shows every quest (by name, giver or turn-in NPC), dungeon, guide and zone that matches.
+draw.Search = function()
+    Title(("Search: \"%s\""):format(search:GetText()), "Quests, NPCs, dungeons, guides and zones. Clear the box (Esc) to go back.")
+    local found = 0
+    local guides = {}
+    for _, g in ipairs(ns.guides) do
+        local name = g.kind == "profession" and g.name or g.kind ~= "leveling" and ns.GuideTitle(g)
+        if name and matches(name) then guides[#guides + 1] = { g, name } end
+    end
+    if #guides > 0 then
+        Section("GUIDES")
+        for _, e in ipairs(guides) do
+            local g, on = e[1], ns.Guide() == e[1]
+            Row({ caret = on and "here" or "closed", title = e[2], titleW = 300, right = on and "following" or "Follow",
+                rightColor = on and C.accent or nil, gap = 4, tip = "Follow " .. e[2] .. " in the guide window",
+                onClick = function() ns.Follow(g); ns.ShowGuideWindow(); ns.UpdateHub() end })
+        end
+        found = found + #guides
+    end
+    local zones = {}
+    for _, z in ipairs(ns.OpenZones()) do if matches(z.name) then zones[#zones + 1] = z end end
+    if #zones > 0 then
+        Section("ZONES")
+        for _, z in ipairs(zones) do
+            Row({ caret = "closed", title = z.name, titleW = 200, level = ("Lv %d - %d"):format(z.lo, z.hi),
+                right = ("%d quest%s · Follow"):format(z.quests, z.quests == 1 and "" or "s"), gap = 4,
+                onClick = function() local zg = ns.ZoneGuide(z.map); ns.ResetProgress(zg); ns.Follow(zg); ns.ShowGuideWindow(); ns.UpdateHub() end })
+        end
+        found = found + #zones
+    end
+    local dungeons = {}
+    for _, d in ipairs(ns.Dungeons) do if matches(d.name) then dungeons[#dungeons + 1] = d end end
+    if #dungeons > 0 then
+        Section("DUNGEONS")
+        for _, d in ipairs(dungeons) do
+            Row({ caret = "closed", title = d.name, new = d.new, titleW = 260, right = "Open", gap = 4,
+                onClick = function() ns.ShowHub("Dungeons", d) end })
+        end
+        found = found + #dungeons
+    end
+    local raceBit, classBit = ns.Me()
+    local quests = {}
+    for id, q in pairs(ns.Q) do
+        if ns.Eligible(id, raceBit, classBit) and matches(q[1], where(id), q[12]) then quests[#quests + 1] = id end
+    end
+    table.sort(quests, function(a, b) return ns.Q[a][2] < ns.Q[b][2] or (ns.Q[a][2] == ns.Q[b][2] and ns.Q[a][1] < ns.Q[b][1]) end)
+    if #quests > 0 then
+        local MAX = 60
+        Section(#quests > MAX and ("QUESTS · first %d of %d, type more to narrow it"):format(MAX, #quests) or "QUESTS")
+        local members = ns.Members()
+        for i = 1, math.min(MAX, #quests) do QuestRow(quests[i], members, 0) end
+        found = found + #quests
+    end
+    if found == 0 then Text("Nothing matches. Check the spelling, or clear the box (Esc).", 12, C.dim) end
+end
+
 -- Update -------------------------------------------------------------------------------
 local PAGE_COUNTS = {
     ["Dungeons"] = function() return #ns.Dungeons end,
@@ -1024,7 +1080,7 @@ function ns.UpdateHub()
     end
     resetPools()
     body:SetWidth(width())
-    draw[current]()
+    draw[query() ~= "" and "Search" or current]()
     body:SetHeight(y + 20)
 end
 
@@ -1032,6 +1088,7 @@ function ns.HubPage() return current end
 
 function ns.ShowHub(page, dungeon)
     if page == "Class" then page = "Class quests" end
+    if page then search:SetText("") end -- asked for a page: show it, not search results
     current = page or current
     if dungeon then openDungeon[dungeon.name] = true; dungeonFilter = "all"; askChains(dungeon.quests) end
     hub:Show(); ns.UpdateHub()

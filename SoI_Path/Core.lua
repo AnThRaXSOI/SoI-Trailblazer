@@ -952,10 +952,18 @@ end)
 
 -- Once a second: go-to steps complete on arrival, objective steps re-pick their spot as you move, and the travel leg
 -- follows you (setWaypoint only touches the arrow when the target changes; the window redraws when the leg does).
+local lastRank
 function ns.Tick()
     local s = ns.Step()
     if s and s[1] == "goto" then return ns.Refresh(true) end
     if not s then return end
+    -- profession guides: redraw when your skill moves (a skill-up from any recipe changes the crafts and mats still needed);
+    -- the skill events can arrive before the game's skill data updates, so they alone left the counts stale
+    local g = ns.current
+    if g and g.kind == "profession" then
+        local rank = ns.Skill(s.skill or g.skill)
+        if rank ~= lastRank then lastRank = rank; return ns.Refresh(true) end
+    end
     local was = ns.travel and ns.travel.text
     setWaypoint(s)
     if (ns.travel and ns.travel.text) ~= was then changed() end
