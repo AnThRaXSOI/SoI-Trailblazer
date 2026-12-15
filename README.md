@@ -60,7 +60,7 @@ changes that reset what players have.
    with its lines under `### Added`, `### Changed` and `### Fixed`.
 2. Write CurseForge's changelog: the sections since the last version that went out on CurseForge.
    ```powershell
-   python -I tools/changelog_latest.py 0.10.0
+   python -I tools/changelog_latest.py
    ```
 3. Run the tests (they check the versions and both changelogs agree), commit, and tag the commit with the version:
    ```powershell

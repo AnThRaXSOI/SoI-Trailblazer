@@ -50,6 +50,11 @@ local big = ns.Text(card, 14); big:SetPoint("TOPLEFT", 14, -26); big:SetPoint("R
 local where = ns.Text(card, 10, C.dim); where:SetPoint("TOPLEFT", big, "BOTTOMLEFT", 0, -5); where:SetPoint("RIGHT", -12, 0)
 local meta = ns.Text(card, 10, C.dim); meta:SetPoint("TOPLEFT", where, "BOTTOMLEFT", 0, -7); meta:SetPoint("RIGHT", -12, 0)
 meta:SetSpacing(2)
+-- a profession step whose recipe you don't have yet: point the arrow at whoever teaches or sells it (the step's own
+-- place, so far away it routes through flights and boats like any step)
+local recipeAt
+local recipeBtn = ns.Button(card, "Guide me to the recipe", false, function() ns.PointToStep() end, 170, 22)
+recipeBtn:SetPoint("TOPLEFT", meta, "BOTTOMLEFT", 0, -8); recipeBtn:Hide()
 
 -- Step buttons (only while there is a step) and welcome buttons (only when there isn't).
 local back = ns.Button(card, "< Back", false, function() ns.Move(-1) end, 90, 24); back:SetPoint("BOTTOMLEFT", 10, 10)
@@ -211,6 +216,7 @@ end
 local function stepButtons(on)
     back:SetShown(on); skip:SetShown(on); done:SetShown(on)
     wDungeons:SetShown(not on); wClass:SetShown(not on)
+    if not on then recipeBtn:Hide() end
 end
 
 -- Welcome / recommendation card: shown when there's no route for this character or level.
@@ -385,7 +391,10 @@ function ns.UpdateGuide()
     -- The card grows to fit its goal lines; the upcoming list gets what's left.
     local cardW = f:GetWidth() - 20 - 24
     big:SetWidth(cardW); where:SetWidth(cardW); meta:SetWidth(cardW)
-    local cardH = math.max(CARD_MIN, 26 + big:GetStringHeight() + 4 + where:GetStringHeight() + 6 + meta:GetStringHeight() + 44)
+    recipeAt = g.kind == "profession" and ns.RecipePlace and ns.RecipePlace(s) or nil
+    recipeBtn:SetShown(recipeAt ~= nil)
+    local cardH = math.max(CARD_MIN, 26 + big:GetStringHeight() + 4 + where:GetStringHeight() + 6 + meta:GetStringHeight() + 44
+        + (recipeAt and 30 or 0))
     card:SetHeight(cardH)
     -- Upcoming steps, one row per group; goals already done (out of order) are left out, and so are groups with none left.
     local room, textW, full = f:GetHeight() - CARD_TOP - tabsH - cardH - 10 - 30, f:GetWidth() - 24 - 28, false

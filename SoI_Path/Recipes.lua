@@ -95,12 +95,25 @@ function ns.SpecIds(s)
 end
 
 -- One line for a craft or learn step's card: known, or how to get it.
+-- How to get it names who and where (the nearest of the step's trainers/vendors); the card's button sets the arrow there.
 function ns.RecipeLine(s)
     local k = ns.KnowsRecipe(s)
     if k then return "|cff5ee38aRecipe known|r" end
-    local how = s.how or (s.learn == "trainer" and "Taught by your trainer") or (s.learn and s.learn ~= "npc" and ("From " .. s.learn)) or nil
-    if k == false then return "|cffff6b6bRecipe not learned yet|r" .. (how and (" · " .. how) or "") end
+    local p = s.at and ns.StepPlace(s)
+    local at = p and ("|cffffffff%s|r, %s (%.1f, %.1f)"):format(p[1], p[2], p[4], p[5])
+    local how
+    if s.how then how = s.how .. (at and (": " .. at) or "")
+    elseif s.learn == "trainer" then how = "Taught by your trainer" .. (at and (": " .. at) or "")
+    elseif s.learn == "npc" then how = at and ("Taught by " .. at)
+    elseif s.learn then how = at and ("Buy |cffffffff%s|r from %s"):format(s.learn, at) or ("Needs |cffffffff%s|r"):format(s.learn) end
+    if k == false then return "|cffff6b6bRecipe not learned yet.|r" .. (how and (" " .. how .. ".") or "") end
     return how and ("Recipe: " .. how .. " |cff9e94b8(open your profession window once so the guide can check)|r") or nil
+end
+
+-- Where to get a craft or learn step's recipe ({npc, zone, uiMap, x, y}) while you don't know it; nil once known.
+function ns.RecipePlace(s)
+    if (s[1] ~= "craft" and s[1] ~= "learn") or not s.at or ns.KnowsRecipe(s) then return nil end
+    return ns.StepPlace(s)
 end
 
 -- Learned with the profession window shut (a trainer, a recipe item): the game's "You have learned how to create a new

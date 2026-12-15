@@ -287,6 +287,9 @@ assert(fa, "First Aid guide registered")
 ns.Follow(fa)
 assert(ns.Step()[1] == "train", "starts by training")
 assert(lastPin and lastPin.m > 0, "trainer waypoint set for Horde")
+-- the recipe button puts back the step's own (routed) target after a waypoint picked by hand
+do local step = lastPin; ns.SetWaypoint(1411, 50, 50, "elsewhere", true); assert(lastPin.m == 1411)
+  ns.PointToStep(); assert(lastPin.m == step.m and lastPin.x == step.x, "PointToStep restores the step's target") end
 skills[1] = { name = "First Aid", rank = 1, maxRank = 75 }; fire("SKILL_LINES_CHANGED")
 assert(ns.Step().text == "Linen Bandage", "after training: " .. tostring(ns.Step().text))
 bags[2589] = 10
@@ -337,6 +340,15 @@ fire("TRADE_SKILL_SHOW")
 assert(ns.RecipeLine(craft1):find("Recipe known", 1, true), "known after the window listed it")
 assert(learn1 and ns.KnowsRecipe(learn1) == false and ns.RecipeLine(learn1):find("not learned yet", 1, true)
   and ns.RecipeLine(learn1):find(learn1.how, 1, true), "not learned, with how to get it: " .. tostring(learn1 and ns.RecipeLine(learn1)))
+assert(learn1.at == nil or ns.RecipePlace(learn1), "an unlearned recipe has a place for the arrow button")
+-- a vendor recipe (Cooking): says what to buy, from whom and where
+do
+  local snap; for _, g in ipairs(ns.guides) do for _, s in ipairs(g.variant == "fishing" and g.steps or {}) do if s.text == "Longjaw Mud Snapper" then snap = s end end end
+  ns.Char().recipesSeen.Cooking = true
+  local line, p = ns.RecipeLine(snap), ns.RecipePlace(snap)
+  assert(line:find("Buy |cffffffffRecipe: Longjaw Mud Snapper|r from", 1, true) and p and line:find(p[1], 1, true), line)
+  ns.Char().recipesSeen.Cooking = nil
+end
 assert(not ns.IsDone(learn1, alch) or (learn1.need and skills[2].rank >= learn1.need), "a learn step waits for the recipe")
 -- learned at the trainer with the window shut: the game's chat line is enough (it said "not learned yet" until reopened)
 fire("CHAT_MSG_SYSTEM", "You have joined the channel."); assert(ns.KnowsRecipe(learn1) == false, "other system lines change nothing")
@@ -1626,7 +1638,7 @@ for sub in re.findall(r"^### (.+)$", changes, re.M):
 latest = (root.parent / "CHANGELOG-LATEST.md").read_text(encoding="utf-8").replace("\r\n", "\n")
 secs = [s.rstrip("\n") for s in re.split(r"(?m)^(?=## )", changes) if s.startswith("## ")]
 got = [s.rstrip("\n") for s in re.split(r"(?m)^(?=## )", latest) if s.startswith("## ")]
-assert got and got == secs[:len(got)], "CHANGELOG-LATEST.md is out of date: run python -I tools/changelog_latest.py <last CurseForge release>"
+assert got and got == secs[:len(got)], "CHANGELOG-LATEST.md is out of date: run python -I tools/changelog_latest.py"
 assert latest.startswith(f"# SoI - Trailblazer {ver}\n"), "CHANGELOG-LATEST.md title names the current version"
 # the CurseForge build (.pkgmeta) ships only the two addon folders: every other top-level file must be ignored
 import subprocess

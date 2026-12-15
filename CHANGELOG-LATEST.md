@@ -1,6 +1,18 @@
-# SoI - Trailblazer 0.12.0
+# SoI - Trailblazer 0.13.0
 
-What's new since 0.10.0. The full history is in CHANGES.md on GitHub.
+What's new since 0.11.0. The full history is in CHANGES.md on GitHub.
+
+## 0.13.0 (2026-12-15)
+
+### Added
+
+- A profession step whose recipe you haven't learned has a "Guide me to the recipe" button that points the arrow at
+  the trainer or vendor who has it, by flight path or boat when it's far away.
+
+### Changed
+
+- "Recipe not learned yet" says how to get it: what to buy or who teaches it, with their zone and coordinates
+  ("Buy Recipe: Longjaw Mud Snapper from Naal Mistrunner, Thunder Bluff (51.0, 52.5)").
 
 ## 0.12.0 (2026-12-15)
 
@@ -14,22 +26,3 @@ What's new since 0.10.0. The full history is in CHANGES.md on GitHub.
 - A profession step's crafts and materials needed ("Raw Brilliant Smallfish 0 / 8 — need 8") didn't go down when you
   gained skill from other recipes.
 - Dragging a scrollbar moved the page the opposite way.
-
-## 0.11.0 (2026-12-14)
-
-### Added
-
-- A + button after the guide window's tabs opens a new guide picker: categories on the left (Leveling, Dungeons,
-  Events, Reputations, Professions, Leveling talents), their guides on the right. The guide you pick opens in a new
-  tab.
-- Each tab has an X to close it. The tab strip now always shows, even with one guide open.
-
-### Changed
-
-- The guide window's title no longer opens a guide menu when clicked; use the + by the tabs.
-- Scrollbars and resize corners match the addon's look (a thin violet bar instead of the game's gold one with arrow
-  buttons).
-
-### Removed
-
-- The Version section on the Info page. The changelog is on the addon's CurseForge page.

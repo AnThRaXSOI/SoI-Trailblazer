@@ -811,6 +811,14 @@ local function setWaypoint(s)
     ns.SetWaypoint(map, x, y, label, nil, inArea)
 end
 
+-- Point the arrow back at the current step's place (a profession step: whoever teaches or sells its recipe), through
+-- the same flights and boats as always; undoes a waypoint picked by hand.
+function ns.PointToStep()
+    lastWaypoint = nil
+    setWaypoint(ns.Step())
+    changed()
+end
+
 -- A quest step you can't do from here, so the guide shouldn't wait on it: you'd hand in or finish a quest you don't
 -- have (joining mid-route skipped its pickup, or you abandoned it), or pick up one whose prerequisite you never did.
 -- Returns why, or nil.

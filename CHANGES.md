@@ -3,6 +3,18 @@
 Every change you'd notice in SoI - Trailblazer, newest first. Versions are MAJOR.MINOR.PATCH: a fix bumps the last
 number, anything new the middle one.
 
+## 0.13.0 (2026-12-15)
+
+### Added
+
+- A profession step whose recipe you haven't learned has a "Guide me to the recipe" button that points the arrow at
+  the trainer or vendor who has it, by flight path or boat when it's far away.
+
+### Changed
+
+- "Recipe not learned yet" says how to get it: what to buy or who teaches it, with their zone and coordinates
+  ("Buy Recipe: Longjaw Mud Snapper from Naal Mistrunner, Thunder Bluff (51.0, 52.5)").
+
 ## 0.12.0 (2026-12-15)
 
 ### Changed
