@@ -56,14 +56,19 @@ CurseForge lists WoW: Forever as its own game version, 1.60.1 (`## Interface: 16
 Versions are `MAJOR.MINOR.PATCH`: PATCH for fixes only, MINOR for anything new, MAJOR for `1.0.0` and later for
 changes that reset what players have.
 
-1. Bump `## Version` in both .toc files (they must match) and add a `## X.Y.Z (date)` section at the top of `CHANGES.md`.
-2. Run the tests (they check the versions agree), commit, and tag the commit with the version:
+1. Bump `## Version` in both .toc files (they must match) and add a `## X.Y.Z (date)` section at the top of `CHANGES.md`,
+   with its lines under `### Added`, `### Changed` and `### Fixed`.
+2. Write CurseForge's changelog: the sections since the last version that went out on CurseForge.
+   ```powershell
+   python -I tools/changelog_latest.py 0.10.0
+   ```
+3. Run the tests (they check the versions and both changelogs agree), commit, and tag the commit with the version:
    ```powershell
    python -I tests/test_soi.py SoI_Path
-   git tag -a v0.9.0 -m 0.9.0
+   git tag -a v0.11.0 -m 0.11.0
    ```
-3. Push the commit and the tag to GitHub. CurseForge's packager (project 1865967, Source > Automatic Packaging)
-   builds the zip from `.pkgmeta`, the two addon folders only, with `CHANGES.md` as the changelog. A tag without
+4. Push the commit and the tag to GitHub. CurseForge's packager (project 1865967, Source > Automatic Packaging)
+   builds the zip from `.pkgmeta`, the two addon folders only, with `CHANGELOG-LATEST.md` as the changelog. A tag without
    "alpha" or "beta" in its name becomes a Release file; with "Package all commits" on, every other push is an Alpha.
    Friends with the CurseForge app get the update by themselves.
 
@@ -72,7 +77,7 @@ changes that reset what players have.
 
 To build the same zip by hand (committed files only), for example to upload it yourself:
 ```powershell
-git archive -9 --format=zip -o SoI_Path-0.9.0.zip v0.9.0 SoI_Path SoI_Path_Professions
+git archive -9 --format=zip -o SoI_Path-0.10.0.zip v0.10.0 SoI_Path SoI_Path_Professions
 ```
 
 ## Addon files

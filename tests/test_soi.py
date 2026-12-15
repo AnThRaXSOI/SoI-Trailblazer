@@ -460,6 +460,7 @@ ns.FoldGuide(true); ns.UpdateGuide(); assert(ns.GuideFolded() and SoIPathDB.guid
 ns.FoldGuide(false); ns.UpdateGuide(); assert(not ns.GuideFolded() and SoIPathDB.guideFolded == nil, "unfolded")
 assert(click("Settings"), "Settings nav"); assert(shown("Lock the guide window"))
 assert(click("Info"), "Info nav"); assert(shown("/soi way clear") and shown("Ctrl %+ right%-click the world map"), "Info lists commands and shortcuts")
+assert(not shown("VERSION") and not shown("changelog"), "no version / changelog section on the Info page")
 assert(click("Overview"), "Overview nav"); assert(shown("RECOMMENDED FOR YOUR LEVEL") and shown("THIS PART OF YOUR ROUTE"), "Overview shows this part of the route")
 state.level = 1
 ''')
@@ -1007,9 +1008,9 @@ assert(single >= #secs * 0.8, ("%d of %d guides are one zone"):format(single, #s
 -- the guide picker lists every section and picking one jumps the route there
 state.level = 1
 ns.Follow(g)
-local entries = ns.GuideMenuEntries()
+local entries = ns.PickerEntries("leveling")
 local picked
-picked = entries[2 + 3] -- after the LEVELING header and your route's row: one row per section, in order
+picked = entries[2 + 3] -- after the YOUR ROUTE header and the mode switch: one row per section, in order
 assert(picked[1]:find(ns.SectionName(secs[3]), 1, true), "third row is the third section")
 assert(picked, "picker lists the route's third zone")
 local sectionRows = 0
@@ -1017,7 +1018,11 @@ for _, e in ipairs(entries) do if e[3] and e[1]:match("%(%d+%-%d+%)$") then sect
 assert(sectionRows >= #secs, "picker lists every route section")
 picked[3]()
 assert(ns.Guide() == g and ns.StepIndex() >= secs[3].from, "picking a section jumps the route there")
-ns.ToggleGuideMenu(); ns.ToggleGuideMenu()
+if ns.PickerShown() then ns.TogglePicker() end
+ns.TogglePicker(); assert(ns.PickerShown(), "+ opens the picker"); ns.TogglePicker(); assert(not ns.PickerShown(), "+ again closes it")
+for _, c in ipairs(ns.PICKER_CATS) do ns.TogglePicker(c[1]); assert(ns.PickerShown(), c[1]) end; ns.TogglePicker()
+for _, e in ipairs(ns.PickerEntries("leveling")) do assert(not e[1]:find("Open options", 1, true), "the picker is for guides, not the options") end
+assert(#ns.PickerEntries("Dungeons") > 0 and #ns.PickerEntries("professions") > 0, "dungeon and profession guides in the picker")
 -- the current step's goals all show in the card, done ones checked
 local grp = groups[of[ns.StepIndex()]]
 ns.UpdateGuide()
@@ -1256,7 +1261,7 @@ for _, s in ipairs(lg.steps) do
 end
 assert(lg.steps[1].map == b.map, "the zone you're in comes first")
 local found
-for _, e in ipairs(ns.GuideMenuEntries()) do if e[1]:find("Everything in my log") then found = e end end
+for _, e in ipairs(ns.PickerEntries("leveling")) do if e[1]:find("Everything in my log") then found = e end end
 assert(found and found[2]:find("steps"), "picker offers the quest log")
 state.log, bestMap = realLog, realBest
 """)
@@ -1313,8 +1318,7 @@ local builds = ns.TalentBuilds()
 local cur, why = ns.TalentBuild()
 assert(cur.spec == "Arms" and why == "default", "Warrior default: Arms")
 local seen
-for _, e in ipairs(ns.GuideMenuEntries()) do if e[1]:find("LEVELING TALENTS", 1, true) and e[2] == "show" then e[3]() end end -- open it
-for _, e in ipairs(ns.GuideMenuEntries()) do if e[1] == "Arms" then seen = e end end
+for _, e in ipairs(ns.PickerEntries("talents")) do if e[1] == "Arms" then seen = e end end
 assert(seen and seen[2]:find("following"), "picker lists the talent builds")
 if #builds >= 2 then
   local other = builds[1].spec == "Arms" and builds[2] or builds[1]
@@ -1602,6 +1606,16 @@ ver = tocv.pop()
 assert re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", ver), ver
 top = re.search(r"^## (\S+)", (root.parent / "CHANGES.md").read_text(encoding="utf-8"), re.M).group(1)
 assert top == ver, ("newest CHANGES.md section", top, "but the .toc files say", ver)
+# every version section has its Added / Changed / Fixed parts, and nothing else
+changes = (root.parent / "CHANGES.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+for sub in re.findall(r"^### (.+)$", changes, re.M):
+    assert sub in ("Added", "Changed", "Fixed", "Removed"), ("CHANGES.md: unknown part", sub)
+# CurseForge's changelog (CHANGELOG-LATEST.md, tools/changelog_latest.py) is the newest sections of CHANGES.md, word for word
+latest = (root.parent / "CHANGELOG-LATEST.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+secs = [s.rstrip("\n") for s in re.split(r"(?m)^(?=## )", changes) if s.startswith("## ")]
+got = [s.rstrip("\n") for s in re.split(r"(?m)^(?=## )", latest) if s.startswith("## ")]
+assert got and got == secs[:len(got)], "CHANGELOG-LATEST.md is out of date: run python -I tools/changelog_latest.py <last CurseForge release>"
+assert latest.startswith(f"# SoI - Trailblazer {ver}\n"), "CHANGELOG-LATEST.md title names the current version"
 # the CurseForge build (.pkgmeta) ships only the two addon folders: every other top-level file must be ignored
 import subprocess
 pkg = (root.parent / ".pkgmeta").read_text(encoding="utf-8")
@@ -1698,6 +1712,10 @@ ns.Follow(route); assert(ns.UpdateSecondArrow() == nil, "no second arrow for the
 ns.Follow(fish)
 ns.CloseTab(fish)
 assert(ns.Guide() == route and #ns.OpenGuides() == 1, "closing the followed tab goes back to the route")
+-- the tab strip shows even with one tab (for the +); a lone tab has no X
+ns.UpdateGuide()
+local lone; for _, fr in ipairs(frames) do if rawget(fr, "guide") == route and rawget(fr, "x") then lone = fr end end
+assert(lone and lone:IsShown() and not lone.x:IsShown(), "one tab, shown, without an X")
 ns.Char().tabs, ns.Char().arrow2 = nil, nil
 C_Map.GetWorldPosFromMapPos, C_Map.GetBestMapForUnit = rwp, rbest
 -- at 60 the speed route is over; completionist goes on while it has quests left

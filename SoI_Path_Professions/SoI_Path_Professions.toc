@@ -4,7 +4,7 @@
 ## Group: SoI_Path
 ## Notes: Profession guides for SoI - Trailblazer, loaded the first time you open one
 ## Author: AnThRaX
-## Version: 0.10.0
+## Version: 0.11.0
 ## IconTexture: Interface\AddOns\SoI_Path\Media\icon
 ## Dependencies: SoI_Path
 ## LoadOnDemand: 1

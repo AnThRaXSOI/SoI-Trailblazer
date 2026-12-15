@@ -9,6 +9,7 @@ move-folders:
 
 # LICENSE.md is not ignored: CurseForge then also drops SoI_Path/LICENSE.md. It is the same file and lands there.
 ignore:
+  - CHANGELOG-LATEST.md
   - CHANGES.md
   - CLAUDE.md
   - COMPARISON.md
@@ -20,5 +21,5 @@ ignore:
   - tools
 
 manual-changelog:
-  filename: CHANGES.md
+  filename: CHANGELOG-LATEST.md
   markup-type: markdown

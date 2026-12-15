@@ -77,15 +77,10 @@ local meta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
 version:SetText(meta and ("v" .. (meta("SoI_Path", "Version") or "?")) or "")
 
 -- Scrolling page --------------------------------------------------------------------
-local scroll = CreateFrame("ScrollFrame", nil, hub, "UIPanelScrollFrameTemplate")
+local scroll, body = ns.ScrollArea(hub)
 scroll:SetPoint("TOPLEFT", nav, "TOPRIGHT", 24, -18); scroll:SetPoint("BOTTOMRIGHT", -32, 16)
-local body = CreateFrame("Frame", nil, scroll); body:SetSize(800, 10); scroll:SetScrollChild(body)
-local grip = CreateFrame("Button", nil, hub)
-grip:SetSize(16, 16); grip:SetPoint("BOTTOMRIGHT", -2, 2)
-grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-grip:SetScript("OnMouseDown", function() hub:StartSizing("BOTTOMRIGHT") end)
-grip:SetScript("OnMouseUp", function() hub:StopMovingOrSizing(); ns.UpdateHub() end)
+body:SetSize(800, 10)
+ns.Grip(hub, function() ns.UpdateHub() end)
 
 local y = 0
 local function width() return math.max(600, (scroll:GetWidth() or 800) - 4) end
@@ -870,9 +865,9 @@ ns.COMMANDS = {
 ns.SHORTCUTS = {
     { "Ctrl + right-click the world map", "Add a waypoint there." },
     { "Right-click the arrow", "Skip your current waypoint." },
-    { "Guide window tabs", "Every guide you follow gets a tab. Click: follow it (each keeps its place). Right-click: close. Shift+click: a second arrow for it." },
+    { "+ on the guide window's tabs", "Pick a guide (a part of your route, a zone, a dungeon, an event, a profession) and open it in a new tab." },
+    { "Guide window tabs", "Click: follow that guide (each keeps its place). X or right-click: close it. Shift+click: a second arrow for it." },
     { "Fold / hide buttons on the guide window", "Fold it to its title bar, or hide it (/soi guide brings it back)." },
-    { "Click the guide window's title", "Pick a guide: a part of your route, a zone, a profession." },
     { "Mouse wheel over the step list", "Look further ahead without moving your step." },
     { "Hold Shift at a quest giver", "Accept, hand in and choose rewards yourself this time." },
     { "Drag a window's edge or its corner", "Move the windows; the guide window resizes from its corner." },
@@ -890,10 +885,6 @@ draw.Info = function()
         Text("|cffffffff" .. c[1] .. "|r", 12, C.txt, 0, 1)
         Text(c[2], 11, C.dim, 16, 7)
     end
-    Section("Version")
-    local meta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
-    Text(("SoI - Trailblazer %s, from Seeds of Insanity. What changed: the changelog on the addon's CurseForge page."):format(
-        meta and ("v" .. (meta("SoI_Path", "Version") or "?")) or ""), 11, C.dim, 0, 6)
 end
 
 draw.Party = function()

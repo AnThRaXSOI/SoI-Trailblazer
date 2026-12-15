@@ -226,4 +226,53 @@ function ns.ClassIcon(parent, class, size)
     return t
 end
 
+-- A thin violet scrollbar (a track and a thumb, no arrow buttons): drag it, click the track, or use the wheel.
+function ns.ScrollBar(parent, w)
+    local sb = CreateFrame("Slider", nil, parent)
+    sb:SetOrientation("VERTICAL"); sb:SetWidth(w or 6)
+    sb.track = sb:CreateTexture(nil, "BACKGROUND"); sb.track:SetAllPoints(); sb.track:SetColorTexture(1, 1, 1, 0.05)
+    sb.thumb = sb:CreateTexture(nil, "OVERLAY"); sb.thumb:SetColorTexture(0.651, 0.420, 1, 0.6); sb.thumb:SetSize(w or 6, 30)
+    sb:SetThumbTexture(sb.thumb)
+    sb:SetMinMaxValues(0, 1); sb:SetValue(0)
+    sb:EnableMouseWheel(true)
+    sb:SetScript("OnEnter", function(self) self.thumb:SetColorTexture(0.651, 0.420, 1, 0.95) end)
+    sb:SetScript("OnLeave", function(self) self.thumb:SetColorTexture(0.651, 0.420, 1, 0.6) end)
+    return sb
+end
+
+-- A scroll frame with that bar beside it (in the 6 px right of the frame + 6 gap). Returns the frame and its child.
+function ns.ScrollArea(parent)
+    local s = CreateFrame("ScrollFrame", nil, parent)
+    local child = CreateFrame("Frame", nil, s); child:SetSize(100, 10); s:SetScrollChild(child)
+    local sb = ns.ScrollBar(parent)
+    sb:SetPoint("TOPLEFT", s, "TOPRIGHT", 6, 0); sb:SetPoint("BOTTOMLEFT", s, "BOTTOMRIGHT", 6, 0)
+    local function sync()
+        local range, h = s:GetVerticalScrollRange() or 0, s:GetHeight() or 1
+        sb:SetMinMaxValues(0, math.max(0, range))
+        sb.thumb:SetHeight(math.max(20, (sb:GetHeight() or 0) * h / math.max(1, h + range)))
+        sb:SetValue(math.min(s:GetVerticalScroll() or 0, range))
+        sb:SetShown(range > 1)
+    end
+    s:SetScript("OnScrollRangeChanged", sync)
+    s:SetScript("OnSizeChanged", sync)
+    sb:SetScript("OnValueChanged", function(_, v) s:SetVerticalScroll(v) end)
+    local function wheel(_, delta) sb:SetValue((sb:GetValue() or 0) - delta * 40) end -- the slider clamps it
+    s:EnableMouseWheel(true); s:SetScript("OnMouseWheel", wheel); sb:SetScript("OnMouseWheel", wheel)
+    s.bar = sb
+    function s:ScrollToTop() sb:SetValue(0); self:SetVerticalScroll(0) end
+    return s, child
+end
+
+-- The resize corner: three diagonal lines that light up on hover; drag to size frame from its bottom-right.
+function ns.Grip(frame, onDone)
+    local b = CreateFrame("Button", nil, frame)
+    b:SetSize(16, 16); b:SetPoint("BOTTOMRIGHT", -2, 2)
+    b.icon = ns.Glyph(b, "grip", 16, ns.C.faint, "OVERLAY"); b.icon:SetPoint("CENTER")
+    b:SetScript("OnEnter", function(self) self.icon:SetVertexColor(unpack(ns.C.accent)) end)
+    b:SetScript("OnLeave", function(self) self.icon:SetVertexColor(unpack(ns.C.faint)) end)
+    b:SetScript("OnMouseDown", function() frame:StartSizing("BOTTOMRIGHT") end)
+    b:SetScript("OnMouseUp", function() frame:StopMovingOrSizing(); if onDone then onDone() end end)
+    return b
+end
+
 ns.NEW = "|cffa66bff[NEW]|r"
