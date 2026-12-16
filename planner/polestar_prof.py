@@ -8,6 +8,8 @@ Where an unknown recipe comes from (vendor, drop, chest, quest) is read from our
 Usage: python -I planner/polestar_prof.py <Polestar_Guides/Guides.lua> <Polestar/Nav/TravelData.lua> <questiedb_dir> <addon_dir> <forever.json>"""
 import json, re, sys, pathlib
 from lupa import LuaRuntime
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import prof_routes
 
 guides_lua, travel_lua, qdb, addon, dbfile = (pathlib.Path(a) for a in sys.argv[1:6])
 D = json.load(open(dbfile))
@@ -111,6 +113,35 @@ def recipe_source(item):
     return "Look on the Auction House", None
 
 
+# Facts from the Forever client (planner/forever_client.py): recipe skill levels and reagents, and each rank's trainers.
+FC = json.load(open(pathlib.Path(__file__).resolve().parent / "forever_client.json"))
+REC = FC["recipes"]  # spell -> [skill line, learn, yellow, grey, product, count, recipe item, [[reagent, n], ...]]
+SKILL_ID = {v: k for k, v in SKILL.items()}
+def iname(i): return (D["item"].get(str(i)) or {}).get("1")
+
+
+def npc_at(ids):
+    """AT places for NPC ids, each with its faction, from our QuestieDB data."""
+    cands = []
+    for n in ids:
+        v = first_spawn(D["npc"], NK["spawns"], n)
+        if v: cands.append(L.table_from({"npcName": v[0], "map": v[1], "x": v[2], "y": v[3],
+                                         "faction": (D["npc"].get(str(n)) or {}).get(str(NK["friendlyToFaction"])) or "AH"}))
+    return at(L.table_from(cands)) if cands else None
+
+
+def rank_at(skill, cap):
+    """The trainers who teach a profession rank (cap 75/150/225/300), from the client's trainer data."""
+    ids = FC["rankTrainers"].get(str(SKILL_ID.get(skill)), {}).get({75: "1", 150: "2", 225: "3", 300: "4"}.get(cap, ""), [])
+    return npc_at(ids)
+
+
+def vendor_at(item):
+    """Where to buy an item: its vendors (AT), or None."""
+    _, a = recipe_source(item)
+    return a
+
+
 def side(only):
     """Polestar's only = { factions = { "Horde" } }: "H" / "A" for one faction, else None."""
     f = [str(x) for x in lst(only.factions)] if only and only.factions else []
@@ -144,9 +175,15 @@ def convert(g):
             if t == "train" and not x.rankMax:  # a class trainer's spell (a Rogue's Pick Lock), not a profession rank
                 out.append({"1": "note", "text": text(x.text, names) or title or "Train at your class trainer", "at": at(x.candidates)})
             elif t == "train":
-                out.append({"1": "train", "text": f"{RANK.get(x.rankMax, '')} {x.skill}".strip(), "cap": x.rankMax, "skill": x.skill, "at": at(x.candidates)})
+                # Polestar names the faction on the goal (one goal per side) and picks trainers in game: we list them
+                s = {"1": "train", "text": f"{RANK.get(x.rankMax, '')} {x.skill}".strip(), "cap": x.rankMax, "skill": x.skill,
+                     "at": at(x.candidates) or rank_at(x.skill, x.rankMax)}
+                if side(x.only): s["fac"] = side(x.only)
+                out.append(s)
             elif t == "craft":
-                out.append({"1": "craft", "text": x.itemName or x.spellName, "recipe": x.spellName if x.spellName != x.itemName else None,
+                # the product's name from the client (Polestar named Elixir of Superior Defense "Greater")
+                made = REC.get(str(x.spell), [0] * 5)[4]
+                out.append({"1": "craft", "text": iname(made) or x.itemName or x.spellName, "recipe": x.spellName if x.spellName != x.itemName else None,
                             "to": x.untilSkill, "skill": sk, "spell": x.spell, "made": x.item,
                             "mats": [[r.item, r.count, r.itemName] for r in lst(x.reagents)], "yellow": x.yellow, "grey": x.grey})
             elif t == "learn":
@@ -163,7 +200,7 @@ def convert(g):
                 s["at"], s["how"] = a, how
                 out.append(s)
             elif t == "buy":
-                out.append({"1": "buy", "item": x.item, "text": x.itemName, "count": x.count, "at": at(x.candidates)})
+                out.append({"1": "buy", "item": x.item, "text": x.itemName, "count": x.count, "at": at(x.candidates) or vendor_at(x.item)})
             elif t in ("collect", "auction"):
                 if t == "auction" and any(y.t == "collect" and y.item == x.item for y in goals): continue  # folded into the collect
                 s = {"1": "collect", "item": x.item, "count": x.count, "text": x.itemName,
@@ -199,6 +236,16 @@ def convert(g):
             if spec: s["spec"], s["specs"] = spec.spell, lst(spec.specs)
             if unless: s["unless"] = unless
         if st.note and len(out) > start and not out[start].get("note"): out[start]["note"] = text(st.note, names)
+    # our own routes where a cheaper or surer recipe levels a range on Forever (planner/prof_routes.py)
+    prof_routes.apply(str(g.id).rsplit("/", 1)[1], out, sys.modules[__name__])
+    # the same step twice in a row, or a skill / material step repeated later word for word ("For 28 Linen Belts" twice): once
+    seen_once, kept = set(), []
+    for s in out:
+        key = step_lua(s)
+        if (kept and step_lua(kept[-1]) == key) or (s["1"] in ("skill", "buy", "collect") and key in seen_once): continue
+        if s["1"] in ("skill", "buy", "collect"): seen_once.add(key)
+        kept.append(s)
+    out[:] = kept
     # a specialisation choice is for the skill of the steps around it (pair guides: Blacksmithing in Mining + Blacksmithing)
     for i, s in enumerate(out):
         if s["1"] == "spec" and not s.get("skill"):
@@ -207,14 +254,32 @@ def convert(g):
     for i, c in enumerate(out):
         if c["1"] == "craft":
             src = next((l for l in out[:i] if l["1"] == "learn" and (l["spell"] == c.get("spell") or (l.get("makes") and l["makes"] == c.get("made")))), None)
-            # a recipe item used since the previous craft (bought or found, then used): its source
+            # a recipe item used since the previous craft (bought or found, then used): its source, when it's this
+            # craft's recipe (the client says which item teaches it; Plans: Mithril Spurs isn't the grinding stone's)
             prev = max([j for j in range(i) if out[j]["1"] == "craft"], default=-1)
             used = next((u for u in out[prev + 1:i] if u["1"] == "use" and u.get("item")), None)
-            if used:
+            teach = REC.get(str(c.get("spell")), [0] * 7)[6]
+            if used and str(c.get("spell")) in REC and teach != used["item"]: used = None
+            if not used and not src and teach:  # a world-drop or vendor recipe with no learn step: where it comes from
+                how, _ = recipe_source(teach)
+                c["how"] = f"{iname(teach) or 'Recipe'}: {how}"
+            elif used:
                 how, _ = recipe_source(used["item"])
                 used["how"] = c["how"] = f"{used['text']}: {how}"
             else:
                 c["how"] = src and src.get("how") or f"Taught by your {c.get('skill') or ''} trainer".replace("  ", " ")
+    # a craft with no skill target (grinding stones made in bulk as materials for later recipes): needed until the last
+    # later craft that uses what it makes, else until its own "to about N" (the step note), else made once
+    for i, c in enumerate(out):
+        if c["1"] == "craft" and not c.get("to") and c.get("made"):
+            users = [d["to"] for d in out[i + 1:] if d["1"] == "craft" and d.get("to") and any(m[0] == c["made"] for m in d["mats"])]
+            about = re.search(r"to about (\d+)", c.get("note") or "")
+            c["need"] = max(users) if users else int(about.group(1)) if about else None
+            # how many to make: the batch the material step before it is for ("For 60 Coarse Grinding Stones")
+            if not c.get("count"):
+                for p in reversed(out[:i]):
+                    m = re.search(r"For (\d+) " + re.escape(c["text"]), p.get("note") or "")
+                    if p["1"] in ("collect", "buy") and m: c["count"] = int(m.group(1)); break
     # when a material or recipe stops mattering: the skill its craft levels to (the guide moves on past it then)
     for i, s in enumerate(out):
         if s["1"] in ("buy", "collect", "learn", "use"):
@@ -223,7 +288,12 @@ def convert(g):
                 if (s["1"] in ("buy", "collect") and any(m[0] == s["item"] for m in c["mats"])) or \
                    (s["1"] == "learn" and (c["spell"] == s["spell"] or (s.get("makes") and c["made"] == s["makes"]))) or \
                    (s["1"] == "use" and c is next((d for d in out[i + 1:] if d["1"] == "craft"), None)):
-                    s["need"] = c["to"]; break
+                    s["need"] = c["to"] or c.get("need"); break
+        # a note or a go-to (no completion of its own): it belongs to the craft after it, so it's behind you with it
+        # (as in Zygor's guides, where every step ends at a skill)
+        elif s["1"] in ("note", "goto") and not s.get("cap"):
+            c = next((d for d in out[i + 1:] if d["1"] == "craft" and (d.get("to") or d.get("need"))), None)
+            if c: s["need"] = c.get("to") or c.get("need")
     return out
 
 

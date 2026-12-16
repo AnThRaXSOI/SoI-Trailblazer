@@ -119,15 +119,17 @@ GUIDES = [
     ("First Aid", "First Aid 1-300", None, [
         ("train", "Apprentice First Aid", 75),
         ("craft", "Linen Bandage", 40, [("Linen Cloth", 1)], "trainer"),
-        ("craft", "Heavy Linen Bandage", 80, [("Linen Cloth", 2)], "trainer"),
+        ("craft", "Heavy Linen Bandage", 75, [("Linen Cloth", 2)], "trainer"),  # Apprentice caps at 75
         ("train", "Journeyman First Aid", 150),
+        ("craft", "Heavy Linen Bandage", 80, [("Linen Cloth", 2)], "trainer"),
         ("craft", "Wool Bandage", 115, [("Wool Cloth", 1)], "trainer"),
         ("craft", "Heavy Wool Bandage", 150, [("Wool Cloth", 2)], "trainer"),
         ("buy", "Expert First Aid - Under Wraps", "Needs First Aid 125. Raises the cap to 225.", 225),
         ("craft", "Silk Bandage", 180, [("Silk Cloth", 1)], "trainer"),
         ("craft", "Heavy Silk Bandage", 210, [("Silk Cloth", 2)], "Manual: Heavy Silk Bandage"),
-        ("craft", "Mageweave Bandage", 240, [("Mageweave Cloth", 1)], "Manual: Mageweave Bandage"),
+        ("craft", "Mageweave Bandage", 225, [("Mageweave Cloth", 1)], "Manual: Mageweave Bandage"),  # Expert caps at 225
         ("note", "Artisan: do the quest Triage (Doctor Gregory Victor, Hammerfall / Theramore). Needs First Aid 225 and level 35.", 300),
+        ("craft", "Mageweave Bandage", 240, [("Mageweave Cloth", 1)], "Manual: Mageweave Bandage"),
         ("craft", "Heavy Mageweave Bandage", 260, [("Mageweave Cloth", 2)], DOCTORS),
         ("craft", "Runecloth Bandage", 290, [("Runecloth", 1)], DOCTORS),
         ("craft", "Heavy Runecloth Bandage", 300, [("Runecloth", 2)], DOCTORS),
@@ -141,7 +143,7 @@ GUIDES = [
         ("buy", "Expert Fishing - The Bass and You", "Needs Fishing 125. Raises the cap to 225. Sold in Booty Bay.", 225),
         ("fish", 205, "Sagefish and Tastyfish schools: Ashenvale's rivers, Hillsbrad Foothills or inland Stranglethorn", [331, 267, 33], LURES),
         ("fish", 225, "Dustwallow Marsh: the wreckage off the coast, by Nat Pagle's island", [15], LURES),
-        ("note", "Artisan: quest Nat Pagle, Angler Extreme (Nat Pagle, Dustwallow Marsh). Needs Fishing 225. Catch one of each, "
+        ("note", "Artisan: quest Nat Pagle, Angler Extreme (Nat Pagle, Dustwallow Marsh). Needs Fishing 225 and level 35. Catch one of each, "
                  "standing in its spot: Feralas Ahi (Verdantis River, Feralas), Misty Reed Mahi Mahi (Misty Reed Strand, Swamp of Sorrows), "
                  "Sar'theris Striker (Sar'theris Strand, Desolace), Savage Coast Blue Sailfin (Savage Coast, Stranglethorn).", 300, "Nat Pagle"),
         ("fish", 300, "By Nat Pagle, or the coasts of Tanaris, Feralas and Azshara (better fish, slower)", "Nat Pagle", LURES),
@@ -164,14 +166,16 @@ GUIDES = [
         ("train", "Apprentice Cooking", 75),
         ("note", "Level Fishing alongside: open the Fishing guide too. Every fish below comes from your own catches.", None),
         ("craft", "Brilliant Smallfish", 50, [("Raw Brilliant Smallfish", 1)], "Recipe: Brilliant Smallfish"),
-        ("craft", "Longjaw Mud Snapper", 100, [("Raw Longjaw Mud Snapper", 1)], "Recipe: Longjaw Mud Snapper"),
+        ("craft", "Longjaw Mud Snapper", 75, [("Raw Longjaw Mud Snapper", 1)], "Recipe: Longjaw Mud Snapper"),  # Apprentice caps at 75
         ("train", "Journeyman Cooking", 150),
+        ("craft", "Longjaw Mud Snapper", 100, [("Raw Longjaw Mud Snapper", 1)], "Recipe: Longjaw Mud Snapper"),
         ("buy", "Expert Cookbook", "Needs Cooking 125. Raises the cap to 225.", 225),
         ("craft", "Bristle Whisker Catfish", 175, [("Raw Bristle Whisker Catfish", 1)], "Recipe: Bristle Whisker Catfish"),
         ("craft", "Rockscale Cod", 225, [("Raw Rockscale Cod", 1)], "Recipe: Rockscale Cod"),
         ("note", "Artisan: quest Clamlette Surprise (Dirge Quikcleave, Gadgetzan). Needs Cooking 225 and level 35.", 300),
-        ("craft", "Spotted Yellowtail", 260, [("Raw Spotted Yellowtail", 1)], "Recipe: Spotted Yellowtail"),
-        ("craft", "Grilled Squid", 280, [("Winter Squid", 1), ("Soothing Spices", 1)], "Recipe: Grilled Squid"),
+        # Forever colours (the client): Yellowtail orange to 265, yellow to 285; Baked Salmon orange from 275 to 315.
+        # Grilled Squid (winter-only fish, yellow from 280) is left out.
+        ("craft", "Spotted Yellowtail", 275, [("Raw Spotted Yellowtail", 1)], "Recipe: Spotted Yellowtail"),
         ("craft", "Baked Salmon", 300, [("Raw Whitescale Salmon", 1), ("Soothing Spices", 1)], "Recipe: Baked Salmon"),
     ]),
 ]
@@ -211,6 +215,11 @@ for skill, name, variant, steps in GUIDES:
             out_steps.append({"1": "fish", "to": st[1], "text": st[2], "at": at, "note": st[4] if len(st) > 4 else None})
         elif kind == "buy": out_steps.append({"1": "buy", "item": item(st[1]), "text": st[1], "note": st[2], "cap": st[3], "at": vendors(st[1])})
         else: out_steps.append({"1": "note", "text": st[1], "cap": st[2], "at": npcs(st[3]) if len(st) > 3 else None})
+    # a note with no cap of its own belongs to the craft after it: behind you once you're past that craft's skill
+    for i, s in enumerate(out_steps):
+        if s["1"] == "note" and not s.get("cap"):
+            c = next((d for d in out_steps[i + 1:] if d["1"] == "craft" and d.get("to")), None)
+            if c: s["need"] = c["to"]
     body = ",\n        ".join("{" + ",".join(f'"{s["1"]}"' if k == "1" else f"{k}={lua(v)}" for k, v in s.items() if v is not None) + "}" for s in out_steps)
     lines.append(f'ns.RegisterGuide({{ kind = "profession", skill = {lua(skill)}, name = {lua(name)}, variant = {lua(variant)}, perPoint = {lua(PER_POINT.get(skill))}, steps = {{\n        {body},\n}} }})')
     missing = [s.get("text") for s in out_steps if s["1"] in ("buy",) and not s["at"]] + \

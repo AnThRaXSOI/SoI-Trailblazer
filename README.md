@@ -33,6 +33,7 @@ foreach ($r in "human","orc","dwarf","nightelf","undead","tauren","gnome","troll
   }
 }
 python -I planner/professions.py forever.json QuestieDB SoI_Path     # First Aid / Cooking / Fishing guides (fails if any name is missing)
+python -I planner/forever_client.py "<WoW>/_forever_/Interface/AddOns/MasterCrafterForever/Data"   # planner/forever_client.json: Forever recipe colours, reagents and rank trainers (facts; only when they change)
 python -I planner/polestar_prof.py ../Polestar/Polestar_Guides/Guides.lua ../Polestar/Polestar/Nav/TravelData.lua QuestieDB SoI_Path forever.json   # SoI_Path_Professions/ProfessionGuides.lua + Data/ProfessionIndex.lua (every other profession, from Polestar's GPL guides; recipe sources from our data)
 python -I planner/plan.py forever.json QuestieDB --race orc --guides ../Zygor/ZygorGuidesViewerForever/Guides-Forever --out SoI_Path/Data/Guides_H.lua     # events / reputations / dungeon quest guides (quest ids from Zygor's guides, facts only)
 python -I planner/plan.py forever.json QuestieDB --race human --guides ../Zygor/ZygorGuidesViewerForever/Guides-Forever --out SoI_Path/Data/Guides_A.lua

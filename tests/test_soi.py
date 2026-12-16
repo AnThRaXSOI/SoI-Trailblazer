@@ -1780,6 +1780,42 @@ local function rowsShown() local n = 0; for _, fr in ipairs(frames) do if rawget
 ns.UpdateGuide(); local before = rowsShown()
 ns.SetGuideOpt("compact", true); assert(rowsShown() == 0, "compact hides the step list")
 ns.SetGuideOpt("compact", nil); assert(rowsShown() == before and before > 0, "off again: the list is back")
+-- every profession guide: no step levels a skill past the cap you have there (train / book / quest raise it first),
+-- and every rank's training says where (trainers) unless it's a book or quest
+for _, g in ipairs(ns.guides) do
+  if g.kind == "profession" then
+    ns.UnpackRoute(g)
+    local cap = {}
+    for i, s in ipairs(g.steps) do
+      local sk = s.skill or g.skill
+      if s.cap and (s[1] == "train" or s[1] == "buy" or s[1] == "note") then cap[sk] = math.max(cap[sk] or 75, s.cap) end
+      local art = s[1] == "turnin" and (s.note or ""):match("Artisan (%a[%a ]*%a)")
+      if art then cap[art] = 300 end -- a quest that teaches Artisan (Clamlette Surprise: "It teaches Artisan Cooking.")
+      if s.to and (s[1] == "craft" or s[1] == "skill" or s[1] == "fish") and sk ~= "Lockpicking" then -- no ranks: its cap follows your level
+        assert(s.to <= (cap[sk] or 75), ("%s step %d (%s): to %d past the %s cap %d"):format(g.name, i, tostring(s.text), s.to, sk, cap[sk] or 75))
+      end
+      if s[1] == "train" and g.source and s.cap <= 225 and sk ~= "Herbalism" and sk ~= "Skinning" and sk ~= "Lockpicking" then
+        assert(s.at, ("%s step %d: %s has no trainers"):format(g.name, i, s.text))
+      end
+    end
+  end
+end
+-- Blacksmithing at 150: the Coarse Stone for grinding stones (used up to 140) and the stones themselves are behind you
+do
+  local bs; for _, g in ipairs(ns.guides) do if g.name == "Blacksmithing 1-300" then bs = g end end
+  ns.UnpackRoute(bs)
+  local stone, grind
+  for _, s in ipairs(bs.steps) do
+    if s[1] == "collect" and s.text == "Coarse Stone" and not stone then stone = s end
+    if s[1] == "craft" and s.text == "Coarse Grinding Stone" and not grind then grind = s end
+  end
+  local smith = { name = "Blacksmithing", rank = 150, maxRank = 150 }; skills[#skills + 1] = smith
+  assert(stone.need == 125 and ns.IsDone(stone, bs), "Coarse Stone not needed at 150 (the stones are used to 125)")
+  assert(ns.IsDone(grind, bs), "Coarse Grinding Stones not needed at 150")
+  smith.rank = 90
+  assert(not ns.IsDone(stone, bs) and not ns.IsDone(grind, bs), "at 90 they still are (the bracers use the stones)")
+  table.remove(skills)
+end
 -- Winter Veil: Treats for Great-father Winter has a "make the cookies" step (QuestieDB lists no objectives for it),
 -- done only once the quest log says so, with how to do it on the card
 do
@@ -1800,7 +1836,7 @@ end
 -- Cooking with Fishing: recipe first, then where to fish, then cook; a rank trained early leaves the step list
 do
   local cf; for _, g in ipairs(ns.guides) do if g.variant == "fishing" and g.skill == "Cooking" then cf = g end end
-  local snap; for _, s in ipairs(cf.steps) do if s.text == "Longjaw Mud Snapper" then snap = s end end
+  local snap; for _, s in ipairs(cf.steps) do if s.text == "Longjaw Mud Snapper" and not snap then snap = s end end -- the first: to 75, before Journeyman
   assert(snap.fish and snap.fishAt, "the fish step says where to fish")
   local cook = { name = "Cooking", rank = 60, maxRank = 150 }; skills[#skills + 1] = cook
   ns.Follow(cf)

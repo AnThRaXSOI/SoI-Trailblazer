@@ -395,7 +395,9 @@ function ns.IsDone(s, g)
         local rank, max = ns.Skill(s.skill or g.skill)
         -- a step missing its number waits for Done rather than erroring (an error here stopped switching guides)
         if t == "train" then return s.cap ~= nil and (max >= s.cap or rank >= s.cap) end
-        if t == "craft" and not s.to then return s.made ~= nil and ns.ItemCount(s.made) > 0 end -- made once (Camping kits)
+        -- no skill target: done past the skill its product is still needed to (grinding stones for later recipes), else
+        -- once made (Camping kits)
+        if t == "craft" and not s.to then return (s.need ~= nil and rank >= s.need) or (s.made ~= nil and ns.ItemCount(s.made) >= (s.count or 1)) end
         if t == "craft" or t == "fish" or t == "skill" then return s.to ~= nil and rank >= s.to end
         if s.need and rank >= s.need then return true end -- materials and recipes for a craft you've already passed
         if t == "buy" then

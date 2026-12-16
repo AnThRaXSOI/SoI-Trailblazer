@@ -20,6 +20,12 @@ It has no dependencies and bundles no libraries. Its data was generated offline 
 
 ## Facts only (no code or text copied)
 
+- **WoW: Forever client data**, as the MasterCrafterForever addon's data files carry it: each recipe's skill levels
+  (when it turns yellow and grey), its reagents, and which trainers teach each profession rank (from Wowhead's Forever
+  database). Used to check and build the profession routes.
+- **Wowhead, Warcraft Tavern, wow-professions and other WoW: Forever profession guides**: which recipes level each
+  skill range on Forever. The routes and their text are our own.
+
 - **Zygor Guides**: which quest ids belong to each event, reputation and dungeon quest guide. Order, steps and
   text are our own.
 - **Icy Veins**: the order of talent picks in its WoW: Forever leveling guides (source page per spec in the
