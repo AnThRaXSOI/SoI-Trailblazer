@@ -1,7 +1,10 @@
 """Calculate a 1-60 leveling route from the merged Forever dataset and write an addon guide file.
 Usage: python3 -I plan.py forever.json <questiedb_dir> --race orc --mode speed --to 60 --out Guide.lua
 Greedy simulation: from where you stand, repeatedly take the action with the best XP per second (whole quest
-remaining: travel + work), batching everything near that spot. Speed mode grinds whenever no quest beats grinding.
+remaining: travel + work), then everything that place offers: the town's hand-ins (within TOWN), the pickups at that
+NPC group (HUB), and out hunting, the objectives of quests you hold within OBJ_NEAR. Speed mode also tries the
+earlier one-NPC-group batching (with and without the objectives) and keeps the fastest route; the audit line counts
+objectives still done on separate trips. Speed mode grinds whenever no quest beats grinding.
 Distances use Forever's real zone bounds (data/Forever/conversion.json) so they work across zones on a continent.
 Class quests and dungeon quests are left out of routes: the Class and Dungeons tabs cover them."""
 import json, math, re, argparse, pathlib, sys, heapq
@@ -69,7 +72,10 @@ ZONE_SWITCH = float(__import__("os").environ.get("SOI_SWITCH", 1000)) # planning
 CONT_SWITCH = float(__import__("os").environ.get("SOI_CONT", 5000))   # planning penalty: batch continent changes (0 -> 56 crossings)
 ACCEPT_AHEAD = int(__import__("os").environ.get("SOI_AHEAD", 2))       # pickups up to 2 levels above you, like objectives (4 made pick-up-and-leave dips)
 LOOKAHEAD = int(__import__("os").environ.get("SOI_LOOK", 8))            # best moves scored with their best next move (1 = off)
-HUB = float(__import__("os").environ.get("SOI_HUB", 80))               # yards: done together while you stand there (one town's NPCs)
+HUB = float(__import__("os").environ.get("SOI_HUB", 80))               # yards: one NPC group, no walk between them
+TOWN = float(__import__("os").environ.get("SOI_TOWN", 200))            # yards: a town's pickups and hand-ins, done in one visit
+OBJ_NEAR = float(__import__("os").environ.get("SOI_OBJ", 300))         # yards: objectives of quests you hold, done in one outing
+TOWN_ACCEPT = __import__("os").environ.get("SOI_TOWN_ACCEPT", "0") == "1"  # pickups across the town too (off: one NPC group; town-wide pickups filled the log)
 # ---- flight paths and hearthstone ---------------------------------------------------
 # Flight masters must be learned (the route stops by when it passes within LEARN_RADIUS) and flights only go between
 # learned ones. The hearthstone goes to the last inn you bound at, once per HEARTH_CD.
@@ -250,9 +256,21 @@ def center(pts, home=None):
     cx, cy = sum(p[1] for p in pts) / len(pts), sum(p[2] for p in pts) / len(pts)
     return min(pts, key=lambda p: (p[1] - cx) ** 2 + (p[2] - cy) ** 2)
 
+def inliers(pts):
+    """Spawns of the main area: drops a lone spawn far from the rest (Improved Quality's hide also drops from one
+    Lurking Feral Scar 20% south of the Rage Scar yetis, and the arrow went there). Far = more than 3x the median
+    distance from the centroid and over 5% of the map; two real camps stay (each holds many of the points)."""
+    if len(pts) < 5: return pts
+    cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+    d = sorted(math.hypot(p[0] - cx, p[1] - cy) for p in pts)
+    cut = max(5.0, 3 * d[len(d) // 2])
+    return [p for p in pts if math.hypot(p[0] - cx, p[1] - cy) <= cut]
+_lone = inliers([(52, 30), (53, 31), (52.5, 32), (54, 32.5), (55, 33), (53, 30.5), (55.3, 53.8)])
+assert (55.3, 53.8) not in _lone and len(_lone) == 6, _lone  # the lone rare is dropped, the yetis stay
+
 def spread(pts, k=8):
     """Up to k spawns that cover the area: start nearest the centroid, then keep adding the farthest from those picked."""
-    pts = sorted({(round(p[1], 1), round(p[2], 1)) for p in pts})
+    pts = inliers(sorted({(round(p[1], 1), round(p[2], 1)) for p in pts}))
     if len(pts) <= k: return pts
     cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
     out = [min(pts, key=lambda p: (p[0] - cx) ** 2 + (p[1] - cy) ** 2)]
@@ -361,7 +379,7 @@ def mob_xp(lvl): return 5 * lvl + 45
 def grind_rate(lvl): return mob_xp(lvl) / GRIND_KILL
 
 # ---- simulation --------------------------------------------------------------
-def simulate(pool, grind_when_worse, everything=False):
+def simulate(pool, grind_when_worse, everything=False, batch="town"):
     UNLOCKS = {}  # quest -> the quests in this pool it is a prerequisite of
     for q2 in pool.values():
         for p in set(q2["single"]) | set(q2["group"]): UNLOCKS.setdefault(p, []).append(q2)
@@ -478,14 +496,40 @@ def simulate(pool, grind_when_worse, everything=False):
         S["t"] += trip; pos = at
         arrive(pos)
         cost[q["id"]] = cost.get(q["id"], 0) + trip
-        wa = world(at)
-        near = [(k2, q2, a2) for k2, q2, a2 in actions() if (k2, q2["id"]) != (kind, q["id"]) and world(a2)[0] == wa[0]
-                and math.hypot(world(a2)[1] - wa[1], world(a2)[2] - wa[2]) < HUB]
-        for k2, q2, a2 in [(kind, q, at)] + near:
+        # The move, then everything else this place offers, nearest first, walking counted: the town's pickups and
+        # hand-ins (its NPCs stand up to ~200 yards apart, and leaving one for later cost a trip back), and once you're
+        # out hunting, the objectives of quests you hold close by (Gordunni Ogres and Gordunni Cobalt share the outpost).
+        # batch: "town" as above; "old", the earlier rule (only what stands within HUB of where you arrived, listed once
+        # on arrival); "objectives", the earlier rule plus the outing's objectives. The speed search tries all three and
+        # keeps the fastest route (the greedy reacts differently per race).
+        anchor, hunting, first, obj_only = world(at), False, True, False
+        old = None if batch == "town" else [(k3, q3, a3) for k3, q3, a3 in actions() if (k3, q3["id"]) != (kind, q["id"])
+                                            and world(a3)[0] == anchor[0] and dist(world(a3), anchor) < HUB]
+        while True:
+            if first: k2, q2, a2, walk = kind, q, at, 0.0; first = False
+            elif old:
+                (k2, q2, a2), walk = old.pop(0), 0.0
+            elif old is not None and not (batch == "objectives" and hunting): break
+            else:
+                if old is not None: old, obj_only = None, True  # "objectives": the NPC group done, now the outing's objectives
+                wp, near = world(pos), []
+                for k3, q3, a3 in actions():
+                    w3 = world(a3)
+                    if w3[0] != wp[0]: continue
+                    if k3 == "complete" and hunting and dist(w3, wp) < OBJ_NEAR: near.append((dist(w3, wp), k3, q3, a3))
+                    elif obj_only: continue
+                    elif k3 != "complete" and (k3 == "turnin" or TOWN_ACCEPT) and dist(w3, anchor) < TOWN:
+                        near.append((dist(w3, wp), k3, q3, a3))
+                    elif k3 == "accept" and dist(w3, anchor) < HUB: near.append((dist(w3, wp), k3, q3, a3))
+                if not near: break
+                d, k2, q2, a2 = min(near, key=lambda n: n[0])
+                walk = d / speed(S["lvl"]) if d > HUB else 0.0  # within one NPC group: no walk to speak of
+                pos = a2
             if k2 == "accept" and (q2["id"] in log or not available(q2)): continue
             if k2 == "complete" and (q2["id"] not in log or q2["id"] in done_obj): continue
             if k2 == "turnin" and (q2["id"] not in log or (q2["target"] and q2["id"] not in done_obj)): continue
-            w = q2["work"] if k2 == "complete" else 1.0
+            hunting = hunting or k2 == "complete"
+            w = walk + (q2["work"] if k2 == "complete" else 1.0)
             S["t"] += w; cost[q2["id"]] = cost.get(q2["id"], 0) + w
             steps.append(dict(kind=k2, id=q2["id"], name=q2["name"], map=uimap(a2[0]), x=round(a2[1], 1), y=round(a2[2], 1),
                               new=q2["new"], lvl=S["lvl"], t=S["t"]))
@@ -510,19 +554,42 @@ if A.debug and A.mode == "completionist":  # what the route leaves out, and why
     print(f"  pool {len(quests)}, done {len(did)}; left out: " + ", ".join(f"{k} {len(v)}" for k, v in why.items()))
     for k, v in why.items(): print(f"    {k}: " + " ".join(f"{i}:{quests[i]['name']}" for i in v[:12]))
 if A.mode == "speed":
-    # Drop quests whose real cost in the full route was poor XP/second, route again, keep the fastest result.
-    full = (steps, t, lvl, cost, got)
-    best = full
+    # Drop quests whose real cost in the full route was poor XP/second, route again, keep the fastest result. Done for
+    # each batching rule (town and outing, the earlier one-NPC-group rule, and that rule with the outing's objectives):
+    # none wins for every race.
+    best = None
     # Dropping quests reshuffles the greedy route, so results jump around; a fine sweep finds a gain for some races.
     # When none is faster, speed stays equal to completionist (doing everything is fastest) and the hub says so.
     # shortcut: a re-greedy per trial is noisy; HANDOFF gap 2 (planner tuning) is where a better search belongs.
-    for factor in [i / 20 for i in range(1, 31)]:
-        _, _, _, c0, g0 = full
-        slow = {qid for qid in quests if qid in c0 and g0.get(qid, 0) / max(c0[qid], 1) < factor * grind_rate(g0.get("lvl", {}).get(qid, 30))}
-        trial = simulate({k: v for k, v in quests.items() if k in c0 and k not in slow}, GRIND_WORSE)
-        if A.debug: print(f"  factor {factor}: dropped {len(slow)}, {trial[1] / 3600:.1f} h")
-        if trial[2] >= A.to and trial[1] < best[1]: best = trial
+    for batch in ("town", "old", "objectives"):
+        full = (steps, t, lvl, cost, got) if batch == "town" else simulate(quests, False, batch=batch)
+        if not best or (full[2] >= A.to and full[1] < best[1]): best = full
+        for factor in [i / 20 for i in range(1, 31)]:
+            _, _, _, c0, g0 = full
+            slow = {qid for qid in quests if qid in c0 and g0.get(qid, 0) / max(c0[qid], 1) < factor * grind_rate(g0.get("lvl", {}).get(qid, 30))}
+            trial = simulate({k: v for k, v in quests.items() if k in c0 and k not in slow}, GRIND_WORSE, batch=batch)
+            if A.debug: print(f"  batch {batch} factor {factor}: dropped {len(slow)}, {trial[1] / 3600:.1f} h")
+            if trial[2] >= A.to and trial[1] < best[1]: best = trial
     steps, t, lvl, cost, got = best
+
+# Missed overlaps: an objective done on its own trip although the quest was already in your log while you were working
+# another objective close by (the second trip back to Gordunni Outpost for the Cobalt after the ogres). The planner
+# should do these together; this counts what's left, to compare changes.
+def missed_overlaps(steps, radius=400):
+    held, out = set(), []
+    places = []  # (world point, step index) of each complete step
+    for i, s in enumerate(steps):
+        if s["kind"] == "accept": held.add(s["id"])
+        if s["kind"] == "turnin": held.discard(s["id"])
+        if s["kind"] == "complete":
+            q = quests[s["id"]]; w = world(q["target"])
+            for wp, j, had in places:
+                if s["id"] in had and wp[0] == w[0] and dist(wp, w) < radius and any(steps[k]["kind"] != "complete" or
+                        steps[k].get("id") is None for k in range(j + 1, i)):
+                    out.append((steps[j]["id"], s["id"])); break
+            places.append((w, i, set(held)))
+    return out
+MISSED = missed_overlaps(steps)
 
 # ---- output ------------------------------------------------------------------
 # the estimate is the time to A.to; completionist carries on past it (the addon's "Level 60 in ~" reads it)
@@ -532,7 +599,8 @@ turnins = [s for s in steps if s["kind"] == "turnin"]
 qsteps = [s for s in steps if s.get("id") and s.get("map")]
 switches = sum(1 for a, b in zip(qsteps, qsteps[1:]) if a["map"] != b["map"])
 print(f"{A.race} {A.mode}: {switches} zone changes, level {lvl} in ~{t_to / 3600:.1f} h (all done ~{t / 3600:.1f} h), {len(turnins)} quests ({sum(s['new'] for s in turnins)} new), "
-      f"{sum(1 for s in steps if s['kind'] == 'level')} grind stops, {len(steps)} steps")
+      f"{sum(1 for s in steps if s['kind'] == 'level')} grind stops, {len(steps)} steps, {len(MISSED)} missed overlaps")
+if A.debug: print("  missed overlaps (done first, then on its own trip): " + ", ".join(f"{a}>{b}" for a, b in MISSED[:30]))
 
 def lua_str(s): return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
 # Compact text, one step per line, unpacked by the addon only for your race (see Core.lua RegisterRoute):

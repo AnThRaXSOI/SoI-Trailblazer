@@ -942,6 +942,18 @@ _, tx, ty, _, here = ns.ObjectiveTarget(rs); assert(here and tx == 30, "8% away:
 mapPos = { 0.02, 0.3 }
 _, tx, ty, _, here = ns.ObjectiveTarget(rs); assert(not here and tx == 0 and ty == 40, "left the area: nearest open spot again")
 mapPos = nil
+-- a big zone (Feralas: 1% is ~70 yards across, ~46 down): the area is measured in yards, so Camp Mojache's inn isn't
+-- "in the area" of the Woodpaw camp spot at 72.3,40 (it was within 6% of it)
+do
+  local realW = C_Map.GetWorldPosFromMapPos
+  C_Map.GetWorldPosFromMapPos = function(ui, p) return 1, { x = -p.y * 4600, y = -p.x * 7000 } end
+  local fs = { "complete", 2862, map = 1444, x = 70, y = 51, spots = { "p 72.3,40 70.5,51.4 Woodpaw Gnoll Mane" } }
+  mapPos = { 0.757, 0.443 }
+  local _, _, _, _, inArea = ns.ObjectiveTarget(fs); assert(not inArea, "Camp Mojache's inn: not in the Woodpaw area")
+  mapPos = { 0.730, 0.410 }
+  _, _, _, _, inArea = ns.ObjectiveTarget(fs); assert(inArea, "60 yards from the camp: in the area")
+  mapPos = nil; C_Map.GetWorldPosFromMapPos = realW
+end
 
 -- class training is a question, never a route step: asked when new spells are due; Train now = one-step detour to
 -- the nearest trainer and back to the route; Not now = asked again two levels later; Settings turns it off
@@ -1508,6 +1520,10 @@ for n, sec in ipairs(secs) do
   if s and not ended and s.map then
     local ok = false
     for _, m in ipairs(sec.maps) do if m == s.map then ok = true end end
+    -- a flight leg after the section's own quests have begun is part of it (fly back from the next zone's flight master)
+    if not ok and s[1] == "goto" then
+      for j = sec.from, ns.GuideStep(g) - 1 do if g.steps[j][2] and g.steps[j][1] ~= "level" then ok = true; break end end
+    end
     assert(ok or s.map == nil, ("guide %d (%s): jumped to a step on map %s"):format(n, ns.SectionName(sec), tostring(s.map)))
     inZone = inZone + 1
   end

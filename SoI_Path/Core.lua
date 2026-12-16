@@ -262,8 +262,25 @@ end
 -- (the map and minimap dots show the spawns). It only points again when you're LEAVE away from every open spot.
 -- The gap between AREA and LEAVE stops it flipping at the edge. Falls back to the step's own spot.
 -- Returns map, x, y, objective name, inArea.
--- shortcut: radii are map percent, so the area is wider in yards on big zones; switch to yards if that reads wrong in game.
-local AREA, LEAVE = 6, 9
+-- Radii in yards, the same in every zone (map percent made Feralas' area ~400 yards wide: you were "in the area" of the
+-- Woodpaw camp from Camp Mojache's inn); map percent only where the client can't say how big the map is.
+local AREA, LEAVE = 150, 225 -- yards
+local AREA_PCT, LEAVE_PCT = 6, 9
+local mapYards = {} -- uiMap -> { yards per map % across, down } or false
+local function yardsPerPct(map)
+    if mapYards[map] == nil then
+        mapYards[map] = false
+        if C_Map.GetWorldPosFromMapPos and CreateVector2D then
+            local c1, a = C_Map.GetWorldPosFromMapPos(map, CreateVector2D(0, 0))
+            local c2, b = C_Map.GetWorldPosFromMapPos(map, CreateVector2D(1, 1))
+            if c1 and c1 == c2 and a and b and a.x ~= b.x and a.y ~= b.y then -- world y runs across a map, world x down it
+                mapYards[map] = { math.abs(b.y - a.y) / 100, math.abs(b.x - a.x) / 100 }
+            end
+        end
+    end
+    return mapYards[map] or nil
+end
+ns.MapYards = yardsPerPct
 function ns.ObjectiveTarget(s)
     local groups = ns.Objectives(s)
     if not groups then return s.map, s.x, s.y end
@@ -271,7 +288,14 @@ function ns.ObjectiveTarget(s)
     local pos = C_Map.GetPlayerMapPosition(s.map, "player")
     local px, py
     if pos then px, py = pos:GetXY(); px, py = px * 100, py * 100 end
-    local function d2(pt) return px and (pt[1] - px) ^ 2 + (pt[2] - py) ^ 2 or 0 end
+    local ypp = yardsPerPct(s.map)
+    local area, leave = ypp and AREA or AREA_PCT, ypp and LEAVE or LEAVE_PCT
+    local function d2(pt) -- squared distance, in yards when the map's size is known
+        if not px then return 0 end
+        local dx, dy = pt[1] - px, pt[2] - py
+        if ypp then dx, dy = dx * ypp[1], dy * ypp[2] end
+        return dx * dx + dy * dy
+    end
     local best, bestD, bestO
     for _, o in ipairs(groups) do
         if not finished[o] then
@@ -281,7 +305,7 @@ function ns.ObjectiveTarget(s)
         end
     end
     if not best then s.cur, s.inArea = nil, nil; return s.map, s.x, s.y end
-    if px then s.inArea = bestD < (s.inArea and LEAVE or AREA) ^ 2 end
+    if px then s.inArea = bestD < (s.inArea and leave or area) ^ 2 end
     -- keep the spot you're heading for (or hunting around) until its objective is done; a new one after you leave
     local keep = s.cur and not finished[s.curGroup] and (s.inArea or s.wasInArea == s.inArea)
     if not keep then s.cur, s.curGroup = best, bestO end
