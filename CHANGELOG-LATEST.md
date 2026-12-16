@@ -1,11 +1,10 @@
-# SoI - Trailblazer 0.17.0
+# SoI - Trailblazer 0.17.1
 
-What's new since 0.16.1. The full history is in CHANGES.md on GitHub.
+What's new since 0.17.0. The full history is in CHANGES.md on GitHub.
 
-## 0.17.0 (2026-12-16)
+## 0.17.1 (2026-12-16)
 
-### Added
+### Fixed
 
-- Profession guides count your bank too: each material you still need shows how many are in your bank and how many
-  are still to get, or how many to take out of the bank when it already holds the rest. The bank is remembered from
-  your last visit and updates while it's open.
+- The path line on the world map raised an error whenever you were on the map shown, in every style (dots, dashes
+  and line).

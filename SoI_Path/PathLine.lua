@@ -106,7 +106,7 @@ function ns.UpdateMapPath(force)
     local L, now = lastMap, GetTime()
     local map = WorldMapFrame:IsShown() and WorldMapFrame:GetMapID() or nil
     local me = map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
-    local mx, my = me and me.GetXY and me:GetXY()
+    local mx, my = me and me.x, me and me.y
     local cw, step, target = canvas:GetWidth(), ns.StepIndex and ns.StepIndex(), ns.GuideTarget and ns.GuideTarget()
     local wps = ns.Waypoints and ns.Waypoints() or nil
     local nW = wps and #wps or 0
@@ -120,7 +120,7 @@ function ns.UpdateMapPath(force)
         local map, w, h = WorldMapFrame:GetMapID(), canvas:GetWidth(), canvas:GetHeight()
         local pts = ns.PathPoints(map)
         local me = C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
-        local mx, my = me and me.GetXY and me:GetXY()
+        local mx, my = me and me.x, me and me.y
         if mx then table.insert(pts, 1, { mx * 100, my * 100 }) end
         for i = 1, #pts - 1 do
             local a, b = pts[i], pts[i + 1]

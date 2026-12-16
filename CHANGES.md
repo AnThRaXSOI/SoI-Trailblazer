@@ -3,6 +3,13 @@
 Every change you'd notice in SoI - Trailblazer, newest first. Versions are MAJOR.MINOR.PATCH: a fix bumps the last
 number, anything new the middle one.
 
+## 0.17.1 (2026-12-16)
+
+### Fixed
+
+- The path line on the world map raised an error whenever you were on the map shown, in every style (dots, dashes
+  and line).
+
 ## 0.17.0 (2026-12-16)
 
 ### Added

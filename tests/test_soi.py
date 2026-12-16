@@ -1761,6 +1761,12 @@ assert(#ns.PathMarks(0, 0, 140, 0, "dots") == 10 and #ns.PathMarks(0, 0, 160, 0,
 assert(#ns.PathMarks(0, 0, 100, 0, "line") == 1 and #ns.PathMarks(0, 0, 100, 0, "off") == 0)
 local dm = ns.PathMarks(0, 0, 160, 0, "dashes")[1]; assert(dm[3] - dm[1] == 9, "a dash is 9 px")
 ns.UpdatePath()
+-- you on the world map shown: the path starts at you, in every style (your y was lost and every style errored)
+worldMapID, mapPos = 1411, { 0.3, 0.4 }
+for _, st in ipairs({ "dots", "dashes", "line" }) do
+  ns.SetPathStyle(st); assert(ns.UpdateMapPath(true) > 0, "world map path with you on it: " .. st)
+end
+worldMapID, mapPos = 0, nil
 ns.SetPathStyle("off"); assert(ns.PathStyle() == "off"); ns.SetPathStyle("dots"); assert(SoIPathDB.pathStyle == nil)
 ns.ClearWaypoints()
 -- tabs: every guide you follow opens one; each keeps its place; closing the followed one goes back to the next
