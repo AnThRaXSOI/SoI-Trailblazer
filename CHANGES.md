@@ -3,6 +3,12 @@
 Every change you'd notice in SoI - Trailblazer, newest first. Versions are MAJOR.MINOR.PATCH: a fix bumps the last
 number, anything new the middle one.
 
+## 0.17.3 (2026-12-16)
+
+### Fixed
+
+- The quest item button raised an error when it showed an item (a quest item, a recipe or your Hearthstone).
+
 ## 0.17.2 (2026-12-16)
 
 ### Fixed

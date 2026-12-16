@@ -3,7 +3,7 @@
 ## Category: Seeds of Insanity
 ## Notes: Calculated leveling routes, class and dungeon quest chains, and party sync for WoW: Forever
 ## Author: AnThRaX
-## Version: 0.17.2
+## Version: 0.17.3
 ## X-Curse-Project-ID: 1865967
 ## IconTexture: Interface\AddOns\SoI_Path\Media\icon
 ## SavedVariables: SoIPathDB

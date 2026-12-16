@@ -57,7 +57,8 @@ function ns.UpdateItemButton()
         b:SetAttribute("item", id and ("item:" .. id) or nil)
     end
     if id then
-        icon:SetTexture(GetItemIcon(id)); count:SetText(ns.ItemCount(id) > 1 and ns.ItemCount(id) or "")
+        -- the icon from GetItemInfoInstant (5th value): Forever's GetItemIcon errors inside the client
+        icon:SetTexture((select(5, GetItemInfoInstant(id)))); count:SetText(ns.ItemCount(id) > 1 and ns.ItemCount(id) or "")
         cooldown(); b:Show()
     else
         b:Hide()

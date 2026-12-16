@@ -91,7 +91,8 @@ function GetItemInfo(link) local it = items[link]; if it then return link, link,
 function GetItemInfoInstant(link) local it = items[link]; if it then return 1, "", "", it.loc, 0, it.class, it.sub end end
 function GetItemStats(link) return items[link] and items[link].stats or {} end
 function GetInventoryItemLink(_, slot) return equipped[slot] end
-function GetItemIcon() return 134400 end; function GetItemCooldown() return 0, 0, 1 end
+function GetItemIcon() error("attempt to call a nil value") end -- as in Forever's client
+function GetItemCooldown() return 0, 0, 1 end
 -- the player is placed on bestMap at mapPos (0-1); world positions come from GetWorldPosFromMapPos, as in the addon
 bestMap = 1411
 C_Map = { GetPlayerMapPosition = function() if mapPos then return { x = mapPos[1], y = mapPos[2], GetXY = function() return mapPos[1], mapPos[2] end } end end, GetMapInfo = function(m) return { name = "Map" .. m } end,
