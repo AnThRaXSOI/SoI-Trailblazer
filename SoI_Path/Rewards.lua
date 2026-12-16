@@ -173,12 +173,15 @@ function ns.ItemScore(link, class, equipLoc, spec)
 end
 
 -- What the reward would replace: for two-slot items the weaker one; a two-hander replaces main and off hand.
+-- C_Item's: Forever's global GetItemInfoInstant errors inside the client (it broke the quest item button)
+local function itemInfoInstant(link) return ((C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant)(link) end
+
 local function equippedScore(class, equipLoc, spec)
     local slots = SLOTS[equipLoc]
     if not slots then return nil end
     local function at(slot)
         local link = GetInventoryItemLink("player", slot)
-        local loc = link and select(4, GetItemInfoInstant(link))
+        local loc = link and select(4, itemInfoInstant(link))
         return ns.ItemScore(link, class, loc, spec)
     end
     if equipLoc == "INVTYPE_2HWEAPON" then return at(16) + at(17) end
@@ -201,7 +204,7 @@ function ns.BestReward(n, upgrades, vendor)
         if not link or not GetItemInfo(link) then return nil end
         local price = select(11, GetItemInfo(link)) or 0
         if price > bestPrice then priciest, bestPrice = i, price end
-        local _, _, _, equipLoc, _, classID, subclassID = GetItemInfoInstant(link)
+        local _, _, _, equipLoc, _, classID, subclassID = itemInfoInstant(link)
         if SLOTS[equipLoc] and ns.CanUse(class, classID, subclassID, level) then
             local gain = ns.ItemScore(link, class, equipLoc, spec) - (equippedScore(class, equipLoc, spec) or 0)
             if gain > bestGain then best, bestGain = i, gain end

@@ -88,10 +88,11 @@ items, equipped = {}, {}
 npc.rewards = {}
 function GetQuestItemLink(_, i) return npc.rewards[i] end
 function GetItemInfo(link) local it = items[link]; if it then return link, link, 2, 10, 1, "", "", 1, it.loc, 0, it.price end end
-function GetItemInfoInstant(link) local it = items[link]; if it then return 1, "", "", it.loc, 0, it.class, it.sub end end
+local function infoInstant(link) local it = items[link]; if it then return 1, "", "", it.loc, 0, it.class, it.sub end end
 function GetItemStats(link) return items[link] and items[link].stats or {} end
 function GetInventoryItemLink(_, slot) return equipped[slot] end
-function GetItemIcon() error("attempt to call a nil value") end -- as in Forever's client
+-- as in Forever's client: the global item functions error inside it; C_Item's work
+function GetItemIcon() error("attempt to call a nil value") end; function GetItemInfoInstant() error("attempt to call a nil value") end
 function GetItemCooldown() return 0, 0, 1 end
 -- the player is placed on bestMap at mapPos (0-1); world positions come from GetWorldPosFromMapPos, as in the addon
 bestMap = 1411
@@ -104,7 +105,9 @@ skills = {}
 C_SkillInfo = { GetNumSkillLines = function() return #skills end, GetSkillLineInfo = function(i) return skills[i] end }
 function UnitFactionGroup() return "Horde" end
 bags = {}
-C_Item = { GetItemCount = function(id) return bags[id] or 0 end }
+iconFails = false
+C_Item = { GetItemCount = function(id) return bags[id] or 0 end, GetItemInfoInstant = infoInstant,
+  GetItemIconByID = function() if iconFails then error("attempt to call a nil value") end; return 135000 end }
 function IsEquippedItem() return false end
 function UnitRace() return "Orc", "Orc" end
 function UnitClass() return "Warrior", "WARRIOR" end
@@ -921,6 +924,7 @@ bags[16114] = 1
 assert(ns.UpdateItemButton() == nil, "item without a Use: effect: no button")
 usable[16114] = "Smack"
 assert(ns.UpdateItemButton() == 16114, "usable quest item offered")
+iconFails = true; assert(ns.UpdateItemButton() == 16114, "the client failing on the icon: still offered"); iconFails = false
 local btn; for _, f in ipairs(frames) do if rawget(f, "_attr_type") == "item" then btn = f end end
 assert(btn and btn._attr_item == "item:16114" and btn._shown == true, "secure button set to the item")
 combat = true; bags[16114] = 0

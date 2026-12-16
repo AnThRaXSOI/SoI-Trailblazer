@@ -48,6 +48,13 @@ local function cooldown() -- start and duration only: the third value (enabled) 
     cd:SetCooldown(start or 0, dur or 0)
 end
 
+-- Forever's global GetItemIcon and GetItemInfoInstant error inside the client; C_Item's (as Polestar's Compat.ItemIcon),
+-- guarded so a client failure shows the question mark instead of an error.
+local function itemIcon(id)
+    local ok, icon = pcall((C_Item and C_Item.GetItemIconByID) or GetItemIcon, id)
+    return ok and icon or 134400
+end
+
 function ns.UpdateItemButton()
     local id = ns.StepItem()
     if InCombatLockdown() then pending = true; return end -- secure: no attribute or Show/Hide changes in combat
@@ -57,8 +64,7 @@ function ns.UpdateItemButton()
         b:SetAttribute("item", id and ("item:" .. id) or nil)
     end
     if id then
-        -- the icon from GetItemInfoInstant (5th value): Forever's GetItemIcon errors inside the client
-        icon:SetTexture((select(5, GetItemInfoInstant(id)))); count:SetText(ns.ItemCount(id) > 1 and ns.ItemCount(id) or "")
+        icon:SetTexture(itemIcon(id)); count:SetText(ns.ItemCount(id) > 1 and ns.ItemCount(id) or "")
         cooldown(); b:Show()
     else
         b:Hide()
