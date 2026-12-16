@@ -137,8 +137,10 @@ for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST
     "LEARNED_SPELL_IN_TAB", "NEW_RECIPE_LEARNED", "CHAT_MSG_SYSTEM" }) do pcall(f.RegisterEvent, f, e) end
 f:SetScript("OnEvent", function(_, event, arg)
     if event == "CHAT_MSG_SYSTEM" and not learned(arg) then return end
-    if event == "LEARNED_SPELL_IN_TAB" and GetSpellInfo then
-        local name = GetSpellInfo(arg)
+    -- a spell or recipe learned (its id): saved by name. Forever's client has C_Spell.GetSpellName, not GetSpellInfo.
+    if (event == "LEARNED_SPELL_IN_TAB" or event == "NEW_RECIPE_LEARNED") and type(arg) == "number" then
+        local spellName = C_Spell and C_Spell.GetSpellName or GetSpellInfo
+        local name = spellName and spellName(arg)
         if name then save(nil, { name }) end
     end
     if event:find("^CRAFT") then readCrafts() elseif event:find("^TRADE_SKILL") then readTradeSkills() end

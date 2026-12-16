@@ -1,6 +1,13 @@
-# SoI - Trailblazer 0.14.0
+# SoI - Trailblazer 0.14.1
 
 What's new since 0.13.0. The full history is in CHANGES.md on GitHub.
+
+## 0.14.1 (2026-12-15)
+
+### Fixed
+
+- First Aid, Cooking and Fishing steps kept sending you to buy a recipe you had already learned, until you opened the
+  profession window.
 
 ## 0.14.0 (2026-12-15)
 

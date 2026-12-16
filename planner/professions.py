@@ -40,6 +40,14 @@ def by_faction(npc_ids):
 
 def vendors(item_name): return by_faction(rows((I[str(item(item_name))]).get(str(IK["vendors"]))))
 
+# Recipe item -> the spell it teaches, from Polestar's Codex (GPL-3.0; facts), so the addon can ask IsPlayerSpell whether
+# you know it. Its records read "<item>\t<flags>;;<spell>;..." inside a Lua string with escaped tabs and newlines.
+CODEX = pathlib.Path(__file__).resolve().parent.parent.parent / "Polestar" / "Polestar_Codex"
+TEACHES = {}
+for f in sorted(CODEX.glob("Recipes*.lua")):
+    for it, sp in re.findall(r"\\n(\d+)\\t[^;\\]*;;(\d+);", f.read_text(encoding="utf-8")): TEACHES[int(it)] = int(sp)
+assert TEACHES, f"no recipe spells found in {CODEX}"
+
 def npcs(name): return by_faction([k for k, n in N.items() if n.get("1") == name])
 
 # Fishing spots: where the data has fish schools (the pools you cast into), a few spread over each zone, for both
@@ -189,7 +197,10 @@ for skill, name, variant, steps in GUIDES:
             if learn == "trainer": s["learn"] = "trainer"; s["at"] = at_trainer
             elif isinstance(learn, tuple):  # ("npc", name, ...): taught by these NPCs
                 s["learn"] = "npc"; s["at"] = by_faction([k for k, n in N.items() if n.get("1") in learn[1:]])
-            else: s["learn"] = learn; s["learnItem"] = item(learn); s["at"] = vendors(learn)
+            else:
+                s["learn"] = learn; s["learnItem"] = item(learn); s["at"] = vendors(learn)
+                assert s["learnItem"] in TEACHES, f"no spell for {learn}"
+                s["spell"] = TEACHES[s["learnItem"]]
             if variant == "fishing" and mats[0][0] in FISH:  # where to catch the fish (the addon points there once the recipe is known)
                 s["fish"], places = FISH[mats[0][0]][0], fish_places(FISH[mats[0][0]][1])
                 if places: s["fishAt"] = places

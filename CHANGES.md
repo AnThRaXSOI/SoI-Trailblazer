@@ -3,6 +3,13 @@
 Every change you'd notice in SoI - Trailblazer, newest first. Versions are MAJOR.MINOR.PATCH: a fix bumps the last
 number, anything new the middle one.
 
+## 0.14.1 (2026-12-15)
+
+### Fixed
+
+- First Aid, Cooking and Fishing steps kept sending you to buy a recipe you had already learned, until you opened the
+  profession window.
+
 ## 0.14.0 (2026-12-15)
 
 ### Added

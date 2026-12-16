@@ -13,7 +13,8 @@ It has no dependencies and bundles no libraries. Its data was generated offline 
   zeppelins, the tram, portals, dock positions and ride times), inns, the reading of talent trees
   from the client, and the leveling stat weights per class and spec used to pick quest rewards. Also the Spirit Healer
   locations (built by Polestar from pfQuest, MIT) and the corpse-or-Spirit-Healer rule of the death helper, the way
-  quest levels are added to NPC windows, and the marks on the talent window.
+  quest levels are added to NPC windows, and the marks on the talent window. The spell each recipe item teaches comes
+  from its Codex.
 - **Carbonite** (GPL-3.0), https://github.com/IrcDirk/Carbonite-Classic
   The walking crossings between zones (`ZoneConnections.lua`), as included in Polestar's travel data.
 

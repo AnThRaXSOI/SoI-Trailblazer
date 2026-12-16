@@ -1792,7 +1792,18 @@ do
   local c = ns.Char(); c.recipes = c.recipes or {}; c.recipesSeen = c.recipesSeen or {}
   c.recipesSeen.Cooking = true
   assert(ns.CraftPhase(snap, cf) == "recipe" and ns.StepPlace(snap)[1] == ns.StepPlace(snap, true)[1], "recipe not known: the recipe vendor")
-  c.recipes["Longjaw Mud Snapper"] = true
+  -- known by its spell (the recipe's spell id, so no profession window or chat line is needed)
+  assert(snap.spell == 7753, "the step carries the recipe's spell id")
+  local realIPS = IsPlayerSpell
+  IsPlayerSpell = function(id) return id == 7753 end
+  assert(ns.CraftPhase(snap, cf) == "fish", "the game knows the spell: go fishing")
+  IsPlayerSpell = realIPS
+  -- or learned with the event naming the spell (Forever: C_Spell.GetSpellName)
+  local realCS = C_Spell
+  C_Spell = { GetSpellName = function(id) return id == 7753 and "Longjaw Mud Snapper" or nil end }
+  fire("NEW_RECIPE_LEARNED", 7753)
+  C_Spell = realCS
+  assert(c.recipes["Longjaw Mud Snapper"], "NEW_RECIPE_LEARNED saved it by name")
   assert(ns.CraftPhase(snap, cf) == "fish", "known, no fish: go fishing")
   local p = ns.StepPlace(snap); local fishP = ns.StepPlace({ at = snap.fishAt })
   assert(p and p[3] == fishP[3] and p[4] == fishP[4], "the arrow goes to the fishing water")
