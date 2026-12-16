@@ -122,13 +122,33 @@ def inside(P, kinds_ids):
     return None
 
 
+# Quests whose objectives QuestieDB doesn't list (made or bought items): where to do them and how, as a "complete" step
+# (h= on its line). Facts from Zygor's Forever event guides; the words are ours.
+GINGERBREAD = ("Learn Apprentice Cooking if you haven't. Buy Recipe: Gingerbread Cookie and 5 Holiday Spices here, get 5 "
+               "Small Eggs, and cook 5 Gingerbread Cookies at a fire. Then buy an Ice Cold Milk from the inn's barkeep.")
+HOW = {
+    6962: ("Penney Copperpinch", GINGERBREAD),   # Treats for Great-father Winter (Orgrimmar)
+    7025: ("Wulmort Jinglepocket", GINGERBREAD),  # Treats for Greatfather Winter (Ironforge)
+}
+
+
+def how(P, b):
+    """Give a HOW quest its complete step: at the named NPC, with the text."""
+    if not b or b["id"] not in HOW or b.get("target"): return b
+    name, text = HOW[b["id"]]
+    pts = sum((P["spawns"]("npc", int(k)) for k, n in P["N"].items() if isinstance(n, dict) and n.get("1") == name), [])
+    assert pts, f"HOW {b['id']}: no NPC {name}"
+    b["target"], b["how"] = P["center"](pts), text
+    return b
+
+
 def quest(P, qid):
     """plan.py's quest build; failing that (a dungeon quest) its outdoor spots, else the dungeon's entrance with the
     dungeon's name in `<step>_in` (the step happens inside)."""
     q = P["Q"].get(str(qid))
     if not isinstance(q, dict): return None
     b = P["build"](qid, q)
-    if b: return b
+    if b: return how(P, b)
     QK, ids, center, spawns = P["QK"], P["ids"], P["center"], P["spawns"]
     st, fi = q.get(str(QK["startedBy"])) or {}, q.get(str(QK["finishedBy"])) or {}
     who = lambda t: [("npc", n) for n in ids(t.get("1"))] + [("object", o) for o in ids(t.get("2"))]
@@ -147,10 +167,10 @@ def quest(P, qid):
         if d:  # the giver's or taker's own wing entrance when they're inside, else the dungeon's first
             ent = start if start_in else finish if finish_in else next(v[1] for v in DUNGEON.values() if v[0] == d)
             target, target_in = ent, d
-    return dict(id=qid, name=q.get("1", "?"), start=start, finish=finish, target=target, spots=[],
+    return how(P, dict(id=qid, name=q.get("1", "?"), start=start, finish=finish, target=target, spots=[],
                 start_in=start_in, finish_in=finish_in, complete_in=target_in,
                 qlvl=q.get(str(QK["questLevel"])) or 1, single=ids(q.get(str(QK["preQuestSingle"]))),
-                group=ids(q.get(str(QK["preQuestGroup"]))), new=qid >= P["CLASSIC_MAX_ID"])
+                group=ids(q.get(str(QK["preQuestGroup"]))), new=qid >= P["CLASSIC_MAX_ID"]))
 
 
 def write(P, zdir, out):
@@ -177,7 +197,9 @@ def write(P, zdir, out):
             lvl = max(1, int(q["qlvl"]) if isinstance(q["qlvl"], (int, float)) and q["qlvl"] > 0 else 1)
             room = q.get({"accept": "start_in", "complete": "complete_in", "turnin": "finish_in"}[k])
             lines.append(f'{k[0]} {q["id"]} {P["uimap"](at[0])} {round(at[1], 1)} {round(at[2], 1)} {lvl} 0' + (" n" if q["new"] else "")
-                         + (f" i={room}" if room else ""))  # i=<dungeon>: the step happens inside it (the place is its entrance)
+                         + (f" i={room}" if room else "")  # i=<dungeon>: the step happens inside it (the place is its entrance)
+                         + (f" h={q['how']}" if k == "complete" and q.get("how") else ""))  # h=<text>: how to finish it
+            assert not (room and k == "complete" and q.get("how")), f"{q['id']}: i= and h= on one line"
             if k == "complete":
                 for oname, sp in q["spots"]:
                     lines.append("p " + " ".join(f"{x},{y}" for x, y in sp) + (" " + oname if oname else ""))

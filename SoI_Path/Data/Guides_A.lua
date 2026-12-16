@@ -1376,11 +1376,12 @@ t 8223 1429 40.2 69.5 60 0
 ns.RegisterGuide({ kind = "list", category = "Events", name = "Feast of Winter Veil", lo = 35, hi = 60, quests = 8, data = [[
 a 7062 1455 30.3 59.4 60 0
 a 7025 1455 33.2 65.4 60 0
-t 7025 1455 33.2 65.4 60 0
+c 7025 1455 33.4 67 60 0 h=Learn Apprentice Cooking if you haven't. Buy Recipe: Gingerbread Cookie and 5 Holiday Spices here, get 5 Small Eggs, and cook 5 Gingerbread Cookies at a fire. Then buy an Ice Cold Milk from the inn's barkeep.
 a 7022 1455 33.7 67.2 60 0
 a 7042 1455 33.7 67.2 60 0
 a 8762 1455 33.7 67.2 60 0
 t 7022 1455 33.2 65.4 60 0
+t 7025 1455 33.2 65.4 60 0
 t 7062 1455 77.5 11.8 60 0
 a 7063 1455 77.5 11.8 60 0
 t 7063 1455 39.1 56.2 60 0

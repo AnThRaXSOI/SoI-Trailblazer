@@ -1243,6 +1243,7 @@ a 6963 1454 53.3 66.5 60 0
 a 8746 1454 53.3 66.5 60 0
 t 6961 1454 52.5 69.2 60 0
 a 6962 1454 52.5 69.2 60 0
+c 6962 1454 53.2 65.9 60 0 h=Learn Apprentice Cooking if you haven't. Buy Recipe: Gingerbread Cookie and 5 Holiday Spices here, get 5 Small Eggs, and cook 5 Gingerbread Cookies at a fire. Then buy an Ice Cold Milk from the inn's barkeep.
 t 6962 1454 52.5 69.2 60 0
 t 6964 1454 38.7 35.9 60 0
 a 7061 1454 38.7 35.9 60 0

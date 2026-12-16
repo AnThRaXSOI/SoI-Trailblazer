@@ -26,7 +26,8 @@ function ns.UnpackRoute(g)
             local id, map, x, y, lvl, t, new = line:match("^%a (%d+) (%d+) (-?[%d%.]+) (-?[%d%.]+) (%d+) (%d+)( ?n?)")
             steps[#steps + 1] = { KIND[k], tonumber(id), map = tonumber(map), x = tonumber(x), y = tonumber(y),
                 lvl = tonumber(lvl), t = tonumber(t), new = new == " n" or nil,
-                inside = line:match(" i=(.+)$") } -- the step happens inside this dungeon; the place is its entrance
+                inside = line:match(" i=(.+)$"), -- the step happens inside this dungeon; the place is its entrance
+                how = line:match(" h=(.+)$") } -- how to finish a quest whose objectives aren't on any map (made or bought)
         elseif k == "l" then
             local n, lvl, t, note = line:match("^l (%d+) (%d+) (%d+) (.*)")
             steps[#steps + 1] = { "level", tonumber(n), lvl = tonumber(lvl), t = tonumber(t), note = note }

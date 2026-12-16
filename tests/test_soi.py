@@ -1780,6 +1780,23 @@ local function rowsShown() local n = 0; for _, fr in ipairs(frames) do if rawget
 ns.UpdateGuide(); local before = rowsShown()
 ns.SetGuideOpt("compact", true); assert(rowsShown() == 0, "compact hides the step list")
 ns.SetGuideOpt("compact", nil); assert(rowsShown() == before and before > 0, "off again: the list is back")
+-- Winter Veil: Treats for Great-father Winter has a "make the cookies" step (QuestieDB lists no objectives for it),
+-- done only once the quest log says so, with how to do it on the card
+do
+  local wv; for _, g in ipairs(ns.ListGuides("Events")) do if g.name == "Feast of Winter Veil" then wv = g end end
+  ns.UnpackRoute(wv)
+  local mk, ti
+  for i, s in ipairs(wv.steps) do
+    if s[2] == 6962 and s[1] == "complete" then mk = i end
+    if s[2] == 6962 and s[1] == "turnin" then ti = i end
+  end
+  assert(mk and ti and mk < ti and wv.steps[mk].how:find("Gingerbread", 1, true), "cookies before the hand-in")
+  state.log[6962] = true
+  assert(not ns.IsDone(wv.steps[mk], wv), "on the quest, cookies not made: not done")
+  state.complete[6962] = true
+  assert(ns.IsDone(wv.steps[mk], wv), "objectives complete: done")
+  state.log[6962], state.complete[6962] = nil, nil
+end
 -- Cooking with Fishing: recipe first, then where to fish, then cook; a rank trained early leaves the step list
 do
   local cf; for _, g in ipairs(ns.guides) do if g.variant == "fishing" and g.skill == "Cooking" then cf = g end end
