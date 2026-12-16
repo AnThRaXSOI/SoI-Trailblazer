@@ -1,28 +1,23 @@
-# SoI - Trailblazer 0.13.0
+# SoI - Trailblazer 0.14.0
 
-What's new since 0.11.0. The full history is in CHANGES.md on GitHub.
+What's new since 0.13.0. The full history is in CHANGES.md on GitHub.
 
-## 0.13.0 (2026-12-15)
+## 0.14.0 (2026-12-15)
 
 ### Added
 
-- A profession step whose recipe you haven't learned has a "Guide me to the recipe" button that points the arrow at
-  the trainer or vendor who has it, by flight path or boat when it's far away.
-
-### Changed
-
-- "Recipe not learned yet" says how to get it: what to buy or who teaches it, with their zone and coordinates
-  ("Buy Recipe: Longjaw Mud Snapper from Naal Mistrunner, Thunder Bluff (51.0, 52.5)").
-
-## 0.12.0 (2026-12-15)
-
-### Changed
-
-- The search box at the top of the options window works on every page: typing shows the matching quests (by name,
-  quest giver or turn-in NPC), dungeons, guides and zones. Clear it with Esc, or pick a page, to go back.
+- When you die, the arrow guides you back: to your corpse or the nearest Spirit Healer, whichever is faster counting
+  resurrection sickness, with one line in chat saying why. Died in a dungeon, it tells you to run back in.
+- Quest levels before quest names in NPC quest lists, the quest giver's greeting and the quest text ("[12] Kobold Camp
+  Cleanup", + for elite quests). The game's quest log and tracker already show them.
+- Your leveling talents on the game's talent window: a ring on the next pick while you have a point to spend, the level
+  the build takes each talent at, and a line in its tooltip.
+- Guide window options in Settings: compact (only the step you're on), hide in combat, opacity, and hide the game's
+  quest tracker.
+- Cooking with Fishing says where to catch each fish. Once you know the recipe, the arrow points at the water and the
+  card names the place; once you have enough fish, it tells you to cook them.
 
 ### Fixed
 
-- A profession step's crafts and materials needed ("Raw Brilliant Smallfish 0 / 8 — need 8") didn't go down when you
-  gained skill from other recipes.
-- Dragging a scrollbar moved the page the opposite way.
+- A profession rank you had already trained (Journeyman Cooking) still showed in the guide's list of next steps.
+- The guide didn't notice a newly trained profession rank until something else changed.

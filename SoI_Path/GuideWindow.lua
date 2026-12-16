@@ -13,7 +13,19 @@ ns.Shadow(f); ns.Sheen(f, 0.04, 44)
 f:SetResizable(true)
 if f.SetResizeBounds then f:SetResizeBounds(300, 330, 700, 1000) else f:SetMinResize(300, 330); f:SetMaxResize(700, 1000) end
 
-local grip = ns.Grip(f, function() SoIPathDB.guideW, SoIPathDB.guideH = f:GetWidth(), f:GetHeight() end)
+local grip = ns.Grip(f, function()
+    SoIPathDB.guideW = f:GetWidth()
+    if not ns.GuideOpt("compact") then SoIPathDB.guideH = f:GetHeight() end -- compact sets its own height
+end)
+
+-- Window options (Settings): compact (the current step only), hide in combat, opacity, hide the game's quest tracker.
+function ns.GuideOpt(key) local c = ns.Char(); return c and c["guide_" .. key] end
+function ns.SetGuideOpt(key, v)
+    local c = ns.Char()
+    if not c then return end
+    c["guide_" .. key] = v or nil
+    ns.ApplyGuideOpts()
+end
 
 -- Header: logo, title + subtitle on the left; mode tag and the gear (opens the hub: options, dungeons, class quests)
 -- on the right. Text stops before the tag. A rule under it.
@@ -141,7 +153,7 @@ function ns.ProfessionDetail(g, s)
     local rank, max = ns.Skill(skill)
     local lines = { ("%s |cffffffff%d|r / %d"):format(skill, rank, max) }
     if s[1] == "craft" and s.to then
-        local crafts = math.max(0, math.ceil((s.to - rank) * (g.perPoint or 1.25)))
+        local crafts = ns.CraftCount(g, s)
         lines[1] = lines[1] .. ("  ·  about |cffffffff%d|r crafts"):format(crafts)
         for _, m in ipairs(s.mats) do
             local have, need = ns.ItemCount(m[1]), crafts * m[2]
@@ -254,6 +266,9 @@ local QUEST_KIND = { accept = true, complete = true, turnin = true, level = true
 local function behind(g, j)
     local st = g.steps[j]
     if QUEST_KIND[st[1]] then return ns.IsDone(st, g) or ns.Unreachable(st) ~= nil end
+    -- profession steps are done by what you have (skill, cap, items, recipes), so a later one you've done already
+    -- (trained Journeyman early) leaves the list too
+    if g.kind == "profession" and ns.IsDone(st, g) then return true end
     return ns.Passed(g, j)
 end
 
@@ -442,7 +457,7 @@ login:SetScript("OnEvent", function()
     SoIPathDB = SoIPathDB or {}
     if SoIPathDB.guideW then f:SetSize(SoIPathDB.guideW, SoIPathDB.guideH) end
     ns.FoldGuide(ns.GuideFolded()) -- the saved fold, and the fold button's icon and tip
-    C_Timer.After(0, function() if ns.Char() then ns.ApplyGuideLock() end end)
+    C_Timer.After(0, function() if ns.Char() then ns.ApplyGuideLock(); ns.ApplyGuideOpts() end end)
 end)
 
 function ns.ToggleGuide() f:SetShown(not f:IsShown()) end
@@ -568,7 +583,42 @@ function ns.UpdateGuide()
     local folded = ns.GuideFolded()
     for _, r in ipairs({ lvlText, eta, card, foot, rule }) do r:SetShown(not folded) end
     bar:SetBarShown(not folded)
-    if folded then sb:Hide(); for _, r in ipairs(rows) do r:Hide() end end
+    if folded then sb:Hide(); for _, r in ipairs(rows) do r:Hide() end
+    elseif ns.GuideOpt("compact") then -- the current step only: the window ends under the card
+        sb:Hide(); foot:Hide(); for _, r in ipairs(rows) do r:Hide() end
+        if card:IsShown() then f:SetHeight(CARD_TOP + tabsH + card:GetHeight() + 10) end
+    end
+end
+
+-- Hide in combat: the window goes while you fight and comes back after (unless you hid it yourself meanwhile).
+local hiddenForCombat
+local combat = CreateFrame("Frame")
+combat:RegisterEvent("PLAYER_REGEN_DISABLED"); combat:RegisterEvent("PLAYER_REGEN_ENABLED")
+combat:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_DISABLED" then
+        if ns.GuideOpt("hideInCombat") and f:IsShown() then hiddenForCombat = true; f:Hide() end
+    elseif hiddenForCombat then
+        hiddenForCombat = nil; f:Show()
+    end
+end)
+
+-- The game's quest tracker (Forever: ObjectiveTrackerFrame; Classic: QuestWatchFrame), kept hidden while the option is on.
+local function tracker() return ObjectiveTrackerFrame or QuestWatchFrame end
+local trackerHooked
+function ns.ApplyGuideOpts()
+    f:SetAlpha(ns.GuideOpt("alpha") or 1)
+    local t = tracker()
+    if t then
+        if ns.GuideOpt("hideTracker") then
+            if not trackerHooked then
+                trackerHooked = true
+                t:HookScript("OnShow", function(self) if ns.GuideOpt("hideTracker") then self:Hide() end end)
+            end
+            t:Hide()
+        elseif trackerHooked then t:Show() end
+    end
+    if not ns.GuideOpt("compact") and not ns.GuideFolded() then f:SetHeight(SoIPathDB.guideH or 470) end
+    ns.UpdateGuide()
 end
 function ns.FoldGuide(on)
     SoIPathDB = SoIPathDB or {}

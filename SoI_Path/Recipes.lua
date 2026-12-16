@@ -99,7 +99,7 @@ end
 function ns.RecipeLine(s)
     local k = ns.KnowsRecipe(s)
     if k then return "|cff5ee38aRecipe known|r" end
-    local p = s.at and ns.StepPlace(s)
+    local p = s.at and ns.StepPlace(s, true)
     local at = p and ("|cffffffff%s|r, %s (%.1f, %.1f)"):format(p[1], p[2], p[4], p[5])
     local how
     if s.how then how = s.how .. (at and (": " .. at) or "")
@@ -113,7 +113,7 @@ end
 -- Where to get a craft or learn step's recipe ({npc, zone, uiMap, x, y}) while you don't know it; nil once known.
 function ns.RecipePlace(s)
     if (s[1] ~= "craft" and s[1] ~= "learn") or not s.at or ns.KnowsRecipe(s) then return nil end
-    return ns.StepPlace(s)
+    return ns.StepPlace(s, true)
 end
 
 -- Learned with the profession window shut (a trainer, a recipe item): the game's "You have learned how to create a new

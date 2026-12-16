@@ -338,8 +338,28 @@ local function worldOf(p)
     return p.w
 end
 
+-- Crafts still to make on a craft step ("about N crafts"): skill points left times the guide's crafts per point.
+function ns.CraftCount(g, s)
+    local rank = ns.Skill(s.skill or g.skill)
+    return math.max(0, math.ceil(((s.to or rank) - rank) * (g.perPoint or 1.25)))
+end
+
+-- A craft step whose materials you catch (Cooking with Fishing): "recipe" until you know it (or can't tell yet), then
+-- "fish" while you're short of fish for the crafts left, then "cook".
+function ns.CraftPhase(s, g)
+    if not s.fish then return nil end
+    if not (ns.KnowsRecipe and ns.KnowsRecipe(s) == true) then return "recipe" end
+    local crafts = ns.CraftCount(g or ns.current, s)
+    for _, m in ipairs(s.mats or {}) do if ns.ItemCount(m[1]) < crafts * m[2] then return "fish" end end
+    return "cook"
+end
+
 -- The nearest of a step's trainers/vendors for your faction: same continent first, then straight-line distance.
-function ns.StepPlace(s)
+-- A fish-to-cook step points at the fishing water while you need fish, and nowhere once you have them.
+function ns.StepPlace(s, recipe)
+    local phase = not recipe and s[1] == "craft" and ns.CraftPhase(s)
+    if phase == "cook" then return nil end
+    if phase == "fish" then s = { at = s.fishAt } end
     if s[1] == "spec" and ns.ProfSpec then -- picked: that specialisation's trainer
         local chosen, fac = ns.ProfSpec(ns.SpecIds(s)), ns.Faction()
         for _, o in ipairs(s.opts or {}) do
@@ -453,6 +473,13 @@ function ns.StepWhere(s)
         return spot and (s.text .. "\n" .. spot) or s.text
     end
     if (s[1] == "learn" or s[1] == "use") and not s.at then return s.how or "" end
+    local phase = s[1] == "craft" and ns.CraftPhase(s)
+    if phase == "cook" then return "You have the fish: cook them at any campfire or cooking fire." end
+    if phase == "fish" then
+        local p = ns.StepPlace(s)
+        local name = p and (p[1]:find("^Fishing water") and p[1] or ("the water by " .. p[1]))
+        return s.fish .. (p and ("\nNearest: %s, %s · %.1f, %.1f"):format(name, p[2], p[4], p[5]) or "")
+    end
     if s.at then
         local p = ns.StepPlace(s)
         local learn = s[1] == "craft" and (s.learn == "trainer" and "Learn from your trainer: " or s.learn == "npc" and "Learn from: " or "Recipe from: ") or ""
@@ -805,6 +832,8 @@ local function setWaypoint(s)
     -- far away: point at the next leg of the trip instead (flight master, flight, boat); route go-to steps are legs already
     ns.travel = s and s[1] ~= "goto" and s[1] ~= "bind" and ns.TravelLeg and ns.TravelLeg(map, x, y) or nil
     if ns.travel then map, x, y, label, inArea = ns.travel.map, ns.travel.x, ns.travel.y, ns.travel.text, nil end
+    -- a ghost: your corpse or the Spirit Healer, whatever the step (Death.lua)
+    if ns.deathTarget then map, x, y, label, inArea = ns.deathTarget[1], ns.deathTarget[2], ns.deathTarget[3], ns.deathTarget[4], nil; ns.travel = nil end
     local key = table.concat({ tostring(map), tostring(x), tostring(y), tostring(label), tostring(inArea) }, ":")
     if key == lastWaypoint then return end
     lastWaypoint = key
@@ -969,8 +998,10 @@ function ns.Tick()
     -- the skill events can arrive before the game's skill data updates, so they alone left the counts stale
     local g = ns.current
     if g and g.kind == "profession" then
-        local rank = ns.Skill(s.skill or g.skill)
-        if rank ~= lastRank then lastRank = rank; return ns.Refresh(true) end
+        -- rank and cap: training a new rank (Journeyman) only raises the cap
+        local rank, max = ns.Skill(s.skill or g.skill)
+        local key = rank .. "/" .. max
+        if key ~= lastRank then lastRank = key; return ns.Refresh(true) end
     end
     local was = ns.travel and ns.travel.text
     setWaypoint(s)

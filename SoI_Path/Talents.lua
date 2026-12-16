@@ -217,9 +217,94 @@ function ns.TalentList()
     end
 end
 
+-- The build's talents still to take, by node id in your tree: { level = the level the build takes its next rank, next =
+-- true for the very next pick }, and your unspent points; nil when the client can't tell.
+function ns.TalentMarks()
+    local b = ns.TalentBuild()
+    if not b then return nil end
+    local config, tree = configTree(b.tree)
+    local ranks, unspent = live(b)
+    if not (config and ranks) then return nil end
+    local names, marks, first = liveNames(config, tree), {}, true
+    for i, p in ipairs(b.picks) do
+        local r = ranks[p[2]]
+        if r ~= false and r < math.min(p[3], maxOf[p[2]] or p[3]) then
+            local node = names[p[2]] or (p[1] ~= 0 and p[1]) or nil
+            if node and not marks[node] then marks[node] = { level = 9 + i, next = first } end
+            first = false
+        end
+    end
+    return marks, unspent
+end
+
+-- Marks on the game's talent window (Forever: PlayerSpellsFrame.TalentsFrame), after Polestar's Talents/Overlay.lua
+-- (GPL-3.0): a violet ring on the next pick while a point is unspent, and on every talent the build still takes, the
+-- level it takes the next rank at; a line in the talent's tooltip. Post-hooks only; nothing redraws in combat.
+local overlay, rings, attached, hooked = {}, {}, false, {}
+local function tip(self) -- a line in the talent's tooltip
+    local marks = ns.TalentMarks()
+    local mk = marks and self.GetNodeID and marks[self:GetNodeID()]
+    if mk and GameTooltip:GetOwner() == self then
+        GameTooltip:AddLine(("Trailblazer: your build takes this at level %d%s"):format(mk.level, mk.next and " (next)" or ""), 0.65, 0.42, 1, true)
+        GameTooltip:Show()
+    end
+end
+local function talentFrame() return PlayerSpellsFrame and PlayerSpellsFrame.TalentsFrame end
+local function ring(button)
+    local m = rings[button]
+    if m then return m end
+    m = CreateFrame("Frame", nil, nil); m:SetParent(button)
+    m:SetPoint("TOPLEFT", -4, 4); m:SetPoint("BOTTOMRIGHT", 4, -4); m:SetFrameLevel(button:GetFrameLevel() + 5)
+    m.edges = {}
+    for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+        local t = m:CreateTexture(nil, "OVERLAY"); t:SetColorTexture(0.651, 0.420, 1, 1)
+        t:SetPoint(e[1]); t:SetPoint(e[2]); if e[3] then t:SetHeight(2) else t:SetWidth(2) end
+        m.edges[#m.edges + 1] = t
+    end
+    m.badge = CreateFrame("Frame", nil, m); m.badge:SetSize(22, 13); m.badge:SetPoint("TOPRIGHT", 3, 3)
+    m.badge.bg = m.badge:CreateTexture(nil, "BACKGROUND"); m.badge.bg:SetAllPoints(); m.badge.bg:SetColorTexture(0.05, 0.03, 0.09, 0.9)
+    m.badge.t = ns.Text(m.badge, 8); m.badge.t:SetPoint("CENTER")
+    rings[button] = m
+    return m
+end
+function overlay.Draw()
+    local tf = talentFrame()
+    if not tf then return end
+    local marks, unspent
+    if not InCombatLockdown() and tf:IsShown() and not (tf.IsInspecting and tf:IsInspecting()) then marks, unspent = ns.TalentMarks() end
+    local seen = {}
+    if marks and tf.EnumerateAllTalentButtons then
+        for button in tf:EnumerateAllTalentButtons() do
+            if not hooked[button] and button.HookScript then hooked[button] = true; button:HookScript("OnEnter", tip) end
+            local mk = button.GetNodeID and marks[button:GetNodeID()]
+            if mk then
+                local m = ring(button)
+                for _, t in ipairs(m.edges) do t:SetShown(mk.next and (unspent or 0) > 0) end
+                m.badge.t:SetText(tostring(mk.level)); m.badge.t:SetTextColor(unpack(mk.next and ns.C.accent or ns.C.txt))
+                m:Show(); seen[m] = true
+            end
+        end
+    end
+    for _, m in pairs(rings) do if not seen[m] then m:Hide() end end
+end
+local function attach()
+    local tf = talentFrame()
+    if attached or not tf then return end
+    attached = true
+    tf:HookScript("OnShow", function() C_Timer.After(0, overlay.Draw) end)
+    if EventRegistry and EventRegistry.RegisterCallback then
+        EventRegistry:RegisterCallback("TalentFrameBase.ButtonsUpdated", function() C_Timer.After(0, overlay.Draw) end, overlay)
+    end
+    overlay.Draw()
+end
+ns.TalentOverlay = overlay
+
 local f = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED", "CHARACTER_POINTS_CHANGED" }) do f:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED", "CHARACTER_POINTS_CHANGED", "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED" }) do f:RegisterEvent(e) end
 f:SetScript("OnEvent", function(_, event, level)
+    if event == "ADDON_LOADED" or event == "PLAYER_LOGIN" then return attach() end
+    if attached then C_Timer.After(0, overlay.Draw) end
+    if event == "PLAYER_REGEN_ENABLED" then return end
     if event == "PLAYER_LEVEL_UP" and (level or 0) >= 10 then
         C_Timer.After(1, function() -- the new point arrives with the level
             local p = ns.TalentNext()

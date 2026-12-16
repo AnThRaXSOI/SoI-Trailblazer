@@ -61,6 +61,34 @@ def schools(areas, k=6):
     assert pick, f"no fish schools in {areas}"
     return {"H": pick, "A": pick}
 
+# Where each fish the Cooking with Fishing guide cooks is caught: (text, places). Places: "trainer" (water by the capital
+# fishing trainers), school zone ids, or {side: [place, ...]}; lists are merged. Facts: the first four from Zygor's Forever
+# cooking guide (Thunder Bluff / Orgrimmar / Stormwind water, Stonetalon and Ashenvale lakes, the Stranglethorn coast);
+# the 45+ fish from where Classic has them (coast: Tanaris, Feralas; inland: Feralas, Winterspring, Eastern Plaguelands).
+def spot(name, zone, ui, x, y): return [name, zone, ui, x, y]
+STV_COAST = spot("Fishing water (coast)", "Stranglethorn Vale", 1434, 26.2, 73.6)
+TANARIS_COAST = spot("Fishing water (coast)", "Tanaris", 1446, 67.5, 23.0)
+FERALAS_LAKE = spot("Fishing water (lake)", "Feralas", 1444, 75.6, 44.5)
+FISH = {
+    "Raw Brilliant Smallfish": ("Fish any water in a capital city or starting zone.", ["trainer"]),
+    "Raw Longjaw Mud Snapper": ("Fish the water in Orgrimmar, Thunder Bluff or Stormwind's canals, or lakes in level 10-20 zones.", ["trainer"]),
+    "Raw Bristle Whisker Catfish": ("Fish inland water: the lake in Stonetalon Mountains, Ashenvale's river, or your capital's water.",
+                                    ["trainer", {"H": [spot("Fishing water (lake)", "Stonetalon Mountains", 1442, 46.3, 61.3)],
+                                                 "A": [spot("Fishing water (river)", "Ashenvale", 1440, 48.9, 68.2)]}]),
+    "Raw Rockscale Cod": ("Fish the coast of Stranglethorn Vale (needs Fishing 130).", [{"H": [STV_COAST], "A": [STV_COAST]}]),
+    "Raw Spotted Yellowtail": ("Fish the coast of Tanaris (by Steamwheedle Port) or Feralas.", [{"H": [TANARIS_COAST], "A": [TANARIS_COAST]}]),
+    "Winter Squid": ("Fish the coast of Tanaris (by Steamwheedle Port) or Feralas. Only caught in winter. Soothing Spices: cooking supply vendors.",
+                     [{"H": [TANARIS_COAST], "A": [TANARIS_COAST]}]),
+    "Raw Whitescale Salmon": ("Fish inland water: the lake by Camp Mojache in Feralas, Winterspring or the Eastern Plaguelands. "
+                              "Soothing Spices: cooking supply vendors.", [{"H": [FERALAS_LAKE], "A": [FERALAS_LAKE]}]),
+}
+def fish_places(spec):
+    out_ = {}
+    for p in spec:
+        part = trainers("Fishing") if p == "trainer" else schools(p) if isinstance(p, list) else p
+        for side, pts in part.items(): out_.setdefault(side, []).extend(x for x in pts if x not in out_.get(side, []))
+    return out_ or None
+
 LURES = "Fish getting away? A lure helps: Shiny Bauble (+25), Nightcrawlers (+50), Bright Baubles (+75), from fishing supply vendors."
 
 # Capital-city trainers teach every rank and recipe these guides use; village trainers may not, so they're left out.
@@ -162,6 +190,9 @@ for skill, name, variant, steps in GUIDES:
             elif isinstance(learn, tuple):  # ("npc", name, ...): taught by these NPCs
                 s["learn"] = "npc"; s["at"] = by_faction([k for k, n in N.items() if n.get("1") in learn[1:]])
             else: s["learn"] = learn; s["learnItem"] = item(learn); s["at"] = vendors(learn)
+            if variant == "fishing" and mats[0][0] in FISH:  # where to catch the fish (the addon points there once the recipe is known)
+                s["fish"], places = FISH[mats[0][0]][0], fish_places(FISH[mats[0][0]][1])
+                if places: s["fishAt"] = places
             out_steps.append(s)
         elif kind == "fish":
             spot = st[3] if len(st) > 3 else None

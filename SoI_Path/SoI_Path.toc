@@ -3,7 +3,7 @@
 ## Category: Seeds of Insanity
 ## Notes: Calculated leveling routes, class and dungeon quest chains, and party sync for WoW: Forever
 ## Author: AnThRaX
-## Version: 0.13.0
+## Version: 0.14.0
 ## X-Curse-Project-ID: 1865967
 ## IconTexture: Interface\AddOns\SoI_Path\Media\icon
 ## SavedVariables: SoIPathDB
@@ -23,6 +23,7 @@ Data\ProfessionIndex.lua
 Data\Travel_H.lua
 Data\Travel_A.lua
 Data\Inns.lua
+Data\SpiritHealers.lua
 Data\Network.lua
 Data\Talents.lua
 Data\Routes\dwarf_completionist.lua
@@ -60,5 +61,7 @@ Zone.lua
 Training.lua
 Events.lua
 Recipes.lua
+Death.lua
+QuestLevels.lua
 Talents.lua
 Verify.lua

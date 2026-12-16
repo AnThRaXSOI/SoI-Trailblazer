@@ -79,6 +79,7 @@ function GetQuestID() return npc.questID end; function AcceptQuest() did[#did + 
 function IsQuestCompletable() return npc.completable end; function CompleteQuest() did[#did + 1] = "complete " .. npc.questID end
 function GetNumQuestChoices() return npc.choices end; function GetQuestReward(i) did[#did + 1] = "reward " .. i end
 shift = false; function IsShiftKeyDown() return shift end
+ghost = false; function UnitIsGhost() return ghost end; function UnitIsDeadOrGhost() return ghost end
 function GetCursorPosition() return 0, 0 end
 combat = false; function InCombatLockdown() return combat end
 usable = {}; function GetItemSpell(id) return usable[id] end
@@ -394,7 +395,8 @@ end
 L.execute(r'''
 local clicked = 0
 local c = ns.Char()
-local KEYS = { "autoQuest", "autoAccept", "autoTurnIn", "autoReward", "rewardUpgrade", "rewardVendor", "rewardAlways", "keepInZone", "trainPrompt", "lockGuide", "talentSpec", "shareTravel" }
+local KEYS = { "autoQuest", "autoAccept", "autoTurnIn", "autoReward", "rewardUpgrade", "rewardVendor", "rewardAlways", "keepInZone", "trainPrompt", "lockGuide", "talentSpec", "shareTravel",
+  "guide_compact", "guide_hideInCombat", "guide_hideTracker", "guide_alpha", "deathHelper", "questLevels" }
 local saved = {}; for i, k in ipairs(KEYS) do saved[i] = c[k] end -- clicking everything flips toggles
 for _, f in ipairs(frames) do
   local h = rawget(f, "_OnMouseUp")
@@ -402,6 +404,7 @@ for _, f in ipairs(frames) do
 end
 assert(clicked > 5)
 for i, k in ipairs(KEYS) do c[k] = saved[i] end
+ns.ApplyGuideOpts()
 ''')
 L.execute(r'''
 local function texts(f) return { rawget(f, "t"), rawget(f, "title"), rawget(f, "label") } end
@@ -1300,6 +1303,13 @@ assert(ns.TalentLine():find(b.picks[1][2], 1, true), "card line names it")
 have[b.picks[1][1]] = b.picks[1][3]
 p, i = ns.TalentNext()
 assert(p[1] ~= b.picks[1][1] or p[3] > b.picks[1][3], "after taking it: a later pick")
+do -- talent window marks: the next pick flagged, a taken one not marked, each with the level the build takes it
+  local marks = ns.TalentMarks()
+  local nxt = marks[p[1]]
+  assert(nxt and nxt.next and nxt.level == 9 + select(2, ns.TalentNext()), "the next pick is marked with its level")
+  local n = 0; for _, m in pairs(marks) do if m.next then n = n + 1 end end
+  assert(n == 1, "exactly one next pick")
+end
 unspentPts = 0; assert(ns.TalentLine() == nil, "no point waiting: no line")
 -- the live tree wins: the first talent sits on another node id in your client, found by name
 have = {}
@@ -1750,5 +1760,54 @@ local cg = ns.LevelingGuide("completionist"); local after = 0
 for _, s in ipairs(cg.steps) do if s[1] == "turnin" and (s.lvl or 0) >= 60 then after = after + 1 end end
 assert(after > 0 and #cg.steps > #ns.LevelingGuide("speed").steps, "completionist has quests after 60, and more steps than speed")
 state.level = lvl0
+-- death helper: corpse vs Spirit Healer (run at 7 yd/s; sickness 10 min from level 11), and the arrow follows it
+assert(ns.DeathDecide(300, 50, 7, 30) == "corpse", "a 43 s run beats 10 min of sickness")
+assert(ns.DeathDecide(300, 50, 7, 8) == "healer", "no sickness through level 10: the nearer one")
+assert(ns.DeathDecide(70, 40, 7, 8, "corpse") == "corpse", "a small difference doesn't flip the choice")
+assert(ns.DeathDecide(nil, 50, 7, 30) == "healer", "corpse on another continent: the Spirit Healer")
+assert(#ns.SPIRIT_HEALERS > 80, "Spirit Healer spawns loaded")
+ns.deathTarget = { 1411, 40, 50, "Your corpse" }; ns.PointToStep()
+assert(lastPin and lastPin.m == 1411, "a ghost's arrow goes to the corpse")
+ns.deathTarget = nil; ns.PointToStep(); assert(lastPin.m ~= 1411 or ns.Step().map == 1411, "alive: the step's target again")
+-- quest levels before names, after colour codes; never twice
+local qid, q; for id, rec in pairs(ns.Q) do if rec[2] and rec[2] > 0 then qid, q = id, rec; break end end
+assert(ns.WithQuestLevel(q[1], qid) == ("[%d] %s"):format(q[2], q[1]), ns.WithQuestLevel(q[1], qid))
+assert(ns.WithQuestLevel("|cff000000" .. q[1], qid) == ("|cff000000[%d] %s"):format(q[2], q[1]), "level after the colour code")
+assert(ns.WithQuestLevel(("[%d] %s"):format(q[2], q[1]), qid) == nil, "already has its level")
+assert(ns.WithQuestLevel(q[1], qid, 33):find("^%[33%]"), "the level the window gives wins")
+-- compact window: the current step only; off again brings the list back
+local function rowsShown() local n = 0; for _, fr in ipairs(frames) do if rawget(fr, "num") and fr:IsShown() then n = n + 1 end end; return n end
+ns.UpdateGuide(); local before = rowsShown()
+ns.SetGuideOpt("compact", true); assert(rowsShown() == 0, "compact hides the step list")
+ns.SetGuideOpt("compact", nil); assert(rowsShown() == before and before > 0, "off again: the list is back")
+-- Cooking with Fishing: recipe first, then where to fish, then cook; a rank trained early leaves the step list
+do
+  local cf; for _, g in ipairs(ns.guides) do if g.variant == "fishing" and g.skill == "Cooking" then cf = g end end
+  local snap; for _, s in ipairs(cf.steps) do if s.text == "Longjaw Mud Snapper" then snap = s end end
+  assert(snap.fish and snap.fishAt, "the fish step says where to fish")
+  local cook = { name = "Cooking", rank = 60, maxRank = 150 }; skills[#skills + 1] = cook
+  ns.Follow(cf)
+  if ns.Step()[1] == "note" then ns.Skip() end -- "Level Fishing alongside" waits for Done
+  assert(ns.Step() == snap, "on the Longjaw step: " .. tostring(ns.Step().text))
+  local c = ns.Char(); c.recipes = c.recipes or {}; c.recipesSeen = c.recipesSeen or {}
+  c.recipesSeen.Cooking = true
+  assert(ns.CraftPhase(snap, cf) == "recipe" and ns.StepPlace(snap)[1] == ns.StepPlace(snap, true)[1], "recipe not known: the recipe vendor")
+  c.recipes["Longjaw Mud Snapper"] = true
+  assert(ns.CraftPhase(snap, cf) == "fish", "known, no fish: go fishing")
+  local p = ns.StepPlace(snap); local fishP = ns.StepPlace({ at = snap.fishAt })
+  assert(p and p[3] == fishP[3] and p[4] == fishP[4], "the arrow goes to the fishing water")
+  assert(ns.StepWhere(snap):find(snap.fish, 1, true), "the card says where to fish")
+  bags[6289] = 100
+  assert(ns.CraftPhase(snap, cf) == "cook" and ns.StepPlace(snap) == nil and ns.StepWhere(snap):find("cook them", 1, true), "enough fish: cook")
+  bags[6289] = nil
+  ns.UpdateGuide()
+  local listed = false
+  for _, fr in ipairs(frames) do
+    if rawget(fr, "num") and fr:IsShown() and tostring(rawget(fr.t, "_text") or ""):find("Journeyman Cooking", 1, true) then listed = true end
+  end
+  assert(not listed, "Journeyman trained already: not in the step list")
+  c.recipes["Longjaw Mud Snapper"] = nil; c.recipesSeen.Cooking = nil
+  table.remove(skills); ns.Follow(ns.LevelingGuide())
+end
 ''')
 print("files loaded:", len(files), "| all SoI_Path checks passed")

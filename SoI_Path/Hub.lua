@@ -939,6 +939,12 @@ draw.Settings = function()
     Toggle(ns.TrainPromptOn(), "Ask me to train class spells",
         "When you have new spells to learn, ask whether to go to the nearest class trainer now.",
         function() char.trainPrompt = not ns.TrainPromptOn(); ns.UpdateHub() end)
+    Toggle(ns.DeathOn(), "Guide me back when I die",
+        "As a ghost, the arrow points at your corpse or the nearest Spirit Healer, whichever is faster counting resurrection sickness.",
+        function() char.deathHelper = not ns.DeathOn(); ns.DeathCheck(); ns.UpdateHub() end)
+    Toggle(ns.QuestLevelsOn(), "Show quest levels before quest names",
+        "In NPC quest lists, the quest giver's greeting and the quest text: \"[12] Kobold Camp Cleanup\", with + for elite quests.",
+        function() char.questLevels = not ns.QuestLevelsOn(); ns.UpdateHub() end)
     Toggle(ns.ShareTravelOn(), "Share boat and zeppelin times",
         "With other Trailblazer users in your party, guild and the addon's hidden channel, so everyone's countdowns stay right. Takes effect after /reload.",
         function() char.shareTravel = not ns.ShareTravelOn(); ns.UpdateHub() end)
@@ -966,6 +972,19 @@ draw.Settings = function()
         function() ns.ToggleGuide(); ns.UpdateHub() end)
     Toggle(char.lockGuide, "Lock the guide window", "Stops it from being dragged by accident.",
         function() char.lockGuide = not char.lockGuide; ns.ApplyGuideLock(); ns.UpdateHub() end)
+    local function gopt(key, label, sub)
+        Toggle(ns.GuideOpt(key), label, sub, function() ns.SetGuideOpt(key, not ns.GuideOpt(key)); ns.UpdateHub() end)
+    end
+    gopt("compact", "Compact: current step only", "The window shows just the step you're on, without the list of steps after it.")
+    gopt("hideInCombat", "Hide the guide window in combat", "It comes back when the fight ends.")
+    gopt("hideTracker", "Hide the game's quest tracker", "The quest list at the side of the screen. The guide window shows your goals.")
+    Text("Guide window opacity", 12, C.txt, 0, 4)
+    local alphas = {}
+    for _, a in ipairs({ 1, 0.85, 0.7, 0.55, 0.4 }) do
+        alphas[#alphas + 1] = { ("%d%%"):format(math.floor(a * 100 + 0.5)), math.abs((ns.GuideOpt("alpha") or 1) - a) < 0.01,
+            function() ns.SetGuideOpt("alpha", a < 1 and a or nil); ns.UpdateHub() end }
+    end
+    Pills(alphas)
     Pills({ { "Restart current guide from your level", false, function()
         local g = ns.Guide()
         if g then ns.ResetProgress(g); ns.Follow(g) end
