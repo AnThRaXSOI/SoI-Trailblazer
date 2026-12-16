@@ -746,7 +746,7 @@ function ns.Step()
     return ns.current.steps[progress(ns.current).step]
 end
 function ns.StepIndex() return (char and ns.current) and progress(ns.current).step or 1 end
-function ns.GuideStep(g) return progress(g).step end
+function ns.GuideStep(g) return char and progress(g).step or 1 end -- before login (another addon resizing the window): 1
 
 -- Your race's route for a mode, as steps. ns.LevelingEntry gives it without making steps (pages that only count or
 -- compare it: the other mode's route is ~4400 steps, ~1.4 MB, if made just to be counted).

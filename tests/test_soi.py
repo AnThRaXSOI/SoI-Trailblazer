@@ -267,6 +267,8 @@ for key, t in pairs(est) do
   if race then assert(t <= est[race .. ":completionist"], race .. ": speed route is slower than completionist") end
 end
 
+-- before login, in a group: another addon (MoveAny) resizing the guide window redraws it, party line included
+inGroup = true; assert(ns.GuideStep(ns.LevelingGuide()) == 1 and ns.PartySummary()); inGroup = false
 -- login: picks orc warrior speed, auto-advances past what is already done
 fire("PLAYER_LOGIN")
 local g = ns.Guide()

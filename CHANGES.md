@@ -3,6 +3,13 @@
 Every change you'd notice in SoI - Trailblazer, newest first. Versions are MAJOR.MINOR.PATCH: a fix bumps the last
 number, anything new the middle one.
 
+## 0.17.2 (2026-12-16)
+
+### Fixed
+
+- An error at login while in a group, when another addon (such as MoveAny) moved or resized the guide window before
+  your progress had loaded.
+
 ## 0.17.1 (2026-12-16)
 
 ### Fixed
