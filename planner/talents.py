@@ -84,4 +84,7 @@ if __name__ == "__main__":
                 fh.write("    } },\n")
             fh.write("  } },\n")
         fh.write("}\n")
+        # memory: only your class's builds stay (~140 KB of the others' freed); all stay while the client can't say
+        fh.write('local _, class = UnitClass("player")\n'
+                 "if class and ns.TALENTS[class] then for k in pairs(ns.TALENTS) do if k ~= class then ns.TALENTS[k] = nil end end end\n")
     print(f"{len(rows)} builds for {len(by_class)} classes -> {out}")

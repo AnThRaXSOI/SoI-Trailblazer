@@ -4,14 +4,20 @@ local _, ns = ...
 -- "Finish <zone>" route made from the completionist route's steps in this zone, then returns to the route.
 local C = ns.C
 
-local successors = {} -- [id] = quests that need id first
-for id, q in pairs(ns.Q) do
-    for _, list in ipairs({ q[6], q[7] }) do
-        for _, p in ipairs(list) do
-            successors[p] = successors[p] or {}
-            table.insert(successors[p], id)
+local successors -- [id] = quests that need id first; built the first time the zone prompt needs it, not at load
+local function successorsOf(id)
+    if not successors then
+        successors = {}
+        for qid, q in pairs(ns.Q) do
+            for _, list in ipairs({ q[6], q[7] }) do
+                for _, p in ipairs(list) do
+                    successors[p] = successors[p] or {}
+                    table.insert(successors[p], qid)
+                end
+            end
         end
     end
+    return successors[id]
 end
 
 local function zoneName(map)
@@ -27,7 +33,7 @@ end
 
 -- A quest in this zone that `id` unlocks, if any.
 function ns.LeadsTo(id, map)
-    for _, n in ipairs(successors[id] or {}) do
+    for _, n in ipairs(successorsOf(id) or {}) do
         local p = ns.Q[n] and ns.Q[n][8]
         if p and p[3] == map then return n end
     end
@@ -62,16 +68,21 @@ end
 -- Every zone with quests you can still do (one pass over the completionist route), by level:
 -- { { map = 1413, name = "The Barrens", quests = 12, lo = 12, hi = 20 }, ... }
 function ns.OpenZones()
-    local g = ns.LevelingGuide("completionist")
+    local g = ns.LevelingEntry("completionist")
     local lvl, seen, by, out = UnitLevel("player"), {}, {}, {}
-    for _, s in ipairs(g and g.steps or {}) do
-        local id, q = s[2], s[2] and ns.Q[s[2]]
-        if s.map and q and s[1] ~= "level" and not seen[id] and not ns.QuestDone(id) and (q[3] or 0) <= lvl + 2 and openHere(id, s.map) then
+    local function count(id, map)
+        local q = id and ns.Q[id]
+        if map and q and not seen[id] and not ns.QuestDone(id) and (q[3] or 0) <= lvl + 2 and openHere(id, map) then
             seen[id] = true
-            local z = by[s.map]
-            if not z then z = { map = s.map, name = zoneName(s.map), quests = 0, lo = q[2], hi = q[2] }; by[s.map] = z; out[#out + 1] = z end
+            local z = by[map]
+            if not z then z = { map = map, name = zoneName(map), quests = 0, lo = q[2], hi = q[2] }; by[map] = z; out[#out + 1] = z end
             z.quests, z.lo, z.hi = z.quests + 1, math.min(z.lo, q[2]), math.max(z.hi, q[2])
         end
+    end
+    if g and g.steps then
+        for _, s in ipairs(g.steps) do if s[1] ~= "level" then count(s[2], s.map) end end
+    elseif g and g.data then -- read from the text: the completionist route isn't made into steps just to count zones
+        for id, map in ("\n" .. g.data):gmatch("\n[act] (%d+) (%d+) ") do count(tonumber(id), tonumber(map)) end
     end
     table.sort(out, function(a, b) return a.lo < b.lo or (a.lo == b.lo and a.name < b.name) end)
     return out
@@ -101,7 +112,9 @@ function ns.OrderZoneSteps(steps, px, py)
         local best, bestD
         for i, s in ipairs(left) do
             local d = (px and s.x) and (s.x - px) ^ 2 + (s.y - py) ^ 2 or i -- no position: keep the route's order
-            if ready(s) and (not bestD or d < bestD) then best, bestD = i, d end
+            -- the distance first: ready() reads every step left, so it only runs for one that would be nearer (it ran for
+            -- all, cubic in the zone's steps: ~0.2 s for a 300-step zone)
+            if (not bestD or d < bestD) and ready(s) then best, bestD = i, d end
         end
         best = best or 1 -- a loop in the data: take the route's next step rather than stall
         local s = table.remove(left, best)
@@ -185,6 +198,7 @@ end
 go = ns.Button(pop, "Go", true, function() answer(false) end, 180, 26); go:SetPoint("BOTTOMRIGHT", -14, 14)
 stay = ns.Button(pop, "Stay", false, function() answer(true) end, 180, 26); stay:SetPoint("BOTTOMLEFT", 14, 14)
 
+local nothingLeft = {} -- steps whose old zone had nothing left this session: not scanned again
 function ns.ZoneGate(g)
     local char = ns.Char()
     if not char.keepInZone or g.kind ~= "leveling" then return false end
@@ -193,9 +207,11 @@ function ns.ZoneGate(g)
     local from = s and s.map and mapBefore(g, i)
     if not from or from == s.map then return false end
     local key = g.id .. ":" .. i
-    if char.zoneAnswered[key] then return false end
+    if char.zoneAnswered[key] or nothingLeft[key] then return false end
+    -- already asking about this step: the question stands (it was built again on every quest, XP and bag update)
+    if pending and pending.key == key and pop:IsShown() then return true end
     local left = ns.ZoneLeftovers(from, s[2])
-    if #left == 0 then return false end -- nothing to stay for: don't interrupt
+    if #left == 0 then nothingLeft[key] = true; return false end -- nothing to stay for: don't interrupt (or look again)
     local later = {} -- quests your route comes back to this zone for
     for j = i + 1, #g.steps do
         if g.steps[j].map == from and g.steps[j][2] then later[g.steps[j][2]] = true end

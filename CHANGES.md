@@ -3,6 +3,33 @@
 Every change you'd notice in SoI - Trailblazer, newest first. Versions are MAJOR.MINOR.PATCH: a fix bumps the last
 number, anything new the middle one.
 
+## 0.16.1 (2026-12-16)
+
+### Changed
+
+- Lighter: about 40% less memory after login (4.2 MB, was 7.3 MB) and the addon loads about three times faster. Start
+  zones, event, reputation and dungeon guides stay as compact text until you open one, the data check after an update
+  no longer keeps every guide in memory, quest givers are stored once, and only your class's talent builds are kept.
+- Less work while you play: the way to far-away steps is worked out again only when you've moved or something changed
+  (it was every second), and the arrow, path line, minimap pins and scrollbars only redraw when what they show changes.
+
+### Fixed
+
+- The death helper never pointed anywhere and raised an error every second while you were a ghost.
+- The quest item button could do nothing when clicked or used with its key.
+- The quest item button's cooldown swipe was missing or stuck.
+- Two players in a party with the options window on Class quests kept messaging each other without end; raids sent
+  far too many status messages.
+- "X is 312 behind" in a party compared step numbers of different races' routes; it now compares levels then.
+- Steps could be skipped for good at login when the quest log hadn't finished loading.
+- Ctrl+right-click on the world map put the waypoint on the zoomed-out map, in the wrong place.
+- A guide window resized in compact mode stopped the window's settings from loading at the next login.
+- Hiding the game's quest tracker could be blocked in combat, and other window options showed it again.
+- Learning a recipe from the chat message wasn't noticed when the name was a link.
+- The options window stayed scrolled down when you picked another page; a quest's details overlapped their buttons.
+- The talent window marks could stay empty for the session if they were read before your talents loaded.
+- Boat times shared by other players are only kept for known boats, and old ones are cleared.
+
 ## 0.16.0 (2026-12-16)
 
 ### Changed

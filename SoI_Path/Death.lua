@@ -48,7 +48,8 @@ local function nearestHealer(pc, px, py)
     end
     if not best then return nil end
     local w, x, y = placed[best], best[5], best[6]
-    local pos = C_Map.GetMapPosFromWorldPos and C_Map.GetMapPosFromWorldPos(w[1], CreateVector2D(w[2], w[3]), best[4])
+    local pos -- it returns the map id first, then the position
+    if C_Map.GetMapPosFromWorldPos then _, pos = C_Map.GetMapPosFromWorldPos(w[1], CreateVector2D(w[2], w[3]), best[4]) end
     if pos then x, y = pos.x * 100, pos.y * 100 end -- the live frame (Forever moved some zones); else the Era one
     return best[4], x, y, math.sqrt(bestD)
 end
@@ -74,9 +75,10 @@ function ns.DeathUpdate()
     if not px then return end
     local cm, cx, cy = corpse()
     if not cm and diedIn then
-        ns.deathTarget = nil
         note(("Your corpse is inside %s: run back in through its entrance."):format(diedIn))
-        return ns.PointToStep()
+        -- the arrow back to the step once, not every second (each time redrew every window)
+        if ns.deathTarget then ns.deathTarget = nil; ns.PointToStep() end
+        return
     end
     local corpseYards
     if cm then
@@ -92,13 +94,13 @@ function ns.DeathUpdate()
     local was = ns.deathTarget
     ns.deathTarget = target
     if choice == "corpse" then
-        note(("Run back to your corpse: %d yards (%s)%s."):format(corpseYards, mins(cs),
+        note(("Run back to your corpse: %d yards (%s)%s."):format(math.floor(corpseYards + 0.5), mins(cs),
             healerYards and sick > 0 and (". The Spirit Healer costs %s of resurrection sickness"):format(mins(sick)) or ""))
     elseif sick == 0 then
-        note(("Resurrect at the Spirit Healer (%d yards): no resurrection sickness at your level."):format(healerYards))
+        note(("Resurrect at the Spirit Healer (%d yards): no resurrection sickness at your level."):format(math.floor(healerYards + 0.5)))
     else
-        note(("Resurrect at the Spirit Healer (%d yards): your corpse is %s, longer than %s of sickness."):format(healerYards,
-            corpseYards and ("%d yards away"):format(corpseYards) or "on another continent", mins(sick)))
+        note(("Resurrect at the Spirit Healer (%d yards): your corpse is %s, longer than %s of sickness."):format(math.floor(healerYards + 0.5),
+            corpseYards and ("%d yards away"):format(math.floor(corpseYards + 0.5)) or "on another continent", mins(sick)))
     end
     if not was or was[1] ~= target[1] or was[2] ~= target[2] or was[3] ~= target[3] then ns.PointToStep() end
 end

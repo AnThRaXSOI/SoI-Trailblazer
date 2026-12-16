@@ -35,19 +35,22 @@ function ns.ArrowSolve(px, py, pcont, facing, t)
     return atan2(dy, dx) - (facing or 0), math.sqrt(dx * dx + dy * dy)
 end
 
-local function mix(a, b, t) return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t } end
+-- The colours come back in one table per function, refilled each call (asked 20 times a second: a new table each
+-- time was garbage); use it before the next call.
+local function mix(a, b, t, out) out[1], out[2], out[3] = a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t; return out end
 local GREEN, GOLD, RED = { 0.37, 0.89, 0.54 }, { 1, 0.82, 0.36 }, { 1, 0.42, 0.42 }
+local facingOut, distOut = {}, {}
 -- How well you face the target (rotation in radians, any range) -> colour: green ahead, gold at 90°, red behind.
 function ns.ArrowColor(rot)
     local a = math.abs(((rot + math.pi) % (2 * math.pi)) - math.pi) / math.pi -- 0 ahead .. 1 behind
-    if a < 0.5 then return mix(GREEN, GOLD, a * 2) end
-    return mix(GOLD, RED, (a - 0.5) * 2)
+    if a < 0.5 then return mix(GREEN, GOLD, a * 2, facingOut) end
+    return mix(GOLD, RED, (a - 0.5) * 2, facingOut)
 end
 -- Distance colour: red when far, gold half way, green close; "far" is the distance when the target was set (100-500).
 function ns.DistanceColor(yards, start)
     local near = 1 - yards / math.min(500, math.max(100, start or yards))
     near = math.max(0, math.min(1, near))
-    return near < 0.5 and mix(RED, GOLD, near * 2) or mix(GOLD, GREEN, (near - 0.5) * 2)
+    return near < 0.5 and mix(RED, GOLD, near * 2, distOut) or mix(GOLD, GREEN, (near - 0.5) * 2, distOut)
 end
 -- "1:05" / "12:40", or nil for no useful estimate (standing, moving away, or over an hour).
 function ns.ArrowETA(yards, closing)
@@ -73,6 +76,7 @@ end
 
 local function hex(c) return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5)) end
 local elapsed, slow, start, lastYards, closing = 0, 1, nil, nil, nil
+local textWait, lastYd, lastSecs = 1, nil, nil -- the distance line: rebuilt only when its numbers change
 f:SetScript("OnUpdate", function(_, e)
     elapsed, slow = elapsed + e, slow + e
     if elapsed < 0.05 then return end
@@ -90,18 +94,24 @@ f:SetScript("OnUpdate", function(_, e)
     end
     if hunting and rot then -- in the hunting area: hold still, the dots show where the mobs/drops are
         arrow:SetDesaturated(true); arrow:SetVertexColor(unpack(C.green)); arrow:SetRotation(0)
-        dist:SetText("|cff5ee38aIn the area|r")
+        dist:SetText("|cff5ee38aIn the area|r"); lastYd = nil
     elseif not rot then -- another continent (or no position): say where it is
         arrow:SetDesaturated(true); arrow:SetVertexColor(0.6, 0.6, 0.6); arrow:SetRotation(0)
-        dist:SetText(target and target.zone and ("|cffffd166%s|r"):format(target.zone) or "other continent")
+        dist:SetText(target and target.zone and ("|cffffd166%s|r"):format(target.zone) or "other continent"); lastYd = nil
     elseif yards < ARRIVED then
-        arrow:SetDesaturated(true); arrow:SetVertexColor(unpack(C.green)); arrow:SetRotation(0); dist:SetText("|cff5ee38aYou're here|r")
+        arrow:SetDesaturated(true); arrow:SetVertexColor(unpack(C.green)); arrow:SetRotation(0); dist:SetText("|cff5ee38aYou're here|r"); lastYd = nil
     else
         start = start or yards
         local c = ns.ArrowColor(rot)
         arrow:SetDesaturated(true); arrow:SetVertexColor(c[1], c[2], c[3]); arrow:SetRotation(rot)
-        local eta = ns.ArrowETA(yards, closing)
-        dist:SetText(("%s%d yd|r%s"):format(hex(ns.DistanceColor(yards, start)), math.floor(yards + 0.5), eta and ("  |cffffd166%s|r"):format(eta) or ""))
+        -- the text only when what it says changes, at most 5 times a second (the arrow itself turns 20 times)
+        local yd, secs = math.floor(yards + 0.5), closing and closing > 0.5 and math.floor(yards / closing) or -1
+        textWait = textWait + dt
+        if textWait >= 0.2 and (yd ~= lastYd or secs ~= lastSecs) then
+            textWait, lastYd, lastSecs = 0, yd, secs
+            local eta = ns.ArrowETA(yards, closing)
+            dist:SetText(("%s%d yd|r%s"):format(hex(ns.DistanceColor(yards, start)), yd, eta and ("  |cffffd166%s|r"):format(eta) or ""))
+        end
     end
 end)
 
@@ -235,20 +245,34 @@ f2:SetScript("OnUpdate", function(_, e)
     t2 = t2 + e
     if t2 < 0.1 then return end
     t2 = 0
-    ns.UpdateSecondArrow()
+    ns.UpdateSecondArrow(true)
 end)
 local tick2 = CreateFrame("Frame") -- shows it again when it's hidden (its own OnUpdate stops then)
 local w2 = 0
 tick2:SetScript("OnUpdate", function(_, e) w2 = w2 + e; if w2 >= 1 then w2 = 0; if not f2:IsShown() then ns.UpdateSecondArrow() end end end)
-function ns.UpdateSecondArrow()
-    local c = ns.Char()
-    local g
-    if c and c.arrow2 then for _, o in ipairs(ns.OpenGuides and ns.OpenGuides() or {}) do if o.id == c.arrow2 then g = o end end end
-    if not g or g == ns.Guide() then f2:Hide(); return nil end
-    local m, x, y, s = ns.NextStepPlace(g)
-    local t = m and place(m, x, y)
+-- The second arrow turns 10 times a second, but its target (a look at up to 60 steps), texture and label are worked out
+-- once a second (cached = true, from its OnUpdate) or when asked directly.
+local two = { at = -1e9 }
+function ns.UpdateSecondArrow(cached)
+    local now = GetTime()
+    if not cached or now - two.at >= 1 then
+        two.at = now
+        local c = ns.Char()
+        local g
+        if c and c.arrow2 then for _, o in ipairs(ns.OpenGuides and ns.OpenGuides() or {}) do if o.id == c.arrow2 then g = o end end end
+        two.t, two.s = nil, nil
+        if g and g ~= ns.Guide() then
+            local m, x, y, s = ns.NextStepPlace(g)
+            two.t = m and place(m, x, y)
+            if two.t then
+                two.s = s
+                arrow2:SetTexture("Interface\\AddOns\\SoI_Path\\Media\\" .. ns.ArrowStyle())
+                label2:SetText(("|cffffd166%s|r\n%s"):format(g.kind == "leveling" and "Leveling route" or ns.GuideTitle(g), ns.StepTitle(s)))
+            end
+        end
+    end
+    local t, s = two.t, two.s
     if not t then f2:Hide(); return nil end
-    arrow2:SetTexture("Interface\\AddOns\\SoI_Path\\Media\\" .. ns.ArrowStyle())
     local px, py, pcont = ns.PlayerWorld()
     local rot, yards = ns.ArrowSolve(px, py, pcont, GetPlayerFacing(), t)
     arrow2:SetDesaturated(true)
@@ -258,7 +282,6 @@ function ns.UpdateSecondArrow()
     else
         arrow2:SetVertexColor(0.6, 0.6, 0.6); arrow2:SetRotation(0); dist2:SetText(t.zone or "")
     end
-    label2:SetText(("|cffffd166%s|r\n%s"):format(g.kind == "leveling" and "Leveling route" or ns.GuideTitle(g), ns.StepTitle(s)))
     f2:Show()
     return s
 end

@@ -34,7 +34,8 @@ function ns.PathPoints(map)
     local guide, i = ns.Guide and ns.Guide(), ns.StepIndex and ns.StepIndex()
     if guide and i and guide.steps then
         local n = 0
-        for j = i + 1, #guide.steps do
+        -- at most 60 steps ahead: on a map with fewer than NEXT_STEPS of them it read the whole route (~4000) each draw
+        for j = i + 1, math.min(#guide.steps, i + 60) do
             local m, x, y = stepPos(guide.steps[j])
             if m and m == map and not (ns.IsDone and ns.IsDone(guide.steps[j], guide)) then add(m, x, y); n = n + 1 end
             if n >= NEXT_STEPS then break end
@@ -96,10 +97,25 @@ if mapLayer then
     mapLayer:SetAllPoints(); mapLayer:SetFrameLevel(1990) -- under the step and waypoint pins
     mapPool = pool(mapLayer, "ARTWORK")
 end
-function ns.UpdateMapPath()
+-- Like the minimap's: redrawn when the map, its size, your spot on it, the style, step, target or waypoints changed, or
+-- 2 s passed; and at once when the map opens or changes (hooks below).
+local lastMap = { n = 0, at = -1e9 }
+function ns.UpdateMapPath(force)
     if not mapPool then return 0 end
-    mapPool.begin()
     local style = ns.PathStyle()
+    local L, now = lastMap, GetTime()
+    local map = WorldMapFrame:IsShown() and WorldMapFrame:GetMapID() or nil
+    local me = map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
+    local mx, my = me and me.GetXY and me:GetXY()
+    local cw, step, target = canvas:GetWidth(), ns.StepIndex and ns.StepIndex(), ns.GuideTarget and ns.GuideTarget()
+    local wps = ns.Waypoints and ns.Waypoints() or nil
+    local nW = wps and #wps or 0
+    if not force and map == L.map and mx == L.mx and my == L.my and cw == L.cw and style == L.style and step == L.step
+        and target == L.target and nW == L.nW and now - L.at < 2 then
+        return L.n
+    end
+    L.map, L.mx, L.my, L.cw, L.style, L.step, L.target, L.nW, L.at = map, mx, my, cw, style, step, target, nW, now
+    mapPool.begin()
     if WorldMapFrame:IsShown() and style ~= "off" then
         local map, w, h = WorldMapFrame:GetMapID(), canvas:GetWidth(), canvas:GetHeight()
         local pts = ns.PathPoints(map)
@@ -113,7 +129,12 @@ function ns.UpdateMapPath()
             end
         end
     end
-    return mapPool.finish()
+    L.n = mapPool.finish()
+    return L.n
+end
+if WorldMapFrame then
+    WorldMapFrame:HookScript("OnShow", function() ns.UpdateMapPath(true) end)
+    if WorldMapFrame.OnMapChanged then hooksecurefunc(WorldMapFrame, "OnMapChanged", function() ns.UpdateMapPath(true) end) end
 end
 
 -- Minimap: from the centre (you) towards each point, clipped at the rim.
@@ -121,12 +142,27 @@ local miniLayer = Minimap and CreateFrame("Frame", nil, Minimap)
 local miniPool
 if miniLayer then miniLayer:SetAllPoints(); miniPool = pool(miniLayer, "OVERLAY") end
 local MINI = { outdoor = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }, indoor = { [0] = 300, 240, 180, 120, 80, 50 } }
-function ns.UpdateMinimapPath()
+-- Redrawn only when what it shows can have changed: you moved 3+ yards or turned (rotating minimap), the zoom, map,
+-- style, step, target or waypoints changed, or 2 s passed (a later step done on its own). Standing still it was
+-- rebuilt 5 times a second for nothing.
+local last = { n = 0, at = -1e9 }
+function ns.UpdateMinimapPath(force)
     if not miniPool then return 0 end
-    miniPool.begin()
     local style = ns.PathStyle()
     local px, py, cont = ns.PlayerWorld()
     local map = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local zoom, facing, now = Minimap:GetZoom(), GetPlayerFacing and GetPlayerFacing() or 0, GetTime()
+    local step, target = ns.StepIndex and ns.StepIndex(), ns.GuideTarget and ns.GuideTarget()
+    local wps = ns.Waypoints and ns.Waypoints() or nil
+    local nW = wps and #wps or 0
+    if not force and px and last.px and (px - last.px) ^ 2 + (py - last.py) ^ 2 < 9 and math.abs(facing - last.facing) < 0.03
+        and zoom == last.zoom and map == last.map and style == last.style and step == last.step and target == last.target
+        and nW == last.nW and now - last.at < 2 then
+        return last.n
+    end
+    last.px, last.py, last.facing, last.zoom, last.map, last.style, last.step, last.target, last.nW, last.at =
+        px, py, facing, zoom, map, style, step, target, nW, now
+    miniPool.begin()
     if style ~= "off" and px and map and C_Map.GetWorldPosFromMapPos and CreateVector2D then
         local zoom = Minimap:GetZoom()
         local indoors = tonumber(GetCVar("minimapInsideZoom")) == zoom and tonumber(GetCVar("minimapZoom")) ~= zoom
@@ -147,9 +183,10 @@ function ns.UpdateMinimapPath()
             prev = cur
         end
     end
-    return miniPool.finish()
+    last.n = miniPool.finish()
+    return last.n
 end
-function ns.UpdatePath() ns.UpdateMapPath(); ns.UpdateMinimapPath() end
+function ns.UpdatePath() ns.UpdateMapPath(true); ns.UpdateMinimapPath(true) end
 
 local f, e0 = CreateFrame("Frame"), 0
 f:SetScript("OnUpdate", function(_, e)

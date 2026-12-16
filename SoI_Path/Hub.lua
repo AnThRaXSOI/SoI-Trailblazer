@@ -37,9 +37,11 @@ search:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(u
 search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
 search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 search:SetScript("OnTextChanged", function(self) hint:SetShown(self:GetText() == ""); ns.UpdateHub() end)
-local function query() return (search:GetText() or ""):lower() end
+-- the search text, lowercased once per redraw (ns.UpdateHub sets it): matches() ran per quest, ~5000 times a keystroke
+local curQuery = ""
+local function query() return curQuery end
 local function matches(...)
-    local q = query()
+    local q = curQuery
     if q == "" then return true end
     for i = 1, select("#", ...) do
         local s = select(i, ...)
@@ -64,7 +66,7 @@ for i, name in ipairs(PAGES) do
     b.badge = ns.Panel(b, nil, 22, 16, { 1, 1, 1, 0.06 }, { 0, 0, 0, 0 }); b.badge:SetPoint("RIGHT", -8, 0)
     b.count = ns.Text(b.badge, 9, C.dim); b.count:SetPoint("CENTER")
     b.bar = b:CreateTexture(nil, "OVERLAY"); b.bar:SetTexture(WHITE); b.bar:SetSize(3, 34); b.bar:SetPoint("LEFT")
-    b:SetScript("OnMouseUp", function() current = name; search:SetText(""); search:ClearFocus(); ns.UpdateHub() end)
+    b:SetScript("OnMouseUp", function() current = name; search:SetText(""); search:ClearFocus(); ns.HubToTop(); ns.UpdateHub() end)
     b:SetScript("OnEnter", function(self) if current ~= name then self:SetBackdropColor(1, 1, 1, 0.035); self.t:SetTextColor(unpack(C.txt)) end end)
     b:SetScript("OnLeave", function(self) if current ~= name then self:SetBackdropColor(0, 0, 0, 0); self.t:SetTextColor(unpack(C.dim)) end end)
     navButtons[name] = b
@@ -78,6 +80,7 @@ version:SetText(meta and ("v" .. (meta("SoI_Path", "Version") or "?")) or "")
 
 -- Scrolling page --------------------------------------------------------------------
 local scroll, body = ns.ScrollArea(hub)
+function ns.HubToTop() scroll:ScrollToTop() end -- a new page opens at its top
 scroll:SetPoint("TOPLEFT", nav, "TOPRIGHT", 24, -18); scroll:SetPoint("BOTTOMRIGHT", -32, 16)
 body:SetSize(800, 10)
 ns.Grip(hub, function() ns.UpdateHub() end)
@@ -294,6 +297,10 @@ local function Row(o)
     r.title:SetWidth(o.buttons and (width() - indent - x - 14) or titleW); r.sub:SetWidth(o.buttons and (width() - indent - x - 14) or titleW) -- stops before the level column
     r.sub:SetWordWrap(o.buttons ~= nil)
     r.title:SetText((o.title or "") .. (o.new and (" " .. ns.NEW) or "")); r.sub:SetText(o.sub or "")
+    if o.buttons then -- as tall as its wrapped text plus the buttons under it (a long quest chain wraps into them)
+        h = math.max(h, 10 + (r.title:GetStringHeight() or 14) + 3 + (r.sub:GetStringHeight() or 14) + 10 + 24 + 10)
+        r:SetHeight(h)
+    end
     r.level:ClearAllPoints(); r.level:SetPoint("LEFT", x + titleW + 10, 0); r.level:SetText(o.level or "")
     local hasMeter = o.meter ~= nil
     r.meterBg:SetShown(hasMeter); r.meter:SetShown(hasMeter); r.meterLabel:SetShown(hasMeter)
@@ -537,8 +544,8 @@ draw.Leveling = function()
     Pills({ { "Speed", mode == "speed", function() ns.SetMode("speed") end },
         { "Completionist", mode == "completionist", function() ns.SetMode("completionist") end } }, "right", titleY)
     if not g then Text("No route for this race yet.", 13, GOLD); return end
-    local other = ns.LevelingGuide(mode == "speed" and "completionist" or "speed")
-    if other and other.estimate == g.estimate and #other.steps == #g.steps then
+    local other = ns.LevelingEntry(mode == "speed" and "completionist" or "speed") -- compared, not made into steps
+    if other and other.estimate == g.estimate and ns.StepCount(other) == #g.steps then
         Text("For your race, doing every quest is also the fastest way to 60, so Speed and Completionist are the same route.", 11, C.dim, 0, 8)
     end
     local at = ns.GuideStep(g)
@@ -559,7 +566,11 @@ draw.Leveling = function()
         if sg.kind == "starter" and matches(sg.name) then
             local on = ns.Guide() == sg
             local left = 0
-            for _, s in ipairs(sg.steps) do if s[1] == "turnin" and not ns.QuestDone(s[2]) then left = left + 1 end end
+            if sg.steps then
+                for _, s in ipairs(sg.steps) do if s[1] == "turnin" and not ns.QuestDone(s[2]) then left = left + 1 end end
+            else -- still text: count its hand-ins there rather than build every start zone's steps to list them
+                for id in ("\n" .. sg.data):gmatch("\nt (%d+) ") do if not ns.QuestDone(tonumber(id)) then left = left + 1 end end
+            end
             Row({ caret = on and "here" or left == 0 and "done" or "closed", title = sg.name, titleW = 260,
                 right = on and "following" or left == 0 and "done" or ("%d quest%s · Follow"):format(left, left == 1 and "" or "s"),
                 rightColor = on and C.accent or left == 0 and GREEN or nil, border = on and C.accent or nil, gap = 4,
@@ -1057,7 +1068,8 @@ draw.Search = function()
     local raceBit, classBit = ns.Me()
     local quests = {}
     for id, q in pairs(ns.Q) do
-        if ns.Eligible(id, raceBit, classBit) and matches(q[1], where(id), q[12]) then quests[#quests + 1] = id end
+        -- the name first: where() builds a string, only worth it when the name doesn't match
+        if ns.Eligible(id, raceBit, classBit) and (matches(q[1], q[12]) or matches(where(id))) then quests[#quests + 1] = id end
     end
     table.sort(quests, function(a, b) return ns.Q[a][2] < ns.Q[b][2] or (ns.Q[a][2] == ns.Q[b][2] and ns.Q[a][1] < ns.Q[b][1]) end)
     if #quests > 0 then
@@ -1071,14 +1083,20 @@ draw.Search = function()
 end
 
 -- Update -------------------------------------------------------------------------------
+local classCount -- the Class quests badge, kept until something changes
 local PAGE_COUNTS = {
     ["Dungeons"] = function() return #ns.Dungeons end,
     ["Party"] = function() return IsInGroup() and #ns.Members() or nil end,
-    ["Class quests"] = function() return ns.Recommend(UnitLevel("player")).class end,
+    ["Class quests"] = function() -- recounted only after a change (quests, level, step): it checks every class and dungeon chain
+        if classCount == nil then classCount = ns.Recommend(UnitLevel("player")).class end
+        return classCount
+    end,
 }
+ns.OnChange(function() classCount = nil end) -- registered before ns.UpdateHub (below), so the redraw counts afresh
 
 function ns.UpdateHub()
     if not hub:IsShown() then return end
+    curQuery = (search:GetText() or ""):lower()
     local _, _, race, class = ns.Me()
     local classFile = select(2, UnitClass("player"))
     local coords = CLASS_ICON_TCOORDS and classFile and CLASS_ICON_TCOORDS[classFile]
@@ -1107,7 +1125,7 @@ function ns.HubPage() return current end
 
 function ns.ShowHub(page, dungeon)
     if page == "Class" then page = "Class quests" end
-    if page then search:SetText("") end -- asked for a page: show it, not search results
+    if page then search:SetText(""); scroll:ScrollToTop() end -- asked for a page: show it from the top, not search results
     current = page or current
     if dungeon then openDungeon[dungeon.name] = true; dungeonFilter = "all"; askChains(dungeon.quests) end
     hub:Show(); ns.UpdateHub()

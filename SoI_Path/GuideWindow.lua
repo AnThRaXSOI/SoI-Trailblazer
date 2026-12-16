@@ -456,7 +456,9 @@ local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_LOGIN")
 login:SetScript("OnEvent", function()
     SoIPathDB = SoIPathDB or {}
-    if SoIPathDB.guideW then f:SetSize(SoIPathDB.guideW, SoIPathDB.guideH) end
+    -- each on its own: compact mode saves only the width, and SetSize(w, nil) errored here, skipping the rest of login
+    if SoIPathDB.guideW then f:SetWidth(SoIPathDB.guideW) end
+    if SoIPathDB.guideH then f:SetHeight(SoIPathDB.guideH) end
     ns.FoldGuide(ns.GuideFolded()) -- the saved fold, and the fold button's icon and tip
     C_Timer.After(0, function() if ns.Char() then ns.ApplyGuideLock(); ns.ApplyGuideOpts() end end)
 end)
@@ -578,11 +580,13 @@ end
 ns.LayoutTabs = layoutTabs
 
 local update = ns.UpdateGuide
+local body = { lvlText, eta, card, foot, rule } -- shown unless folded (made once: this runs on every change)
 function ns.UpdateGuide()
+    if not f:IsShown() then return end -- hidden: nothing to draw (showing it redraws: the OnShow hook)
     update()
     layoutTabs(ns.GuideFolded())
     local folded = ns.GuideFolded()
-    for _, r in ipairs({ lvlText, eta, card, foot, rule }) do r:SetShown(not folded) end
+    for _, r in ipairs(body) do r:SetShown(not folded) end
     bar:SetBarShown(not folded)
     if folded then sb:Hide(); for _, r in ipairs(rows) do r:Hide() end
     elseif ns.GuideOpt("compact") then -- the current step only: the window ends under the card
@@ -598,14 +602,22 @@ combat:RegisterEvent("PLAYER_REGEN_DISABLED"); combat:RegisterEvent("PLAYER_REGE
 combat:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_DISABLED" then
         if ns.GuideOpt("hideInCombat") and f:IsShown() then hiddenForCombat = true; f:Hide() end
-    elseif hiddenForCombat then
-        hiddenForCombat = nil; f:Show()
+    else
+        if hiddenForCombat then hiddenForCombat = nil; f:Show() end
+        if ns.HideTrackerNow then ns.HideTrackerNow() end -- a tracker hide that waited for the fight to end
     end
 end)
 
 -- The game's quest tracker (Forever: ObjectiveTrackerFrame; Classic: QuestWatchFrame), kept hidden while the option is on.
+-- It can hold secure quest-item buttons, so it's never hidden in combat (a blocked action): the hide waits for the
+-- fight to end. It's shown again only when you turn the option off, not on every other option change.
 local function tracker() return ObjectiveTrackerFrame or QuestWatchFrame end
-local trackerHooked
+local trackerHooked, trackerHidden
+function ns.HideTrackerNow()
+    local t = tracker()
+    if not (t and ns.GuideOpt("hideTracker") and t:IsShown()) or InCombatLockdown() then return end
+    t:Hide()
+end
 function ns.ApplyGuideOpts()
     f:SetAlpha(ns.GuideOpt("alpha") or 1)
     local t = tracker()
@@ -613,10 +625,11 @@ function ns.ApplyGuideOpts()
         if ns.GuideOpt("hideTracker") then
             if not trackerHooked then
                 trackerHooked = true
-                t:HookScript("OnShow", function(self) if ns.GuideOpt("hideTracker") then self:Hide() end end)
+                t:HookScript("OnShow", function() ns.HideTrackerNow() end)
             end
-            t:Hide()
-        elseif trackerHooked then t:Show() end
+            trackerHidden = true
+            ns.HideTrackerNow()
+        elseif trackerHidden then trackerHidden = nil; if not InCombatLockdown() then t:Show() end end
     end
     if not ns.GuideOpt("compact") and not ns.GuideFolded() then f:SetHeight(SoIPathDB.guideH or 470) end
     ns.UpdateGuide()

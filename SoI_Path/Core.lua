@@ -56,13 +56,22 @@ end
 local STARTER = { undead = "Undead", orc = "Orc & Troll", tauren = "Tauren", skyborne_h = "Skyborne",
     human = "Human", dwarf = "Dwarf & Gnome", nightelf = "Night Elf", skyborne_a = "Skyborne" }
 local HORDE_ROUTE = { undead = true, orc = true, troll = true, tauren = true, skyborne_h = true }
+-- A start zone from another race's route: only the route's first 600 lines are read (the longest start zone,
+-- Skyborne's, is ~230 steps), and its first guide is kept as text like any guide, made into steps when it's followed.
+-- Unpacking four whole routes (~4000 steps each) at every login to keep one zone of each was most of the load time.
 local function registerStarter(g)
-    local full = ns.UnpackRoute({ data = g.data })
-    local first = ns.Sections(full)[1]
-    local steps = {}
-    for i = first.from, first.to do steps[#steps + 1] = full.steps[i] end
-    ns.RegisterGuide({ kind = "starter", race = g.race, steps = steps, map = first.map,
-        name = ("%s Starter (%d-%d)"):format(STARTER[g.race], steps[1].lvl or 1, steps[#steps].lvl or 1) })
+    local lines = {}
+    for line in g.data:gmatch("[^\n]+") do lines[#lines + 1] = line; if #lines >= 600 then break end end
+    local part = ns.UnpackRoute({ data = table.concat(lines, "\n") })
+    local first = ns.Sections(part)[1]
+    local keep, n = {}, 0
+    for _, line in ipairs(lines) do -- every line but a "p" line (spots of the step above) is one step
+        if line:sub(1, 1) ~= "p" then n = n + 1 end
+        if n > first.to then break end
+        if n >= first.from then keep[#keep + 1] = line end
+    end
+    ns.RegisterGuide({ kind = "starter", race = g.race, data = table.concat(keep, "\n"), map = first.map,
+        name = ("%s Starter (%d-%d)"):format(STARTER[g.race], part.steps[first.from].lvl or 1, part.steps[first.to].lvl or 1) })
 end
 
 function ns.RegisterRoute(g)
@@ -345,13 +354,20 @@ function ns.Faction() return UnitFactionGroup("player") == "Alliance" and "A" or
 -- Your position in world coordinates (x, y, continent), through the same map conversion as every target
 -- (GetWorldPosFromMapPos) so the two always agree; nil in instances or before the map is known. UnitPosition's axis
 -- order caused two arrow bugs, so it is no longer used.
+-- Asked by the arrow, the minimap pin, the path line and the dots several times a second; each answer costs the client
+-- two new vectors, so one answer serves every caller for 30 ms.
+local whereAt, wx, wy, wc = -1, nil, nil, nil
 function ns.PlayerWorld()
+    local now = GetTime()
+    if now - whereAt < 0.03 then return wx, wy, wc end
+    whereAt, wx, wy, wc = now, nil, nil, nil
     local map = C_Map.GetBestMapForUnit("player")
     local pos = map and C_Map.GetPlayerMapPosition(map, "player")
     if not (pos and C_Map.GetWorldPosFromMapPos) then return nil end
     local cont, w = C_Map.GetWorldPosFromMapPos(map, pos)
-    if cont and w then return w.x, w.y, cont end
+    if cont and w then wx, wy, wc = w.x, w.y, cont; return wx, wy, wc end
 end
+function ns.PlayerWorldFresh() whereAt = -1 end -- tests and teleports: ask the client again now
 
 -- Where a profession step happens for your faction: {npc, zone, uiMap, x, y}
 -- Where a step's NPC is in world coordinates {continent, x, y}, worked out once per place; false if the map can't be placed.
@@ -707,13 +723,26 @@ end
 function ns.StepIndex() return (char and ns.current) and progress(ns.current).step or 1 end
 function ns.GuideStep(g) return progress(g).step end
 
-function ns.LevelingGuide(mode)
+-- Your race's route for a mode, as steps. ns.LevelingEntry gives it without making steps (pages that only count or
+-- compare it: the other mode's route is ~4400 steps, ~1.4 MB, if made just to be counted).
+function ns.LevelingEntry(mode)
     local _, _, race, class = ns.Me()
     for _, g in ipairs(ns.guides) do
         if g.kind == "leveling" and g.mode == (mode or ns.Mode()) and g.race == race and (not g.class or g.class == class) then
-            return ns.UnpackRoute(g)
+            return g
         end
     end
+end
+function ns.LevelingGuide(mode)
+    local g = ns.LevelingEntry(mode)
+    return g and ns.UnpackRoute(g)
+end
+
+-- A guide's step count, made or still text (every line but a "p" line is a step).
+function ns.StepCount(g)
+    if g.steps then return #g.steps end
+    local _, n = ("\n" .. (g.data or "")):gsub("\n[^p\n]", "")
+    return n
 end
 
 function ns.RouteEnd(g) return g.to or g.steps[#g.steps].lvl or 60 end
@@ -776,7 +805,14 @@ function ns.NothingToDo(g)
 end
 
 -- Quests of a quest-list guide you haven't handed in yet (unpacks it).
+-- Hand-ins not done yet; a guide still in text is counted there (the Reputations page listed 31 guides and made
+-- every one's steps, ~0.8 MB, just to count them).
 function ns.QuestsLeft(g)
+    if not g.steps and g.data then
+        local left = 0
+        for id in ("\n" .. g.data):gmatch("\nt (%d+) ") do if not ns.QuestDone(tonumber(id)) then left = left + 1 end end
+        return left
+    end
     ns.UnpackRoute(g)
     local left = 0
     for _, s in ipairs(g.steps) do if s[1] == "turnin" and not ns.QuestDone(s[2]) then left = left + 1 end end
@@ -1008,7 +1044,10 @@ f:SetScript("OnEvent", function(_, event, arg)
         end
         if ns.current and ns.current.kind == "leveling" and not ns.RouteFor(ns.current.mode) then ns.current = nil end -- outleveled
         ns.current = ns.current or ns.RouteFor(char.mode or "speed")
-        ns.Refresh(true)
+        -- show where you were without moving on: the quest log can still be filling at login, and its quests looked
+        -- missing, so their steps were skipped for good. The QUEST_LOG_UPDATE that follows login moves on (refreshSoon).
+        ns.Refresh(false)
+        C_Timer.After(3, function() ns.Refresh(true) end) -- and in case no quest event comes, a look once it's surely loaded
     elseif char then
         refreshSoon()
     end
@@ -1019,8 +1058,9 @@ end)
 local lastRank
 function ns.Tick()
     local s = ns.Step()
-    if s and s[1] == "goto" then return ns.Refresh(true) end
     if not s then return end
+    -- a go-to step completes on arrival: refresh (and redraw) then, not every second on the way
+    if s[1] == "goto" and ns.current and ns.Behind(ns.current, progress(ns.current).step) then return ns.Refresh(true) end
     -- profession guides: redraw when your skill moves (a skill-up from any recipe changes the crafts and mats still needed);
     -- the skill events can arrive before the game's skill data updates, so they alone left the counts stale
     local g = ns.current

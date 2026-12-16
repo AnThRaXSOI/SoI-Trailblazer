@@ -239,26 +239,35 @@ function ns.ScrollBar(parent, w)
     sb:EnableMouse(false); sb:EnableMouseWheel(true) -- the wheel still reaches the Slider; clicks go to `hit`
     local hit = CreateFrame("Frame", nil, sb); hit:SetAllPoints(); hit:EnableMouse(true)
     local function cursorY() local _, cy = GetCursorPosition(); return cy / sb:GetEffectiveScale() end
-    hit:SetScript("OnUpdate", function(self)
-        local top, travel = sb:GetTop(), (sb:GetHeight() or 0) - (sb.thumb:GetHeight() or 0)
-        if not top or travel <= 0 then return end
+    -- the thumb follows the value: placed when the value, the range, the bar's or the thumb's size changes (hooks),
+    -- and every frame only while you drag it (an always-on OnUpdate cost each visible bar work every frame)
+    local function place()
+        local travel = (sb:GetHeight() or 0) - (sb.thumb:GetHeight() or 0)
+        if travel <= 0 then return end
         local lo, hi = sb:GetMinMaxValues()
-        if self.grab and IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then self.grab = nil end -- released off the bar
-        if self.grab and hi > lo then
-            local f = math.max(0, math.min(1, (top - cursorY() - self.grab) / travel))
-            sb:SetValue(lo + f * (hi - lo))
-        end
         local frac = hi > lo and (sb:GetValue() - lo) / (hi - lo) or 0
         sb.thumb:SetPoint("TOP", sb, "TOP", 0, -frac * travel)
-    end)
+    end
+    hooksecurefunc(sb, "SetValue", place); hooksecurefunc(sb, "SetMinMaxValues", place)
+    hooksecurefunc(sb.thumb, "SetHeight", place); sb:HookScript("OnSizeChanged", place); sb:HookScript("OnShow", place)
+    local function drag(self)
+        local top, travel = sb:GetTop(), (sb:GetHeight() or 0) - (sb.thumb:GetHeight() or 0)
+        if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then self.grab = nil; self:SetScript("OnUpdate", nil); return end -- released off the bar
+        if not top or travel <= 0 then return end
+        local lo, hi = sb:GetMinMaxValues()
+        if hi > lo then sb:SetValue(lo + math.max(0, math.min(1, (top - cursorY() - self.grab) / travel)) * (hi - lo)) end
+    end
+    local function stop(self) self.grab = nil; self:SetScript("OnUpdate", nil) end
     hit:SetScript("OnMouseDown", function(self)
         local t, h = sb.thumb:GetTop(), sb.thumb:GetHeight() or 0
         local off = t and (t - cursorY())
         if not off or off < 0 or off > h then off = h / 2 end -- on the track: the thumb jumps to centre on the cursor, then drags
         self.grab = off
+        self:SetScript("OnUpdate", drag)
+        drag(self)
     end)
-    hit:SetScript("OnMouseUp", function(self) self.grab = nil end)
-    hit:SetScript("OnHide", function(self) self.grab = nil end)
+    hit:SetScript("OnMouseUp", stop)
+    hit:SetScript("OnHide", stop)
     hit:SetScript("OnEnter", function() sb.thumb:SetColorTexture(0.651, 0.420, 1, 0.95) end)
     hit:SetScript("OnLeave", function() sb.thumb:SetColorTexture(0.651, 0.420, 1, 0.6) end)
     return sb

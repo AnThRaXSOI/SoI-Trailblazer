@@ -127,11 +127,13 @@ end
 local function learned(msg)
     for _, p in ipairs(LEARNED) do
         local name = type(msg) == "string" and msg:match(p)
-        if name then save(nil, { (name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%[(.*)%]$", "%1")) }); return true end
+        -- colours and links off (modern clients link the name: |Hspell:123|h[Name]|h), then the brackets
+        if name then save(nil, { (name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h(.-)|h", "%1"):gsub("^%[(.*)%]$", "%1")) }); return true end
     end
 end
 ns.RecipeLearnedMessage = learned
 
+local readPending = {}
 local f = CreateFrame("Frame")
 for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE",
     "LEARNED_SPELL_IN_TAB", "NEW_RECIPE_LEARNED", "CHAT_MSG_SYSTEM" }) do pcall(f.RegisterEvent, f, e) end
@@ -143,6 +145,19 @@ f:SetScript("OnEvent", function(_, event, arg)
         local name = spellName and spellName(arg)
         if name then save(nil, { name }) end
     end
-    if event:find("^CRAFT") then readCrafts() elseif event:find("^TRADE_SKILL") then readTradeSkills() end
+    -- a window's list is read once per burst (every craft fires its update events), and the guide refreshed with it
+    local which = event:find("^CRAFT") and "craft" or event:find("^TRADE_SKILL") and "trade" or nil
+    if which and event:find("_SHOW$") then -- opening the window: once, and it may close soon, so read it now
+        if which == "craft" then readCrafts() else readTradeSkills() end
+    elseif which then
+        if readPending[which] then return end
+        readPending[which] = true
+        C_Timer.After(0.5, function()
+            readPending[which] = nil
+            if which == "craft" then readCrafts() else readTradeSkills() end
+            if ns.Refresh and ns.Guide() and ns.Guide().kind == "profession" then ns.Refresh(true) end
+        end)
+        return
+    end
     if ns.Refresh and ns.Guide() and ns.Guide().kind == "profession" then ns.Refresh(true) end
 end)

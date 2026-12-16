@@ -142,7 +142,7 @@ local function known(p)
     local n = npcName(p)
     return n ~= nil and knownName(n)
 end
-function ns.TravelReset() net, npcAt = nil, {} end -- rebuild the network (tests swap the map stub)
+function ns.TravelReset() net, npcAt = nil, {}; if ns.TravelReplan then ns.TravelReplan() end end -- rebuild the network (tests swap the map stub)
 function ns.TravelKnown(node) local n = network(); return n and n.byNode[node] and known(n.byNode[node]) or false end
 
 -- Your hearthstone's inn when the stone is in your bags and off cooldown: point, name.
@@ -165,13 +165,20 @@ end
 -- shortcut: dated by the last second within DOCK yards (a few seconds late); Polestar fits the whole track instead.
 local DOCK, SEEN_FOR = 40, 6 * 3600
 local function serverNow() local t = GetServerTime and GetServerTime(); return type(t) == "number" and t or nil end
+local pruned
 local function departures()
     SoIPathDB = SoIPathDB or {}
     local realm = GetRealmName and GetRealmName()
     realm = type(realm) == "string" and realm or "?"
     SoIPathDB.departs = SoIPathDB.departs or {}
     SoIPathDB.departs[realm] = SoIPathDB.departs[realm] or {}
-    return SoIPathDB.departs[realm]
+    local list = SoIPathDB.departs[realm]
+    if not pruned then -- once a session: sightings past trusting (SEEN_FOR) are never read again; don't keep them
+        pruned = true
+        local now = serverNow()
+        for id, d in pairs(list) do if now and type(d) == "table" and d.seen and now - d.seen > SEEN_FOR then list[id] = nil end end
+    end
+    return list
 end
 -- How long a sighting is trusted: an hour on the data's loop length (a few seconds off a loop adds up), 6 hours once
 -- two sightings have measured the real loop on this realm.
@@ -214,8 +221,18 @@ local function sightingMsg(id, d)
     return table.concat({ "D", id, math.floor(d.epoch), math.floor(d.seen), d.loop and ("%.1f"):format(d.loop) or "" }, "\t")
 end
 -- Keep a sighting if it's newer than ours and believable (not from the future, not stale, a sane loop).
+-- Only boats and zeppelins we know: the channel is open to anyone, and any id taken became a saved entry for good.
+local known_ids
+local function validId(id)
+    if not known_ids then
+        known_ids = {}
+        for _, l in ipairs(ns.NET and ns.NET.links or {}) do if l[11] then known_ids[l[11]] = true end end
+    end
+    return known_ids[id] == true
+end
 local function take(id, epoch, seen, loop)
     local now = serverNow()
+    if not validId(id) then return false end
     if not (now and epoch and seen) or seen > now + 60 or now - seen > SEEN_FOR or (loop and (loop < 60 or loop > 3600)) then return false end
     local mine = departures()[id]
     if mine and mine.seen >= seen then return false end
@@ -297,14 +314,16 @@ local function solve(s, t, opt)
     local d, prev, done = { [s] = 0 }, {}, {}
     local now = serverNow()
     local sp = speed()
+    local u, du
+    -- made once per search (a new closure per visited point was most of this function's garbage)
+    local function relax(v, secs, how, edge)
+        if not done[v] and (not d[v] or du + secs < d[v]) then d[v], prev[v] = du + secs, { u, how, edge } end
+    end
     while true do
-        local u, du
+        u, du = nil, nil
         for _, p in ipairs(pts) do if not done[p] and d[p] and (not du or d[p] < du) then u, du = p, d[p] end end
         if not u or u == t then break end
         done[u] = true
-        local function relax(v, secs, how, edge)
-            if not done[v] and (not d[v] or du + secs < d[v]) then d[v], prev[v] = du + secs, { u, how, edge } end
-        end
         for _, v in ipairs(pts) do
             if v ~= u and v.w[1] == u.w[1] and v ~= opt.inn and (opt.free or walkable(u.zone, v.zone)) then
                 relax(v, dist(u.w, v.w) / sp + (v.node and not u.node and BOARD or 0), "walk")
@@ -389,6 +408,8 @@ end
 
 -- The next thing to do on the way to map/x/y, or nil when you just go there: { map, x, y, text }.
 local flyingTo
+local REUSE, plan = 20, {} -- yards you can move before the way there is worked out again; the last search
+function ns.TravelReplan() plan = {} end -- a flight path learned, the network rebuilt: search again now
 function ns.TravelLeg(map, x, y)
     if UnitOnTaxi and UnitOnTaxi("player") then
         return flyingTo and { map = flyingTo.map, x = flyingTo.x, y = flyingTo.y, text = "Flying to " .. flyingTo.name } or nil
@@ -398,30 +419,50 @@ function ns.TravelLeg(map, x, y)
     local tw = world(map, x, y)
     if not (px and tw and network()) then return nil end
     local s = { w = { pc, px, py }, zone = zoneOf(C_Map.GetBestMapForUnit("player")) }
-    local t = { w = tw, map = map, x = x, y = y, zone = zoneOf(map) }
-    local inn = hearthInn()
+    -- The way there only changes once you've moved, the target has, or a flight path or timetable is new: the search
+    -- (several Dijkstras) is reused until you're REUSE yards on or 30 s have passed. The leg itself is worked out
+    -- every time from the kept path, so "you're at the flight master" and a boat's countdown stay current.
+    local c, now = plan, GetTime()
+    -- what you know of the flight paths (by node, by name, the route's earlier ones, the continent's map seen): any
+    -- change, a new search
+    local ch, nNode, nName = ns.Char(), 0, 0
+    for _ in pairs(ch and ch.taxiNode or {}) do nNode = nNode + 1 end
+    for _ in pairs(ch and ch.taxi or {}) do nName = nName + 1 end
+    local seen, route = ch and ch.taxiSeen and ch.taxiSeen[pc] or false, ns.RouteFor and ns.RouteFor(ns.Mode())
+    local upto = route and ns.GuideStep(route) or 0
+    local inn = hearthInn() -- nil while the stone cools down: the way there changes then too
     if inn and dist(s.w, inn.w) <= 200 then inn = nil end
-    local secs, path = solve(s, t, { inn = inn })
-    if uses(path, "hearth") then -- only when the trip is long and the stone saves enough
-        local s2, p2 = solve(s, t, {})
-        if s2 < HEARTH_TRIP or s2 - secs < HEARTH_SAVE then secs, path = s2, p2 end
+    local innName = inn and inn.name or false -- compared by name: hearthInn builds a new table each call
+    if not (c.map == map and c.x == x and c.y == y and c.pc == pc and (px - c.px) ^ 2 + (py - c.py) ^ 2 < REUSE * REUSE
+            and now - c.at < 30 and c.nNode == nNode and c.nName == nName and c.seen == seen and c.upto == upto and c.innName == innName) then
+        c.nNode, c.nName, c.seen, c.upto, c.innName = nNode, nName, seen, upto, innName
+        local t = { w = tw, map = map, x = x, y = y, zone = zoneOf(map) }
+        local secs, path = solve(s, t, { inn = inn })
+        if uses(path, "hearth") then -- only when the trip is long and the stone saves enough
+            local s2, p2 = solve(s, t, {})
+            if s2 < HEARTH_TRIP or s2 - secs < HEARTH_SAVE then secs, path = s2, p2 end
+        end
+        if uses(path, "fly") then -- only when flying saves enough over the best way without it
+            local s2, p2 = solve(s, t, { noFlight = true, inn = uses(path, "hearth") and inn or nil })
+            if s2 <= secs + MIN_SAVE then secs, path = s2, p2 end
+        end
+        -- just walking: on a continent whose flight map you've never opened, say if a flight path you may not have
+        -- would save time (Polestar's "maybe known"; stops once you've opened it and we know)
+        local maybe
+        local ch = ns.Char()
+        if #path <= 1 and not legOf(s, path) and not (ch and ch.taxiSeen and ch.taxiSeen[pc]) then
+            local s3, p3 = solve(s, t, { maybe = true })
+            local unknown
+            for _, e in ipairs(p3) do if e[2] == "fly" and not known(e[1]) then unknown = e[1]; break end end
+            for _, e in ipairs(p3) do if e[1].node and not known(e[1]) and not unknown then unknown = e[1] end end
+            if unknown and s3 + MIN_SAVE < secs then maybe = { map = map, x = x, y = y, text = "Faster if you have the flight path at " .. unknown.name } end
+        end
+        c.map, c.x, c.y, c.pc, c.px, c.py, c.at, c.path, c.maybe = map, x, y, pc, px, py, now, path, maybe
     end
-    if uses(path, "fly") then -- only when flying saves enough over the best way without it
-        local s2, p2 = solve(s, t, { noFlight = true, inn = uses(path, "hearth") and inn or nil })
-        if s2 <= secs + MIN_SAVE then secs, path = s2, p2 end
-    end
-    local leg = legOf(s, path)
+    local leg = legOf(s, c.path)
     if leg and leg.flyTo then flyingTo = leg.flyTo end
-    if leg or #path > 1 then return leg end
-    -- just walking: on a continent whose flight map you've never opened, say if a flight path you may not have would
-    -- save time (Polestar's "maybe known"; stops once you've opened it and we know)
-    local c = ns.Char()
-    if c and c.taxiSeen and c.taxiSeen[pc] then return nil end
-    local s3, p3 = solve(s, t, { maybe = true })
-    local unknown
-    for _, e in ipairs(p3) do if e[2] == "fly" and not known(e[1]) then unknown = e[1]; break end end
-    for _, e in ipairs(p3) do if e[1].node and not known(e[1]) and not unknown then unknown = e[1] end end
-    if unknown and s3 + MIN_SAVE < secs then return { map = map, x = x, y = y, text = "Faster if you have the flight path at " .. unknown.name } end
+    if leg or #c.path > 1 then return leg end
+    return c.maybe
 end
 
 -- Learning flight paths: the flight map lists them all (node ids; reachable = known), and "New flight path
@@ -435,6 +476,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
     c.taxiNode, c.taxiSeen = c.taxiNode or {}, c.taxiSeen or {}
     local msg = type(a2) == "string" and a2 or a1
     if event == "UI_INFO_MESSAGE" and not (ERR_NEWTAXIPATH and msg == ERR_NEWTAXIPATH) then return end
+    ns.TravelReplan() -- flight paths learned: the way there may be new
     local px, py, pc = ns.PlayerWorld()
     if px then
         for id, p in pairs(n.byNode) do

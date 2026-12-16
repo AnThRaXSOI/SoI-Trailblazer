@@ -8,7 +8,9 @@ _G["BINDING_NAME_CLICK SoIPathItemButton:LeftButton"] = "Use the quest item"
 local b = ns.Scaled(CreateFrame("Button", "SoIPathItemButton", UIParent, "SecureActionButtonTemplate"))
 b:SetSize(40, 40); b:SetPoint("CENTER", -260, -60); b:Hide()
 b:SetMovable(true); b:SetClampedToScreen(true); b:SetUserPlaced(true)
-b:RegisterForClicks("AnyUp"); b:RegisterForDrag("RightButton")
+-- down and up: with "cast on key down" (the default since the modern client) a secure button acts on the down press, and
+-- an up-only button did nothing; the game acts once per press either way
+b:RegisterForClicks("AnyUp", "AnyDown"); b:RegisterForDrag("RightButton")
 b:SetScript("OnDragStart", function(self) if not InCombatLockdown() then self:StartMoving() end end)
 b:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 b:SetAttribute("type", "item")
@@ -39,8 +41,11 @@ function ns.StepItem()
     if hearth and ns.ItemCount(HEARTHSTONE) > 0 then return HEARTHSTONE end
 end
 
-local function cooldown()
-    if current and GetItemCooldown then cd:SetCooldown(GetItemCooldown(current)) end
+local getCooldown = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+local function cooldown() -- start and duration only: the third value (enabled) isn't SetCooldown's third (its speed)
+    if not (current and getCooldown) then return end
+    local start, dur = getCooldown(current)
+    cd:SetCooldown(start or 0, dur or 0)
 end
 
 function ns.UpdateItemButton()

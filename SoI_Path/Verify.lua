@@ -63,9 +63,14 @@ local function maps()
     for _, n in pairs(ns.NET and ns.NET.nodes or {}) do used[n[1]] = true end
     for _, l in ipairs(ns.NET and ns.NET.links or {}) do used[l[1][1]] = true; used[l[2][1]] = true end
     for _, i in pairs(ns.INNS or {}) do used[i[1]] = true end
+    -- read from the packed text: unpacking every guide kept ~2.4 MB of steps in memory for the rest of the session
     for _, g in ipairs(ns.guides) do
-        if g.data or g.steps then
-            for _, s in ipairs(ns.UnpackRoute(g).steps) do if s.map then used[s.map] = true end end
+        if g.steps then
+            for _, s in ipairs(g.steps) do if s.map then used[s.map] = true end end
+        elseif g.data then
+            local text = "\n" .. g.data -- every line starts after a newline, the first too
+            for map in text:gmatch("\n[act] %d+ (%d+) ") do used[tonumber(map)] = true end
+            for map in text:gmatch("\n[gb] (%d+) ") do used[tonumber(map)] = true end
         end
     end
     local bad, n = {}, 0

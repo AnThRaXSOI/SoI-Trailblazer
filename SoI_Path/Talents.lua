@@ -77,6 +77,7 @@ local function liveNames(config, tree)
             nodes[#nodes + 1] = { id = id, name = name, max = info.maxRanks, x = info.posX, y = info.posY }
         end
     end
+    if not next(byName) then byNameConfig = nil end -- asked before the talent data loaded: read it again next time
     return byName
 end
 
@@ -303,6 +304,7 @@ local f = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED", "CHARACTER_POINTS_CHANGED", "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED" }) do f:RegisterEvent(e) end
 f:SetScript("OnEvent", function(_, event, level)
     if event == "ADDON_LOADED" or event == "PLAYER_LOGIN" then return attach() end
+    if event == "TRAIT_CONFIG_UPDATED" then byNameConfig = nil end -- a respec or a reset: names read afresh
     if attached then C_Timer.After(0, overlay.Draw) end
     if event == "PLAYER_REGEN_ENABLED" then return end
     if event == "PLAYER_LEVEL_UP" and (level or 0) >= 10 then

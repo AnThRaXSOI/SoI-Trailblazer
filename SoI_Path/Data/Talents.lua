@@ -1453,3 +1453,5 @@ ns.TALENTS = {
     } },
   } },
 }
+local _, class = UnitClass("player")
+if class and ns.TALENTS[class] then for k in pairs(ns.TALENTS) do if k ~= class then ns.TALENTS[k] = nil end end end

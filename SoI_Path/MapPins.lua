@@ -80,7 +80,17 @@ WorldMapFrame:HookScript("OnShow", ns.UpdateWaypointPins)
 if WorldMapFrame.OnMapChanged then hooksecurefunc(WorldMapFrame, "OnMapChanged", ns.UpdateWaypointPins) end
 ns.OnChange(function() if WorldMapFrame:IsShown() then ns.UpdateWaypointPins() end end)
 local sc = WorldMapFrame.ScrollContainer
-if sc and sc.GetNormalizedCursorPosition then
+-- Ctrl+right-click sets a waypoint. Through the map's own click handlers where the client has them: they run before
+-- its right-click zoom-out (a hook after it saved the waypoint on the parent map, at the cursor's spot there), and
+-- returning true keeps the map where it is.
+if WorldMapFrame.AddCanvasClickHandler then
+    WorldMapFrame:AddCanvasClickHandler(function(_, button, x, y)
+        if button == "RightButton" and IsControlKeyDown() and x then
+            if ns.AddWaypoint(WorldMapFrame:GetMapID(), x * 100, y * 100) then ns.UpdateWaypointPins() end
+            return true
+        end
+    end)
+elseif sc and sc.GetNormalizedCursorPosition then
     sc:HookScript("OnMouseUp", function(self, button)
         if button == "RightButton" and IsControlKeyDown() then
             local x, y = self:GetNormalizedCursorPosition()

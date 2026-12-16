@@ -116,7 +116,7 @@ playerPos = nil -- {x, y, continent} for UnitPosition, which only /soi where pri
 function UnitPosition() if playerPos then return playerPos[1], playerPos[2], 0, playerPos[3] end end
 inGroup = false
 function IsInGroup() return inGroup end; function IsInRaid() return false end; function GetNumGroupMembers() return inGroup and 2 or 0 end
-function GetTime() return 100 end
+clock = 100; function GetTime() clock = clock + 0.05; return clock end -- moves on like the client's
 print = function() end
 ERR_LEARN_RECIPE_S = "You have learned how to create a new item: %s."
 ns = {}
@@ -183,6 +183,7 @@ local st, names = 0, {}
 for _, g in ipairs(ns.guides) do
   if g.kind == "starter" then
     st = st + 1; names[#names + 1] = g.name
+    ns.UnpackRoute(g) -- kept as text until used
     assert(#g.steps > 20 and #g.steps < 400 and g.name:find("Starter %(1%-"), g.name .. ": " .. #g.steps .. " steps")
   end
 end
@@ -198,7 +199,9 @@ for _, g in ipairs(ns.guides) do
 end
 assert((cats.Dungeons or 0) >= 20 and (cats.Events or 0) >= 8 and (cats.Reputations or 0) >= 15, "list guides per category")
 local lunar; for _, g in ipairs(ns.guides) do if g.kind == "list" and g.name == "Lunar Festival" then lunar = g end end
-assert(lunar and ns.QuestsLeft(lunar) == lunar.quests and lunar.steps[1][1] == "accept", "an event guide unpacks to steps")
+assert(lunar and ns.QuestsLeft(lunar) == lunar.quests and not lunar.steps, "counted from its text, not made into steps")
+ns.UnpackRoute(lunar)
+assert(lunar.steps[1][1] == "accept" and ns.QuestsLeft(lunar) == lunar.quests, "an event guide unpacks to steps, the same count")
 -- every quest a list guide uses is in the addon's quest table (else its steps count as not available and get skipped)
 for _, g in ipairs(ns.guides) do
   if g.kind == "list" then
@@ -353,8 +356,9 @@ end
 assert(not ns.IsDone(learn1, alch) or (learn1.need and skills[2].rank >= learn1.need), "a learn step waits for the recipe")
 -- learned at the trainer with the window shut: the game's chat line is enough (it said "not learned yet" until reopened)
 fire("CHAT_MSG_SYSTEM", "You have joined the channel."); assert(ns.KnowsRecipe(learn1) == false, "other system lines change nothing")
-fire("CHAT_MSG_SYSTEM", "You have learned how to create a new item: " .. learn1.text .. ".")
-assert(ns.KnowsRecipe(learn1) == true and ns.RecipeLine(learn1):find("Recipe known", 1, true), "learned from the chat line: " .. tostring(ns.RecipeLine(learn1)))
+-- the modern client links the name in that line: |cff71d5ff|Hspell:123|h[Name]|h|r
+fire("CHAT_MSG_SYSTEM", "You have learned how to create a new item: |cff71d5ff|Hspell:" .. tostring(learn1.spell) .. "|h[" .. learn1.text .. "]|h|r.")
+assert(ns.KnowsRecipe(learn1) == true and ns.RecipeLine(learn1):find("Recipe known", 1, true), "learned from the linked chat line: " .. tostring(ns.RecipeLine(learn1)))
 trade[2] = learn1.text; fire("TRADE_SKILL_SHOW")
 assert(ns.IsDone(learn1, alch), "learn step done once the recipe is known")
 -- a client without GetTradeSkillLine: the window lists one of the followed guide's recipes, so it's that profession
@@ -1777,6 +1781,21 @@ for _, s in ipairs(cg.steps) do if s[1] == "turnin" and (s.lvl or 0) >= 60 then 
 assert(after > 0 and #cg.steps > #ns.LevelingGuide("speed").steps, "completionist has quests after 60, and more steps than speed")
 state.level = lvl0
 -- death helper: corpse vs Spirit Healer (run at 7 yd/s; sickness 10 min from level 11), and the arrow follows it
+-- a whole update as a ghost, with GetMapPosFromWorldPos returning (map id, position) like the client does
+do
+  local rw, rb, rp, rd = C_Map.GetWorldPosFromMapPos, C_Map.GetBestMapForUnit, C_Map.GetMapPosFromWorldPos, C_DeathInfo
+  C_Map.GetWorldPosFromMapPos = function(ui, p) return 1, { x = -p.y * 4000, y = -p.x * 6000 } end
+  C_Map.GetBestMapForUnit = function() return 1413 end
+  C_Map.GetMapPosFromWorldPos = function(cont, v, map) return map, { x = 0.42, y = 0.43 } end
+  C_DeathInfo = { GetCorpseMapPosition = function() return { x = 0.9, y = 0.9 } end }
+  mapPos = { 0.10, 0.10 }; ghost = true; ns.deathTarget = nil
+  if ns.PlayerWorldFresh then ns.PlayerWorldFresh() end
+  local ok, err = pcall(ns.DeathUpdate)
+  assert(ok, "death update errored: " .. tostring(err))
+  assert(ns.deathTarget and (ns.deathTarget[4] == "Spirit Healer" or ns.deathTarget[4] == "Your corpse"), "a ghost gets a target")
+  ghost = false; ns.DeathCheck(); mapPos = nil
+  C_Map.GetWorldPosFromMapPos, C_Map.GetBestMapForUnit, C_Map.GetMapPosFromWorldPos, C_DeathInfo = rw, rb, rp, rd
+end
 assert(ns.DeathDecide(300, 50, 7, 30) == "corpse", "a 43 s run beats 10 min of sickness")
 assert(ns.DeathDecide(300, 50, 7, 8) == "healer", "no sickness through level 10: the nearer one")
 assert(ns.DeathDecide(70, 40, 7, 8, "corpse") == "corpse", "a small difference doesn't flip the choice")
