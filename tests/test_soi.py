@@ -299,6 +299,18 @@ assert(ns.Step().text == "Linen Bandage", "after training: " .. tostring(ns.Step
 bags[2589] = 10
 local detail = ns.ProfessionDetail(fa, ns.Step())
 assert(detail:find("Linen Cloth  10 / 63"), detail)  -- (40 - 1) * 1.6 (First Aid perPoint) -> 63 crafts, 1 cloth each
+assert(detail:find("53 still to get", 1, true) and not detail:find("in your bank", 1, true), detail)
+-- the bank: read while it's open (main slots and a bank bag), remembered after it closes
+bankSlots = { [-1] = { { itemID = 2589, stackCount = 20 } }, [5] = { { itemID = 2589, stackCount = 5 }, false } }
+C_Container = { GetContainerNumSlots = function(b) return bankSlots[b] and #bankSlots[b] or 0 end,
+  GetContainerItemInfo = function(b, slot) return bankSlots[b][slot] or nil end }
+fire("BANKFRAME_OPENED"); fire("BANKFRAME_CLOSED"); bankSlots = {}
+detail = ns.ProfessionDetail(fa, ns.Step())
+assert(detail:find("25 in your bank  ·  28 still to get", 1, true), detail)
+bags[2589] = 40; detail = ns.ProfessionDetail(fa, ns.Step())
+assert(detail:find("take 23 from the bank", 1, true) and not detail:find("still to get", 1, true), detail)
+bags[2589] = 63; assert(not ns.ProfessionDetail(fa, ns.Step()):find("bank", 1, true), "enough in the bags: no bank line")
+bags[2589] = 10
 -- a skill-up the events missed (skill data updated after them): the once-a-second tick catches it
 ns.Tick(); skills[1].rank = 40; ns.Tick()
 assert(ns.Step().text == "Heavy Linen Bandage", "tick follows the skill without an event")

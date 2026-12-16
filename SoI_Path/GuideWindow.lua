@@ -146,7 +146,20 @@ end
 
 local foot = ns.Text(f, 10, C.dim); foot:SetPoint("BOTTOMLEFT", 12, 10); foot:SetPoint("RIGHT", -24, 0); foot:SetWordWrap(false)
 
--- Skill line plus a shopping list: what's in your bags against what this step needs.
+-- One material: your bags against what's needed, green once they hold it all; until then what the bank holds (as at
+-- your last visit) and what's still to get, or how many to take from the bank when it covers the rest.
+local function matLine(name, id, need)
+    local bags = ns.ItemCount(id)
+    local line = ("%s  %d / %d"):format(name, bags, need)
+    if bags >= need then return ("|cff5ee38a%s|r"):format(line) end
+    local bank = ns.BankCount(id)
+    local left = need - bags - bank
+    if bank > 0 then line = line .. ("  ·  %d in your bank"):format(bank) end
+    if left > 0 then return ("|cffff6b6b%s  ·  %d still to get|r"):format(line, left) end
+    return ("|cffffd166%s  ·  take %d from the bank|r"):format(line, need - bags)
+end
+
+-- Skill line plus a shopping list: what's in your bags and bank against what this step needs.
 -- Crafts per skill point come with the guide (from Zygor's Forever craft counts: First Aid ~1.6, Cooking ~1.2).
 function ns.ProfessionDetail(g, s)
     local skill = s.skill or g.skill
@@ -155,11 +168,10 @@ function ns.ProfessionDetail(g, s)
     if s[1] == "craft" and s.to then
         local crafts = ns.CraftCount(g, s)
         lines[1] = lines[1] .. ("  ·  about |cffffffff%d|r crafts"):format(crafts)
-        for _, m in ipairs(s.mats) do
-            local have, need = ns.ItemCount(m[1]), crafts * m[2]
-            lines[#lines + 1] = have >= need and ("|cff5ee38a%s  %d / %d|r"):format(m[3], have, need)
-                or ("|cffff6b6b%s  %d / %d — need %d|r"):format(m[3], have, need, need - have)
-        end
+        for _, m in ipairs(s.mats) do lines[#lines + 1] = matLine(m[3], m[1], crafts * m[2]) end
+    end
+    if (s[1] == "collect" or s[1] == "buy") and s.item and ns.ItemCount(s.item) < (s.count or 1) then
+        lines[#lines + 1] = matLine(s.text or ns.StepTitle(s), s.item, s.count or 1)
     end
     if s[1] == "spec" then -- each option for your faction: its trainer and what it's for
         local chosen, learned = ns.ProfSpec(ns.SpecIds(s))

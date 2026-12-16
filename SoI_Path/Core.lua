@@ -349,6 +349,31 @@ function ns.ItemCount(id)
     return (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id)) or (GetItemCount and GetItemCount(id)) or 0
 end
 
+-- The bank can only be read while it's open, so each visit saves what it holds (SoIPathCharDB.bank, item id -> count);
+-- ns.BankCount answers from that between visits. 0 before the first visit.
+local function bankBags()
+    local first = (NUM_BAG_SLOTS or 4) + 1
+    local t = { BANK_CONTAINER or -1 }
+    for b = first, first + (NUM_BANKBAGSLOTS or 6) - 1 do t[#t + 1] = b end
+    return t
+end
+local function saveBank()
+    if not (SoIPathCharDB and C_Container) then return end
+    local bank = {}
+    for _, b in ipairs(bankBags()) do
+        for slot = 1, C_Container.GetContainerNumSlots(b) or 0 do
+            local info = C_Container.GetContainerItemInfo(b, slot)
+            if info and info.itemID then bank[info.itemID] = (bank[info.itemID] or 0) + (info.stackCount or 1) end
+        end
+    end
+    SoIPathCharDB.bank = bank
+end
+
+function ns.BankCount(id)
+    local bank = SoIPathCharDB and SoIPathCharDB.bank
+    return bank and bank[id] or 0
+end
+
 function ns.Faction() return UnitFactionGroup("player") == "Alliance" and "A" or "H" end
 
 -- Your position in world coordinates (x, y, continent), through the same map conversion as every target
@@ -1015,7 +1040,9 @@ end
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_XP_UPDATE",
-    "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "CHAT_MSG_SKILL", "TRAINER_SHOW" }) do f:RegisterEvent(e) end
+    "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "CHAT_MSG_SKILL", "TRAINER_SHOW",
+    "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED" }) do f:RegisterEvent(e) end
+local bankOpen = false
 -- Quest log, XP and bag events come in bursts (every kill and loot); one refresh per burst is enough.
 local queued
 local function refreshSoon()
@@ -1025,6 +1052,9 @@ local function refreshSoon()
 end
 f:SetScript("OnEvent", function(_, event, arg)
     if event == "QUEST_TURNED_IN" and arg then turnedIn[arg] = true end
+    -- the bank's counts for the material lines: saved while it's open, items moved in or out included
+    if event == "BANKFRAME_OPENED" then bankOpen = true elseif event == "BANKFRAME_CLOSED" then bankOpen = false end
+    if bankOpen and (event:find("BANK", 1, true) or event == "BAG_UPDATE_DELAYED") then saveBank() end
     -- shortcut: a hunter's pet trainer also counts as a visit; tell them apart if it misleads anyone
     if event == "TRAINER_SHOW" and char and not (IsTradeskillTrainer and IsTradeskillTrainer()) then char.trainedAt = UnitLevel("player") end
     if event == "PLAYER_LOGIN" then
