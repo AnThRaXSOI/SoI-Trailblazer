@@ -3,6 +3,12 @@
 Every change you'd notice in SoI - Trailblazer, newest first. Versions are MAJOR.MINOR.PATCH: a fix bumps the last
 number, anything new the middle one.
 
+## 0.17.5 (2026-12-16)
+
+### Fixed
+
+- Turning in a quest with a choice of rewards raised an error instead of picking the best one.
+
 ## 0.17.4 (2026-12-16)
 
 ### Fixed

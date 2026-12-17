@@ -30,11 +30,12 @@ b:SetScript("OnLeave", function() GameTooltip_Hide() end)
 -- The item to offer: a quest item of the current objective step that you carry and can use; else your Hearthstone
 -- when the way on is to hearth (the travel line says so, or the route's own "Hearth to" step).
 local HEARTHSTONE = 6948
+local itemSpell = (C_Item and C_Item.GetItemSpell) or GetItemSpell -- C_Item's first: Forever lacks global item calls
 function ns.StepItem()
     local s = ns.Step()
     local q = s and s[1] == "complete" and C_QuestLog.IsOnQuest(s[2]) and ns.Q[s[2]]
     for _, id in ipairs(q and q[11] or {}) do
-        if ns.ItemCount(id) > 0 and GetItemSpell(id) then return id end
+        if ns.ItemCount(id) > 0 and itemSpell(id) then return id end
     end
     if s and s[1] == "use" and s.item and ns.ItemCount(s.item) > 0 then return s.item end -- a recipe to learn
     local hearth = (ns.travel and ns.travel.hearth) or (s and s[1] == "goto" and s.text and s.text:find("^Hearth to"))

@@ -82,16 +82,17 @@ shift = false; function IsShiftKeyDown() return shift end
 ghost = false; function UnitIsGhost() return ghost end; function UnitIsDeadOrGhost() return ghost end
 function GetCursorPosition() return 0, 0 end
 combat = false; function InCombatLockdown() return combat end
-usable = {}; function GetItemSpell(id) return usable[id] end
+usable = {}; local function itemSpell(id) return usable[id] end
 -- items by link: { price, loc, class, sub, stats }; quest reward links; what's equipped per slot
 items, equipped = {}, {}
 npc.rewards = {}
 function GetQuestItemLink(_, i) return npc.rewards[i] end
-function GetItemInfo(link) local it = items[link]; if it then return link, link, 2, 10, 1, "", "", 1, it.loc, 0, it.price end end
+local function itemInfo(link) local it = items[link]; if it then return link, link, 2, 10, 1, "", "", 1, it.loc, 0, it.price end end
 local function infoInstant(link) local it = items[link]; if it then return 1, "", "", it.loc, 0, it.class, it.sub end end
-function GetItemStats(link) return items[link] and items[link].stats or {} end
+local function itemStats(link) return items[link] and items[link].stats or {} end
 function GetInventoryItemLink(_, slot) return equipped[slot] end
--- as in Forever's client: the global item functions error inside it; C_Item's work
+-- as in Forever's client: the global item functions are gone (GetItemInfo, GetItemSpell...) or error inside it;
+-- C_Item's work
 function GetItemIcon() error("attempt to call a nil value") end; function GetItemInfoInstant() error("attempt to call a nil value") end
 function GetItemCooldown() return 0, 0, 1 end
 -- the player is placed on bestMap at mapPos (0-1); world positions come from GetWorldPosFromMapPos, as in the addon
@@ -106,9 +107,9 @@ C_SkillInfo = { GetNumSkillLines = function() return #skills end, GetSkillLineIn
 function UnitFactionGroup() return "Horde" end
 bags = {}
 iconFails = false
-C_Item = { GetItemCount = function(id) return bags[id] or 0 end, GetItemInfoInstant = infoInstant,
+C_Item = { GetItemCount = function(id) return bags[id] or 0 end, GetItemInfoInstant = infoInstant, GetItemInfo = itemInfo, GetItemSpell = itemSpell,
+  GetItemStats = itemStats, IsEquippedItem = function() return false end,
   GetItemIconByID = function() if iconFails then error("attempt to call a nil value") end; return 135000 end }
-function IsEquippedItem() return false end
 function UnitRace() return "Orc", "Orc" end
 function UnitClass() return "Warrior", "WARRIOR" end
 function UnitLevel() return state.level end

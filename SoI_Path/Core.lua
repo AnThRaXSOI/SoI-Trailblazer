@@ -466,7 +466,7 @@ function ns.IsDone(s, g)
         if t == "craft" or t == "fish" or t == "skill" then return s.to ~= nil and rank >= s.to end
         if s.need and rank >= s.need then return true end -- materials and recipes for a craft you've already passed
         if t == "buy" then
-            return ns.ItemCount(s.item) >= (s.count or 1) or (s.cap and max >= s.cap) or (IsEquippedItem and IsEquippedItem(s.item)) or false
+            return ns.ItemCount(s.item) >= (s.count or 1) or (s.cap and max >= s.cap) or (C_Item and C_Item.IsEquippedItem or IsEquippedItem or function() end)(s.item) or false
         end
         if t == "collect" then return ns.ItemCount(s.item) >= (s.count or 1) end
         if t == "learn" then return ns.KnowsRecipe and ns.KnowsRecipe(s) == true or false end
